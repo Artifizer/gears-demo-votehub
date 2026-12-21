@@ -19,13 +19,13 @@ The issue's checklist ([gears-rust#6713](https://github.com/constructorfabric/ge
 
 Phases (a phase is ticked when every item in its section below is ticked):
 
-- [ ] 0 — Repository bootstrap: workspace, tooling, CI, desktop launcher skeleton
+- [x] 0 — Repository bootstrap: workspace, tooling, CI, desktop launcher skeleton
 - [ ] 1 — Product requirements: [`docs/PRD.md`](PRD.md) (revision 2: body rewritten, questions decided; maintainer review pending)
 - [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0018 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
 - [x] 3 — Architecture guides: [`docs/arch/`](arch/README.md)
-- [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control and the maintainers' review open)
+- [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, the CredStore Vault plugin and the maintainers' review open)
 - [x] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, [`docs/api/openapi.json`](api/openapi.json) (stubs answer `501` after their PEP call)
-- [ ] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-licensing`
+- [x] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-access`, `vh-licensing`
 - [ ] 7 — Business gears: Election Manager, Ballot Box, Results Engine, Notification Manager, methods, Product Admin
 - [ ] 8 — Integration, demo and hardening: mock → live, scenario e2e, recovery demo, Helm on Kubernetes
 - [ ] 9 — Production frontend: `apps/web` (future)
@@ -79,16 +79,18 @@ apps/
   votehub-server/        embedded server: platform gears + VoteHub gears in one process
   web-mock/              clickable mock: React + Vite + TypeScript + Tailwind + shadcn/ui
   web/                   production frontend (phase 9)
-gears/                   VoteHub gears: elections, ballot-box, results, notifications,
-                         methods/{single,multiple,rating}, licensing, product-admin
-config/                  dev.yaml, e2e.yaml, docker.yaml, licensing.yaml, rbac-roles.yaml
+gears/                   VoteHub gears: access, elections, ballot-box, results, notifications,
+                         methods, onboarding, licensing, product-admin
+libs/                    vh-gear-support: what the gears share
+config/                  dev.yaml, e2e.yaml, docker.yaml, demo-data.json
 deploy/
   compose/               desktop launcher: postgres, keycloak (realm import), openbao,
                          mailpit + http receiver, server, web
-  helm/                  umbrella chart + one chart per VoteHub gear
-docs/                    PRD.md, DESIGN.md, PLAN.md, ADR/, arch/
-testing/e2e/             Playwright (API + UI), resilience scripts
-tools/seed/              demo data through public APIs (two universities)
+  docker/                images of the server and the web UI
+  helm/                  umbrella chart + one chart per VoteHub gear (phase 8)
+docs/                    PRD.md, DESIGN.md, PLAN.md, PLATFORM-GAPS.md, ADR/, arch/, api/
+testing/e2e/             checks over the REST API; browser tests are in apps/web-mock/e2e
+tools/                   git hooks and check scripts
 Gears.toml, Cargo.toml, Makefile, votehub.mk, .gears-dna/gears.mk, AGENTS.md, CLAUDE.md
 ```
 
@@ -106,11 +108,11 @@ Tasks:
 - [x] Cargo workspace (edition 2024, pinned toolchain, strict clippy, `unsafe_code = forbid`)
 - [x] `Gears.toml` with `dev`, `e2e`, `docker` environments; `apps/votehub-server` in sync
       (`make gears-sync`)
-- [ ] `make demo` brings up the desktop launcher: Postgres, Keycloak realm with demo
+- [x] `make demo` brings up the desktop launcher: Postgres, Keycloak realm with demo
       users, OpenBao in dev mode, Mailpit, a small HTTP receiver that displays webhooks
-      (`deploy/compose` written; tick when the CI `demo` job is green)
+      (`deploy/compose`; the CI `demo` job starts it for every pull request)
 - [x] Makefile targets and CI: `lint`, `test`, `coverage`, `web-check`, `build`, `e2e`, `all`
-      (`.github/workflows/ci.yml`; `web-check` is a no-op until `apps/web-mock` exists)
+      (`.github/workflows/ci.yml`)
 - [x] Make files as in gears-rust: driver `Makefile`, `votehub.mk`, `.gears-dna/gears.mk`
       (gears.mk 1.1.1); `make ci` = fmt, clippy, nextest, cargo-deny, dylint
       (`cargo gears lint --dylint`), manifest, gears-sync, GTS; `deny.toml`,
@@ -170,14 +172,15 @@ and what changes in later phases.
 environment of `Gears.toml`, configured in `config/{dev,e2e,docker}.yaml`, and started
 by `make e2e` (which checks each gear's REST paths). End-to-end use (Keycloak sign-in,
 events between VoteHub gears) is the phase named in [`gears.md`](arch/gears.md) §1.
+Phase 6 took the static stand-ins out of the desktop launcher (`dev` and `e2e` keep them).
 Gaps are in [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md).
 
 | Done | Gear | Use | When |
 |------|------|-----|------|
 | [ ] | Flight Control (api-gateway, service-discovery, grpc-hub, types-registry, authn-resolver) | edge, discovery, transport, GTS, AuthN | MVP — the five gears are linked in-process; Flight Control itself is not published (PG-10) |
-| [x] | OIDC AuthN plugin | Keycloak JWT validation | MVP — linked behind the static plugin until phase 6 (PG-12, PG-13) |
-| [x] | Account Management + Keycloak IdP plugin, Tenant Resolver | tenants, users, groups | MVP — Keycloak IdP plugin `enabled: false` and static IdP plugin for the root bootstrap until phase 6 (PG-14) |
-| [ ] | AuthZ Resolver + RBAC, Resource Group | roles; user groups that elections are sent to; election collections | MVP (interim PDP until RBAC ships) — Resource Group and the TR AuthZ plugin linked; RBAC not available (PG-02) |
+| [x] | OIDC AuthN plugin | Keycloak JWT validation | MVP — in use in the launcher since phase 6; `dev` and `e2e` use the static plugin (PG-12, PG-13) |
+| [x] | Account Management + Keycloak IdP plugin, Tenant Resolver | tenants, users, groups | MVP — in use since phase 6; the static IdP plugin stands in for Keycloak in `dev` and `e2e` (PG-14) |
+| [ ] | AuthZ Resolver + RBAC, Resource Group | roles; user groups that elections are sent to; election collections | MVP (interim PDP until RBAC ships) — Resource Group in use; RBAC not available (PG-02), so the `vh-access` gear decides |
 | [x] | Event Broker | election and ballot events; live dashboard updates to browsers (SSE) | MVP — browser consumption gaps PG-07, PG-08 |
 | [x] | Keycloak (container / Helm) | sign-in, email confirmation, forgot password, GitHub/Google brokering | MVP — container in the launcher since phase 0; Helm in phase 8 |
 | [ ] | CredStore (OpenBao/Vault), OAGW | webhook credentials and outbound calls | MVP — CredStore linked with the static plugin (Vault plugin unpublished, PG-09); OAGW pinned, not linked (PG-01) |
@@ -190,7 +193,7 @@ Gaps are in [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md).
       cargo-gears' own catalog, which lacks most 1.0 gears (PG-27)
 - [x] Record the list and any gaps in [`docs/arch/gears.md`](arch/gears.md) §1
 - [x] Write every gap with an ID, severity, component and upstream issue:
-      [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (PG-01 to PG-27)
+      [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (PG-01 to PG-28, and what phase 6 found)
 - [x] Re-validate the gaps; file the ones without an issue as sub-issues of
       constructorfabric/gears-rust#6713 (#6876–#6887, constructorfabric/cargo-gears#132)
       and post the summary there
@@ -226,8 +229,10 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 - [x] App scaffold: React 19, Vite, TypeScript strict, Tailwind CSS, shadcn/ui, React
       Router, TanStack Query, React Hook Form + Zod, Recharts, `oidc-client-ts`
 - [x] Typed client from OpenAPI; per-gear `mock|live` switch; `MOCK` badge
-- [ ] MSW for VoteHub gears not yet built: they are mocked by in-memory functions
-      (`apps/web-mock/src/mocks`) instead of request handlers with the OpenAPI shapes
+- [x] Mocks of the VoteHub gears not yet built: in-memory functions
+      (`apps/web-mock/src/mocks`). MSW request handlers were planned and dropped: the
+      gears replace the mocks one by one in phase 7
+- [x] Skins: seven looks of the web UI, chosen by the user
 - [x] App shell: organization switcher, panel switcher by role, user menu
 
 ### 6.2 Real platform wiring
@@ -259,7 +264,11 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 
 - [x] The demo scenario can be clicked through end to end (real sign-in and tenancy,
       mocked voting)
-- [x] Playwright covers the real parts
+- [x] Playwright covers the real parts, against its own server and against the launcher
+- [x] Code review of the phase: failed social sign-ups free the user, their founders are
+      listed among the users, interrupted sign-ups are undone, a session survives a
+      sleeping computer, a faculty's form knows the university's plan and never makes a
+      secret election open
 
 ## Phase 7 — Business gears
 
@@ -283,7 +292,8 @@ handlers and `MOCK` badges for that gear.
 - [ ] Recovery demo scripted (stop/restart Results Engine) and tested.
 - [ ] Live-update e2e: a vote reaches the manager's chart within 2 s with no polling;
       audience rules per event type; secret elections stream turnout only.
-- [ ] Sign-up e2e: self-registration, confirmation, reset, social (mock provider).
+- [x] Sign-up e2e: self-registration, confirmation, reset, social (mock provider):
+      `apps/web-mock/e2e/launcher`, run by the CI `demo` job.
 - [ ] Scenario e2e green on **both** shapes (desktop on every PR, Kubernetes nightly).
 - [ ] Helm umbrella chart; nightly run on kind with gears out of process; Event Broker and
       Flight Control replica failover.

@@ -61,7 +61,11 @@ and users (ADR-0018):
    If Keycloak refuses, the sign-up is undone and fails.
 
 Any failure after step 1 deletes the tenant (compensation); no state is kept
-between attempts, so a failed sign-up is simply repeated. `allow_self_registration: false` disables the route. The social-login variant
+between attempts, so a failed sign-up is simply repeated. A sign-up or invitation runs to
+its end even when the browser goes away, so its undo steps always run. In the social
+variant AM's Keycloak plugin binds the existing user to the tenant; Onboarding adds them to
+the tenant's Keycloak group, which AM's user list reads, and on a failure removes the
+binding again, or the user could never sign up. `allow_self_registration: false` disables the route. The social-login variant
 (first social sign-in → `/sign-up/organization`) needs two operations that AM's IdP
 contract does not have — create a user with a verified email and no password, and link a
 brokered identity — and sits behind `SelfSignupIdpV1` (DESIGN §6.5, DESIGN §17 item 5).

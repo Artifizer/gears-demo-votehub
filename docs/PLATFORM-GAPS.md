@@ -597,6 +597,8 @@ Worked around in VoteHub and not filed upstream yet. Evidence: run.
 | Account Management | its PEPs accept PDP constraints on `id` for some resource types and on `owner_tenant_id` for others, undocumented; the wrong one denies | `vh-access` returns both as alternatives |
 | Keycloak IdP plugin | the service accounts need a client scope `kc-admin-api`, which only its source mentions | declared in the realm file |
 | Resource Group | a member must belong to the group's own tenant, so a university group cannot contain faculty users | the demo data keeps groups in the members' tenant |
+| Resource Group | `list_memberships` is paged by `group_id` alone, which is not unique: a page that ends inside a group loses the rest of that group, without an error | callers order by `resource_id`; later pages take the order from the cursor |
+| Keycloak IdP plugin | `admin_user_id` sets the user's `tenant_id` but not the membership of the tenant's group that `list_users` reads, and deleting the tenant leaves the attribute behind | `vh-onboarding` adds the membership, and removes the attribute when a sign-up fails |
 | ToolKit DB, SQLite in memory | a request abandoned by the browser can close the only connection, and with it the database | browser tests use SQLite files (`testing/e2e/web_server.py`) |
 
 ## Not gaps (checked)
