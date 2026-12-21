@@ -9,6 +9,7 @@ use uuid::Uuid;
 use vh_access_sdk::AccessApi;
 use vh_access_sdk::models::{
     AssignmentQuery, MyAccess, NewRoleAssignment, RoleAssignment, RoleAssignmentList,
+    RoleHolderQuery, RoleHolders,
 };
 
 use crate::domain::AccessService;
@@ -38,6 +39,14 @@ impl AccessApi for AccessLocalClient {
         query: AssignmentQuery,
     ) -> Result<RoleAssignmentList, CanonicalError> {
         self.service.list(&ctx, query.tenant_id.as_deref()).await
+    }
+
+    async fn list_role_holders(
+        &self,
+        ctx: SecurityContext,
+        query: RoleHolderQuery,
+    ) -> Result<RoleHolders, CanonicalError> {
+        self.service.role_holders(&ctx, &query).await
     }
 
     async fn assign_role(

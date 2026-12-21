@@ -135,6 +135,22 @@ pub struct AssignmentQuery {
     pub tenant_id: Option<String>,
 }
 
+/// A role at a tenant.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, toolkit::QueryParams)]
+pub struct RoleHolderQuery {
+    /// Tenant the role must apply in (a UUID).
+    pub tenant_id: String,
+    /// Name of a tenant role.
+    pub role: String,
+}
+
+/// The users a role applies to in a tenant.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct RoleHolders {
+    /// User ids, each once.
+    pub user_ids: Vec<Uuid>,
+}
+
 /// A tenant where the caller holds a role, directly, through a group or inherited.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct TenantAccess {
@@ -185,13 +201,18 @@ pub struct MyAccess {
 mod api_dto_markers {
     use toolkit::api::api_dto::{RequestApiDto, ResponseApiDto};
 
-    use super::{AssignmentQuery, MyAccess, NewRoleAssignment, RoleAssignment, RoleAssignmentList};
+    use super::{
+        AssignmentQuery, MyAccess, NewRoleAssignment, RoleAssignment, RoleAssignmentList,
+        RoleHolderQuery, RoleHolders,
+    };
 
     impl RequestApiDto for AssignmentQuery {}
     impl RequestApiDto for NewRoleAssignment {}
     impl ResponseApiDto for RoleAssignment {}
     impl ResponseApiDto for RoleAssignmentList {}
     impl ResponseApiDto for MyAccess {}
+    impl RequestApiDto for RoleHolderQuery {}
+    impl ResponseApiDto for RoleHolders {}
 }
 
 #[cfg(test)]

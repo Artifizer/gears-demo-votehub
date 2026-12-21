@@ -1,16 +1,18 @@
 //! Role assignments and the caller's own access behind [`vh_access_sdk::AccessApi`].
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use authz_resolver_sdk::{PolicyEnforcer, ResourceType};
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
-use toolkit_security::SecurityContext;
+use toolkit_security::{AccessScope, SecurityContext};
 use uuid::Uuid;
 use vh_access_sdk::RoleAssignmentResourceError;
 use vh_access_sdk::gts::{ROLE_ASSIGNMENT_TYPE, actions};
 use vh_access_sdk::models::{
-    MyAccess, NewRoleAssignment, PrincipalKind, RoleAssignment, RoleAssignmentList, TenantAccess,
+    MyAccess, NewRoleAssignment, PrincipalKind, Role, RoleAssignment, RoleAssignmentList,
+    RoleHolderQuery, RoleHolders, TenantAccess,
 };
 use vh_gear_support::pep::{ACCESS_DENIED, RESOURCE_PROPERTIES};
 
@@ -118,6 +120,62 @@ impl AccessService {
             .await
             .map_err(|err| internal(&err))?;
         Ok(RoleAssignmentList { items })
+    }
+
+    /// See [`vh_access_sdk::AccessApi::list_role_holders`].
+    ///
+    /// # Errors
+    /// `InvalidArgument`, `PermissionDenied`, `Internal`.
+    pub async fn role_holders(
+        &self,
+        ctx: &SecurityContext,
+        query: &RoleHolderQuery,
+    ) -> Result<RoleHolders, CanonicalError> {
+        let tenant_id = Uuid::parse_str(&query.tenant_id)
+            .map_err(|_| invalid("tenant_id", "a tenant id is a UUID", "INVALID_UUID"))?;
+        let role = Role::parse(&query.role)
+            .filter(|role| !role.is_product())
+            .ok_or_else(|| invalid("role", "not a tenant role", "UNKNOWN_ROLE"))?;
+        vh_gear_support::pep::authorize_in_tenant(
+            &self.enforcer,
+            ctx,
+            &ASSIGNMENT,
+            actions::LIST,
+            tenant_id,
+            denied,
+        )
+        .await?;
+        let user_ids = self
+            .holders(tenant_id, role)
+            .await
+            .map_err(|err| internal(&err))?;
+        Ok(RoleHolders {
+            user_ids: user_ids.into_iter().collect(),
+        })
+    }
+
+    /// The other direction of [`DecisionPoint::held`]: from an assignment to its users.
+    async fn holders(&self, tenant_id: Uuid, role: Role) -> Result<BTreeSet<Uuid>, PortError> {
+        let lineage = self.directory.lineage(tenant_id).await?;
+        if lineage.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        let assigned = self
+            .store
+            .list(&AccessScope::for_tenants(lineage), None)
+            .await?;
+        let mut users = BTreeSet::new();
+        for assignment in assigned.iter().filter(|a| a.role == role) {
+            match assignment.principal_kind {
+                PrincipalKind::User => {
+                    users.insert(assignment.principal_id);
+                }
+                PrincipalKind::Group => {
+                    users.extend(self.directory.members_of(assignment.principal_id).await?);
+                }
+            }
+        }
+        Ok(users)
     }
 
     /// See [`vh_access_sdk::AccessApi::assign_role`].

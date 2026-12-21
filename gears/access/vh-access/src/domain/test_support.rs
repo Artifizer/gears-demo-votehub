@@ -63,6 +63,23 @@ impl Directory for FakeDirectory {
         Ok(found)
     }
 
+    async fn lineage(&self, tenant_id: Uuid) -> Result<Vec<Uuid>, PortError> {
+        self.check()?;
+        Ok(match tenant_id {
+            ENGINEERING | SCIENCES => vec![tenant_id, NORTH],
+            other => vec![other],
+        })
+    }
+
+    async fn members_of(&self, group_id: Uuid) -> Result<Vec<Uuid>, PortError> {
+        self.check()?;
+        Ok(if group_id == STUDENTS {
+            vec![USER]
+        } else {
+            Vec::new()
+        })
+    }
+
     async fn account_of(&self, tenant_id: Uuid) -> Result<Uuid, PortError> {
         self.check()?;
         Ok(match tenant_id {

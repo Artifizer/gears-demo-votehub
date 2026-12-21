@@ -21,7 +21,7 @@ use toolkit_security::pep_properties::{OWNER_TENANT_ID, RESOURCE_ID};
 use uuid::Uuid;
 use vh_access_sdk::models::Role;
 
-use super::policy::{Grantee, TENANT, USER, permits, permits_any_user};
+use super::policy::{Grantee, TENANT, USER, is_event_type, permits, permits_any_user};
 use super::ports::{AssignmentStore, Directory, PortError};
 
 /// Account Management's in-process identity for its background work (cascades of a
@@ -193,7 +193,12 @@ impl DecisionPoint {
                 }
             }
         }
-        self.narrow_to_context(request, &mut tenants).await?;
+        // The Event Broker asks for an event type in the caller's own tenant and names the
+        // event's tenant as the owner. The owner must be within reach, not in the context.
+        let is_publishing = action == "produce" && is_event_type(resource_type);
+        if !(is_publishing && request.resource.properties.contains_key(OWNER_TENANT_ID)) {
+            self.narrow_to_context(request, &mut tenants).await?;
+        }
         Ok(respond(request, &tenants))
     }
 

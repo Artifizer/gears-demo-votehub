@@ -7,7 +7,7 @@ use authz_resolver_sdk::{
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::{PlatformSecurityContext, SecurityContext};
 use uuid::Uuid;
-use vh_access_sdk::models::{NewRoleAssignment, PrincipalKind, Role};
+use vh_access_sdk::models::{NewRoleAssignment, PrincipalKind, Role, RoleHolderQuery};
 
 use super::AccessService;
 use crate::domain::DecisionPoint;
@@ -175,4 +175,34 @@ async fn a_malformed_tenant_filter_is_refused() {
         matches!(result, Err(CanonicalError::InvalidArgument { .. })),
         "{result:?}"
     );
+}
+
+#[tokio::test]
+async fn role_holders_come_from_the_tenant_its_parents_and_groups() {
+    let direct = Uuid::from_u128(0x101);
+    let elsewhere = Uuid::from_u128(0x102);
+    let api = service(&[
+        (Role::TenantAdmin, NORTH, PrincipalKind::User, USER),
+        (Role::Voter, NORTH, PrincipalKind::Group, STUDENTS),
+        (Role::Voter, ENGINEERING, PrincipalKind::User, direct),
+        (Role::Voter, SCIENCES, PrincipalKind::User, elsewhere),
+    ]);
+    let ask = |tenant: Uuid, role: &str| RoleHolderQuery {
+        tenant_id: tenant.to_string(),
+        role: role.to_owned(),
+    };
+    let voters = api.role_holders(&user(), &ask(ENGINEERING, "voter")).await;
+    assert_eq!(voters.unwrap().user_ids, [USER, direct]);
+    let refused = api.role_holders(&user(), &ask(SOUTH, "voter")).await;
+    assert!(matches!(
+        refused,
+        Err(CanonicalError::PermissionDenied { .. })
+    ));
+    let unknown = api
+        .role_holders(&user(), &ask(NORTH, "product_admin"))
+        .await;
+    assert!(matches!(
+        unknown,
+        Err(CanonicalError::InvalidArgument { .. })
+    ));
 }

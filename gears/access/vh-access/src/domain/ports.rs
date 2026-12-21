@@ -70,6 +70,10 @@ pub trait Directory: Send + Sync {
     async fn subtree(&self, tenant_id: Uuid, across_barriers: bool)
     -> Result<Vec<Uuid>, PortError>;
 
+    /// The tenant and its ancestors up to its account: where an assignment must be made
+    /// to apply in the tenant. Empty for an unknown tenant.
+    async fn lineage(&self, tenant_id: Uuid) -> Result<Vec<Uuid>, PortError>;
+
     /// The account of a tenant: its topmost ancestor below the root, or the tenant
     /// itself.
     async fn account_of(&self, tenant_id: Uuid) -> Result<Uuid, PortError>;
@@ -82,6 +86,9 @@ pub trait Directory: Send + Sync {
 
     /// User groups the user is a member of, with all their ancestors.
     async fn groups_of(&self, user_id: Uuid) -> Result<Vec<MyGroup>, PortError>;
+
+    /// Users who are members of the group or of any group below it.
+    async fn members_of(&self, group_id: Uuid) -> Result<Vec<Uuid>, PortError>;
 
     /// The tenant of a user group; `None` for an unknown group or another group type.
     async fn group_tenant(&self, group_id: Uuid) -> Result<Option<Uuid>, PortError>;

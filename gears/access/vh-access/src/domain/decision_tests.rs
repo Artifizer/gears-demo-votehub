@@ -271,3 +271,33 @@ async fn tenants_are_constrained_by_their_own_id_and_the_whole_reach() {
     let foreign = on(request(NORTH, TENANT, "list_children"), SOUTH);
     assert_eq!(ask(&point, foreign).await, None);
 }
+
+/// The Event Broker's question before it takes an event: the type is the resource, the
+/// context is the publisher's own tenant, the owner is the event's tenant.
+fn publish(home: Uuid, event_tenant: Uuid) -> EvaluationRequest {
+    const OPENED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.opened.v1~");
+    let mut request = on(request(home, OPENED, "produce"), event_tenant);
+    request.context.tenant_context = Some(TenantContext {
+        mode: TenantMode::RootOnly,
+        root_id: Some(home),
+        barrier_mode: BarrierMode::Respect,
+        tenant_status: None,
+    });
+    request.context.require_constraints = false;
+    request
+}
+
+#[tokio::test]
+async fn the_election_service_publishes_for_every_organization() {
+    let point = with_bootstrap(Grantee::ElectionService, ROOT);
+    for tenant in [NORTH, SCIENCES, SOUTH] {
+        assert_eq!(ask(&point, publish(ROOT, tenant)).await, Some(vec![tenant]));
+    }
+    assert_eq!(ask(&point, publish(ROOT, Uuid::from_u128(999))).await, None);
+}
+
+#[tokio::test]
+async fn a_tenant_role_does_not_publish_election_events() {
+    let point = point(&[(Role::TenantAdmin, USER, PrincipalKind::User, NORTH)]);
+    assert_eq!(ask(&point, publish(NORTH, NORTH)).await, None);
+}

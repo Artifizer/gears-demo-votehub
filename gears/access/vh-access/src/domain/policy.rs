@@ -16,16 +16,19 @@ pub enum Grantee {
     /// Onboarding and the demo seed: creates tenants, users, groups, assignments and
     /// licences in any tenant.
     PlatformOperator,
+    /// Election Manager's own identity: reads the groups, voters and licence of any
+    /// tenant and publishes its events.
+    ElectionService,
 }
 
 impl Grantee {
     /// The grantee of a configuration name.
     #[must_use]
     pub fn parse(name: &str) -> Option<Self> {
-        if name == "platform_operator" {
-            Some(Self::PlatformOperator)
-        } else {
-            Role::parse(name).map(Self::Role)
+        match name {
+            "platform_operator" => Some(Self::PlatformOperator),
+            "election_service" => Some(Self::ElectionService),
+            role => Role::parse(role).map(Self::Role),
         }
     }
 
@@ -35,7 +38,7 @@ impl Grantee {
     pub const fn crosses_barriers(self) -> bool {
         match self {
             Self::Role(role) => role.is_product(),
-            Self::PlatformOperator => true,
+            Self::PlatformOperator | Self::ElectionService => true,
         }
     }
 }
@@ -62,7 +65,30 @@ const DELIVERY: &str = gts_id!("vh.votehub.notifications.delivery.v1~");
 const MESSAGE: &str = gts_id!("vh.votehub.notifications.message.v1~");
 const CATALOG: &str = gts_id!("vh.votehub.licensing.catalog.v1~");
 const LICENSE: &str = gts_id!("vh.votehub.licensing.license.v1~");
+/// Acting for a tenant at Event Broker.
+const EVENT_REQUEST: &str = gts_id!("cf.core.events.request.v1~");
+/// Event types Election Manager publishes.
+mod elections {
+    use toolkit_gts::gts_id;
+
+    pub const SCHEDULED: &str =
+        gts_id!("cf.core.events.event.v1~vh.votehub.elections.scheduled.v1~");
+    pub const UNSCHEDULED: &str =
+        gts_id!("cf.core.events.event.v1~vh.votehub.elections.unscheduled.v1~");
+    pub const OPENED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.opened.v1~");
+    pub const CLOSED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.closed.v1~");
+    pub const RELEASED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.released.v1~");
+    pub const INVITED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.invited.v1~");
+}
 const AUDIT: &str = gts_id!("vh.votehub.audit.record.v1~");
+/// Base of every event type at the Event Broker.
+const EVENT: &str = gts_id!("cf.core.events.event.v1~");
+
+/// Whether it is a type of event, as opposed to the broker's other resources.
+#[must_use]
+pub fn is_event_type(resource_type: &str) -> bool {
+    resource_type.len() > EVENT.len() && resource_type.starts_with(EVENT)
+}
 
 /// Whether it is an admin resource type of VoteHub: namespace `admin` of the package
 /// (docs/arch/product-administration.md §2.2).
@@ -171,11 +197,28 @@ const PLATFORM_OPERATOR: &[Rule] = &[
     (LICENSE, &["get", "update"]),
 ];
 
+/// Topics are published under the event types of `vh_elections_sdk::gts::events`; the
+/// broker also asks for the right to act for the event's tenant (`request`).
+const ELECTION_SERVICE: &[Rule] = &[
+    (GROUP, &["list", "get"]),
+    (MEMBERSHIP, &["list"]),
+    (ASSIGNMENT, &["list"]),
+    (LICENSE, &["get", "allocate"]),
+    (EVENT_REQUEST, &["produce"]),
+    (elections::SCHEDULED, &["produce"]),
+    (elections::UNSCHEDULED, &["produce"]),
+    (elections::OPENED, &["produce"]),
+    (elections::CLOSED, &["produce"]),
+    (elections::RELEASED, &["produce"]),
+    (elections::INVITED, &["produce"]),
+];
+
 /// Whether the grantee may perform `action` on `resource_type` where it applies.
 #[must_use]
 pub fn permits(grantee: Grantee, resource_type: &str, action: &str) -> bool {
     let rules = match grantee {
         Grantee::PlatformOperator => PLATFORM_OPERATOR,
+        Grantee::ElectionService => ELECTION_SERVICE,
         Grantee::Role(Role::TenantAdmin) => TENANT_ADMIN,
         Grantee::Role(Role::ElectionManager) => ELECTION_MANAGER,
         Grantee::Role(Role::Voter) => VOTER,

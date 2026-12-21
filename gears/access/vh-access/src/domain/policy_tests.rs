@@ -70,3 +70,21 @@ fn an_unknown_resource_or_role_is_refused() {
         Some(Grantee::PlatformOperator)
     );
 }
+
+#[test]
+fn the_election_service_reads_and_publishes_and_changes_nothing_else() {
+    let service = Grantee::parse("election_service").unwrap();
+    assert!(service.crosses_barriers());
+    let opened = gts_id!("cf.core.events.event.v1~vh.votehub.elections.opened.v1~");
+    let accepted = gts_id!("cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~");
+    assert!(permits(service, opened, "produce"));
+    assert!(!permits(service, accepted, "produce"));
+    assert!(permits(service, LICENSE, "allocate"));
+    assert!(!permits(service, LICENSE, "update"));
+    assert!(!permits(service, USER, "create"));
+    assert!(!permits(service, ASSIGNMENT, "create"));
+    for role in TENANT_ROLES {
+        assert!(!may(role, LICENSE, "allocate"), "{role:?}");
+        assert!(!may(role, opened, "produce"), "{role:?}");
+    }
+}

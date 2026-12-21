@@ -10,8 +10,8 @@ use account_management_sdk::gts::{USER_GROUP_RG_TYPE_CODE, USER_RESOURCE_TYPE};
 use async_trait::async_trait;
 use resource_group_sdk::ResourceGroupReadHierarchy;
 use tenant_resolver_sdk::{
-    BarrierMode, GetDescendantsOptions, GetTenantsOptions, TenantId, TenantResolverClient,
-    TenantResolverError,
+    BarrierMode, GetAncestorsOptions, GetDescendantsOptions, GetTenantsOptions, TenantId,
+    TenantResolverClient, TenantResolverError,
 };
 use toolkit::client_hub::ClientHub;
 use toolkit_canonical_errors::CanonicalError;
@@ -69,6 +69,67 @@ impl Directory for PlatformDirectory {
                 .collect()),
             Err(TenantResolverError::TenantNotFound { .. }) => Ok(Vec::new()),
             Err(err) => Err(tenants_failed(&err)),
+        }
+    }
+
+    async fn lineage(&self, tenant_id: Uuid) -> Result<Vec<Uuid>, PortError> {
+        let options = GetAncestorsOptions {
+            barrier_mode: BarrierMode::Respect,
+        };
+        let found = self
+            .tenants
+            .get_ancestors(&SecurityContext::anonymous(), TenantId(tenant_id), &options)
+            .await;
+        match found {
+            Ok(found) => Ok(std::iter::once(tenant_id)
+                .chain(found.ancestors.iter().map(|tenant| tenant.id.0))
+                .collect()),
+            Err(TenantResolverError::TenantNotFound { .. }) => Ok(Vec::new()),
+            Err(err) => Err(tenants_failed(&err)),
+        }
+    }
+
+    async fn members_of(&self, group_id: Uuid) -> Result<Vec<Uuid>, PortError> {
+        let groups = self.groups()?;
+        let ctx = SecurityContext::anonymous();
+        let mut members = Vec::new();
+        let mut below = ODataQuery::new();
+        loop {
+            let page = groups
+                .get_group_descendants(&ctx, group_id, &below)
+                .await
+                .map_err(|err| groups_failed(&err))?;
+            for group in page.items {
+                let filter = parse_filter_string(&format!(
+                    "resource_type eq '{USER_RESOURCE_TYPE}' and group_id eq {}",
+                    group.id
+                ))
+                .map_err(|err| PortError(format!("membership filter: {err}")))?
+                .into_expr();
+                let mut query = ODataQuery::new().with_filter(filter.clone());
+                loop {
+                    let links = groups
+                        .list_memberships(&ctx, &query)
+                        .await
+                        .map_err(|err| groups_failed(&err))?;
+                    members.extend(
+                        links
+                            .items
+                            .iter()
+                            .filter_map(|link| Uuid::parse_str(&link.resource_id).ok()),
+                    );
+                    let Some(next) = links.page_info.next_cursor else {
+                        break;
+                    };
+                    query = ODataQuery::new()
+                        .with_filter(filter.clone())
+                        .with_cursor(cursor(&next)?);
+                }
+            }
+            let Some(next) = page.page_info.next_cursor else {
+                return Ok(members);
+            };
+            below = ODataQuery::new().with_cursor(cursor(&next)?);
         }
     }
 
@@ -138,11 +199,9 @@ impl Directory for PlatformDirectory {
             let Some(next) = page.page_info.next_cursor else {
                 break;
             };
-            let cursor = CursorV1::decode(&next)
-                .map_err(|err| PortError(format!("membership cursor: {err}")))?;
             query = ODataQuery::new()
                 .with_filter(filter.clone())
-                .with_cursor(cursor);
+                .with_cursor(cursor(&next)?);
         }
         found.sort_unstable_by_key(|group| group.id);
         found.dedup_by_key(|group| group.id);
@@ -162,6 +221,10 @@ impl Directory for PlatformDirectory {
             Err(err) => Err(groups_failed(&err)),
         }
     }
+}
+
+fn cursor(token: &str) -> Result<CursorV1, PortError> {
+    CursorV1::decode(token).map_err(|err| PortError(format!("resource group cursor: {err}")))
 }
 
 fn tenants_failed(err: &TenantResolverError) -> PortError {

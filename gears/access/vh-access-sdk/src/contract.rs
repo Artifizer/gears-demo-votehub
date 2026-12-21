@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::models::{
     AssignmentQuery, MyAccess, NewRoleAssignment, RoleAssignment, RoleAssignmentList,
+    RoleHolderQuery, RoleHolders,
 };
 
 /// VoteHub roles (DESIGN §6.3).
@@ -30,6 +31,19 @@ pub trait AccessApi: Send + Sync {
         ctx: SecurityContext,
         query: AssignmentQuery,
     ) -> Result<RoleAssignmentList, CanonicalError>;
+
+    /// The users who hold a role in a tenant: directly, through a group or a parent
+    /// group, assigned there or above it, for Election Manager's eligibility snapshot
+    /// (internal). PEP: role assignment `list` in the tenant.
+    ///
+    /// # Errors
+    /// `InvalidArgument`, `PermissionDenied`.
+    #[idempotency(SafeRead)]
+    async fn list_role_holders(
+        &self,
+        ctx: SecurityContext,
+        query: RoleHolderQuery,
+    ) -> Result<RoleHolders, CanonicalError>;
 
     /// Assigns a role to a user or a user group at a tenant. PEP: role assignment
     /// `create` in the tenant. Assigning the same role again returns the assignment that
