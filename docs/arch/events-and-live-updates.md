@@ -77,7 +77,7 @@ Proposed contracts, fixed in phase 5 as schema files:
 | `elections.opened` | `election_id`, `eligible_count`, `secrecy`, `results_visibility` |
 | `elections.released` | `election_id`, result summary (aggregates only, small groups suppressed) |
 | `elections.invited` | `election_id`, `title`, `closes_at` |
-| `ballot_box.accepted` | open ballot: `election_id`, `ballot_id`, `choices`; secret ballot: `election_id` only |
+| `ballot_box.accepted` | `election_id`, `secret`; for an open ballot also `choices` (per question), never the voter |
 | `results.turnout_updated` | `election_id`, `seq`, `accepted`, `eligible`, `by_hour[]`, `quorum` progress |
 | `results.tally_updated` / `public_tally_updated` | `election_id`, `seq`, per question and option counts |
 | `results.reconciled` | `election_id`, `status`, `accepted_total`, `counted_total` |
@@ -180,7 +180,9 @@ to the close before reconciling (DESIGN §8.2).
 ### 4.3 Publishing now
 
 Election Manager is the first producer. Its outbox delivers `elections.lifecycle` and
-`elections.invitations` as the gear's service identity. The broker asks the PDP twice per
+`elections.invitations` as the gear's service identity. Ballot Box delivers
+`ballot_box.ballots` in the same way; on Postgres both use the same outbox tables, each
+with its own queue. The broker asks the PDP twice per
 event: may this identity publish in the event's tenant, and may it publish this event type.
 An event refused by the PDP goes to the outbox's dead letters
 (`toolkit_outbox_dead_letters`) and is not retried, while the request that caused it has

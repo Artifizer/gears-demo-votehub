@@ -147,7 +147,7 @@ Enforcement cannot share a process, so OAGW is not linked yet),
 
 Every gear below compiles, is linked into `votehub-server` and is listed
 in every environment of `Gears.toml` and `config/*.yaml`. Onboarding, Licensing, Access,
-Election Manager and the voting methods are implemented; a method of the other gears makes
+Election Manager, Ballot Box and the voting methods are implemented; a method of the other gears makes
 its PEP call and then answers `501 Unimplemented` (RFC 9457 problem). The merged OpenAPI document is exported to
 [`docs/api/openapi.json`](../api/openapi.json) (`make openapi`, `make openapi-check`).
 
@@ -212,12 +212,14 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | | |
 |---|---|
 | Crates | `vh-ballot-box`, `vh-ballot-box-sdk` (gear `ballot-box`) |
-| Contract | `BallotBoxApi`: `get_ballot_form`, `cast_ballot`, `my_participations`; internal `count_ballots`, `list_sealed_ballots` (Results Engine) |
+| Contract | `BallotBoxApi`: `get_ballot_form` (from the opening on: status, questions, the caller's participation and, for open ballots, their own choices), `cast_ballot`, `my_participations`; internal `count_ballots`, `list_sealed_ballots` (Results Engine) |
 | REST (`/cf/ballot-box/v1`) | `GET /elections/{election_id}/ballot-form`, `POST /elections/{election_id}/ballots`, `GET /me/participations`; internal `GET /elections/{election_id}/counts`, `GET /elections/{election_id}/sealed-ballots` |
 | GTS types owned | `gts.vh.votehub.ballot_box.ballot.v1~`, `gts.vh.votehub.ballot_box.ballot_form.v1~`, `gts.vh.votehub.ballot_box.participation.v1~`, `gts.vh.votehub.ballot_box.sealed_ballot.v1~`; topic `gts.cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1`; event type `gts.cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~`; admin type `gts.vh.votehub.admin.ballot_counter.v1~` |
-| PEP | ballot form `get`; ballot `cast` (snapshot membership checked separately in phase 7); participation `list`; sealed ballot `count`, `list` (the restriction left open in phase 4) |
-| Platform deps (now) | AuthZ Resolver SDK, Types Registry SDK; later Event Broker, Election Manager SDK, method plugins |
-| Tables (`vh_ballot_box`, phase 7) | `participations` (unique `election_id, voter_id`), `sealed_ballots`, outbox, `processed_events` |
+| PEP | ballot form `get`; ballot `cast` (Election Manager checks the snapshot separately); participation `list`; sealed ballot `count`, `list`, which no role has until the Results Engine gets its identity |
+| Depends on | AuthZ Resolver, Event Broker, Types Registry; `vh-elections` (who may vote on what, asked in the caller's name), the voting methods |
+| Behaviour | participation, place in the voter limit, ballot and event are one transaction. The gear publishes as its own service identity, the configured `ballot_service` ([authorization.md](authorization.md#5-configuration)) |
+| Consumes | nothing: Election Manager is asked at every ballot |
+| Tables | `vh_ballot_box_participations` (unique `election_id, voter_id`), `vh_ballot_box_ballots_open`, `vh_ballot_box_ballots_sealed`, `vh_ballot_box_voter_counters`, the ToolKit outbox and the broker's producer registration |
 
 ### 2.3 Results Engine
 

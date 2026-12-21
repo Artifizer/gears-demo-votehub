@@ -280,7 +280,11 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
   - [ ] election collections and managers scoped to them
         ([authorization.md](arch/authorization.md#6-interim-state-vs-target))
   - [ ] demo elections in `config/demo-data.json`, once ballots can be cast
-- [ ] **Ballot Box** — acceptance, uniqueness, open and sealed ballots, outbox
+- [x] **Ballot Box** — acceptance, uniqueness, the plan's voter limit, open and sealed
+      ballots, outbox; the voting panel and *My votes* are live
+  - [ ] optional questions (VH-QST-010): every question must be answered for now
+  - [ ] reading stored ballots: the contract is there, its role comes with the Results
+        Engine
 - [ ] **Results Engine** — exactly-once turnout/tallies, reconciliation, quorum, release
       gate, dashboards
 - [ ] **Live updates** on `results.live` (coalesced), `live-state` API; SPA switched from

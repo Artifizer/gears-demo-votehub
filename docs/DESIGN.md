@@ -413,8 +413,8 @@ same is told so.
 
 | Table | Key columns | Notes |
 |-------|-------------|-------|
-| `participations` | election_id, voter_id, accepted_on (date) | **unique (election_id, voter_id)** — the database enforces one accepted ballot even under concurrent requests |
-| `ballots_open` | id, election_id, owner_tenant_id, voter_id, choices_json, accepted_at | open (non-secret) elections |
+| `participations` | id, election_id, owner_tenant_id, voter_id, accepted_on (date), accepted_at (open ballots only) | the receipt is made from the random id; **unique (election_id, voter_id)** — the database enforces one accepted ballot even under concurrent requests |
+| `ballots_open` | id, election_id, owner_tenant_id, voter_id, choices_json | open (non-secret) elections |
 | `ballots_sealed` | id (UUIDv4), election_id, owner_tenant_id, choices_json | secret elections: **no voter id, no timestamp, no sequence** |
 | `voter_counters` | election_id, accepted, voter_limit | conditional increment enforces the plan's voter limit |
 | outbox | toolkit-db outbox tables | acceptance events committed with the ballot |
@@ -459,9 +459,8 @@ sequenceDiagram
     participant DB as vh_ballot_box
     V->>G: POST /cf/ballot-box/v1/elections/{id}/ballots (Bearer JWT)
     G->>BB: request + SecurityContext
+    BB->>EM: get_for_voting(id), as the voter: in the snapshot? status, window, secrecy, methods
     BB->>Z: PEP: gts.vh.votehub.ballot_box.ballot.v1~ cast (tenant of election)
-    BB->>EM: get_for_voting(id): status, window, secrecy, methods
-    BB->>EM: is_in_snapshot(id, user)
     BB->>M: validate(choices, method_config)
     BB->>DB: BEGIN
     BB->>DB: INSERT participation — unique violation ⇒ 409 already_voted
@@ -469,13 +468,18 @@ sequenceDiagram
     BB->>DB: INSERT ballots_open | ballots_sealed
     BB->>DB: outbox ballot.accepted (open: with choices; secret: no choices, no voter)
     BB->>DB: COMMIT
-    BB-->>V: 201 {participation receipt}
+    BB-->>V: 200 {participation receipt}
 ```
 
 Errors (canonical): `401` unauthenticated; `404` election not visible (other tenant);
 `403 not_eligible` (not in snapshot, or no `voter` role — an admin role alone does not
-vote); `409 already_voted`; `412 voting_closed` (outside the window); `422` invalid
-ballot (method validation); `429 resource_exhausted` (voter limit).
+vote); `409` already voted; `400` `VOTING_CLOSED` (failed precondition, outside the window);
+`400` for a ballot that leaves out a question or breaks its method's rules, naming the
+question and the rule, never the choice; `429` (voter limit).
+
+A ballot whose request passed the check just before a manager closes the election is still
+stored, a moment after the `closed` event. The Results Engine therefore compares its count
+with Ballot Box's, not with the events before the close.
 
 ### 8.2 Turnout, close, reconcile, release
 
