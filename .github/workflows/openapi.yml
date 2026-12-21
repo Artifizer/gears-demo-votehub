@@ -1,0 +1,48 @@
+name: OpenAPI
+
+# docs/api/openapi.json is the input of the web UI: fail when it differs from what the
+# server serves. Refresh it with `make openapi`.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/openapi.yml
+      - docs/api/**
+      - apps/votehub-server/**
+      - gears/**
+      - libs/**
+      - config/**
+      - tools/scripts/export_openapi.py
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - votehub.mk
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  drift:
+    name: openapi.json is up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Version and components come from rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Compare with the server
+        run: make openapi-check
