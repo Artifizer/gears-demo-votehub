@@ -13,6 +13,7 @@ pub const FILES: &[GtsFile] = vh_gear_support::gts_files![
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.admin.account_plan_list.v1.json",
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.admin.account_plan_update.v1.json",
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.catalog_get.v1.json",
+    "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.license_allocate.v1.json",
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.license_get.v1.json",
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.license_update.v1.json",
     "schemas/instances/gts.cf.toolkit.plugins.plugin.v1~vh.votehub.admin.resource_provider.v1~vh.votehub.licensing.admin_provider.v1.json",

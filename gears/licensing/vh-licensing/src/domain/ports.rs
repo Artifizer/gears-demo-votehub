@@ -75,6 +75,30 @@ pub trait PlanStore: Send + Sync {
     ) -> Result<AccountPlan, PortError>;
 }
 
+/// Units of `active_elections` in use, one per scheduled or open election.
+#[async_trait]
+pub trait UsageStore: Send + Sync {
+    /// Units the account uses.
+    async fn active_elections(
+        &self,
+        scope: &AccessScope,
+        account_id: Uuid,
+    ) -> Result<u32, PortError>;
+
+    /// Takes a unit for the election unless the account uses `limit` of them already;
+    /// `false` at the limit. An election that holds a unit keeps it.
+    async fn allocate(
+        &self,
+        scope: &AccessScope,
+        account_id: Uuid,
+        election_id: Uuid,
+        limit: u32,
+    ) -> Result<bool, PortError>;
+
+    /// Returns the unit of the election, if it holds one.
+    async fn give_back(&self, scope: &AccessScope, election_id: Uuid) -> Result<(), PortError>;
+}
+
 /// Finds the account of a tenant.
 #[async_trait]
 pub trait Accounts: Send + Sync {

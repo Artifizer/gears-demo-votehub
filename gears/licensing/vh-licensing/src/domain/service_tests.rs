@@ -1,6 +1,7 @@
 //! Every method asks the PDP for the resource type and action of
 //! docs/arch/authorization.md §4; plans are assigned to the caller's account.
 
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
@@ -11,13 +12,13 @@ use toolkit_security::AccessScope;
 use uuid::Uuid;
 use vh_gear_support::testing::{RecordingPdp, user_context};
 use vh_licensing_sdk::LicensingApi;
-use vh_licensing_sdk::models::{Limits, NewAccount, PlanChange, PlanId};
+use vh_licensing_sdk::models::{ActiveElection, Limits, NewAccount, PlanChange, PlanId};
 
 use super::effective;
 use crate::config::LicensingConfig;
 use crate::contract::LicensingLocalClient;
 use crate::domain::LicensingService;
-use crate::domain::ports::{AccountPlan, Accounts, Overrides, PlanStore, PortError};
+use crate::domain::ports::{AccountPlan, Accounts, Overrides, PlanStore, PortError, UsageStore};
 
 const LICENSE: &str = gts_id!("vh.votehub.licensing.license.v1~");
 /// The account of every tenant in these tests.
@@ -85,6 +86,43 @@ impl PlanStore for MemoryStore {
     }
 }
 
+#[derive(Default)]
+struct MemoryUsage(Mutex<BTreeSet<Uuid>>);
+
+#[async_trait]
+impl UsageStore for MemoryUsage {
+    async fn active_elections(&self, _: &AccessScope, _: Uuid) -> Result<u32, PortError> {
+        Ok(u32::try_from(self.0.lock().unwrap().len()).unwrap())
+    }
+
+    async fn allocate(
+        &self,
+        _: &AccessScope,
+        _: Uuid,
+        election_id: Uuid,
+        limit: u32,
+    ) -> Result<bool, PortError> {
+        let mut held = self.0.lock().unwrap();
+        let fits = held.contains(&election_id) || held.len() < limit as usize;
+        if fits {
+            held.insert(election_id);
+        }
+        Ok(fits)
+    }
+
+    async fn give_back(&self, _: &AccessScope, election_id: Uuid) -> Result<(), PortError> {
+        self.0.lock().unwrap().remove(&election_id);
+        Ok(())
+    }
+}
+
+fn active(n: u128) -> ActiveElection {
+    ActiveElection {
+        tenant_id: Uuid::from_u128(0x78),
+        election_id: Uuid::from_u128(n),
+    }
+}
+
 fn client(pdp: &Arc<RecordingPdp>) -> LicensingLocalClient {
     let config = LicensingConfig::default();
     LicensingLocalClient::new(Arc::new(LicensingService::new(
@@ -92,6 +130,7 @@ fn client(pdp: &Arc<RecordingPdp>) -> LicensingLocalClient {
         config.catalog,
         config.default_plan,
         Arc::new(MemoryStore::default()),
+        Arc::new(MemoryUsage::default()),
         Arc::new(OneAccount),
     )))
 }
@@ -112,11 +151,23 @@ async fn every_method_asks_the_pdp() {
     api.provision_account(user_context(), account)
         .await
         .unwrap();
+    api.get_tenant_license(user_context(), ACCOUNT)
+        .await
+        .unwrap();
+    api.allocate_active_election(user_context(), active(1))
+        .await
+        .unwrap();
+    api.return_active_election(user_context(), Uuid::from_u128(1))
+        .await
+        .unwrap();
     let expected: Vec<(String, String)> = [
         (gts_id!("vh.votehub.licensing.catalog.v1~"), "get"),
         (LICENSE, "get"),
         (LICENSE, "update"),
         (LICENSE, "update"),
+        (LICENSE, "get"),
+        (LICENSE, "allocate"),
+        (LICENSE, "allocate"),
     ]
     .into_iter()
     .map(|(r, a)| (r.to_owned(), a.to_owned()))
@@ -138,6 +189,13 @@ async fn a_refusal_is_permission_denied_everywhere() {
         api.get_license(user_context()).await.err(),
         api.change_plan(user_context(), change).await.err(),
         api.provision_account(user_context(), account).await.err(),
+        api.get_tenant_license(user_context(), ACCOUNT).await.err(),
+        api.allocate_active_election(user_context(), active(1))
+            .await
+            .err(),
+        api.return_active_election(user_context(), Uuid::from_u128(1))
+            .await
+            .err(),
     ];
     for refusal in refusals {
         assert!(
@@ -208,4 +266,29 @@ fn overrides_win_over_the_plan_and_are_named() {
     assert_eq!(limits.active_elections, 3);
     assert!(limits.secret_ballots);
     assert_eq!(names, ["active_elections", "secret_ballots"]);
+}
+
+#[tokio::test]
+async fn the_free_plan_holds_one_active_election() {
+    let api = client(&RecordingPdp::permitting());
+    let taken = api
+        .allocate_active_election(user_context(), active(1))
+        .await
+        .unwrap();
+    assert_eq!(
+        (taken.account_id, taken.usage.active_elections),
+        (ACCOUNT, 1)
+    );
+    let refused = api
+        .allocate_active_election(user_context(), active(2))
+        .await;
+    assert!(
+        matches!(refused, Err(CanonicalError::ResourceExhausted { .. })),
+        "{refused:?}"
+    );
+    api.return_active_election(user_context(), Uuid::from_u128(1))
+        .await
+        .unwrap();
+    let license = api.get_license(user_context()).await.unwrap();
+    assert_eq!(license.usage.active_elections, 0);
 }

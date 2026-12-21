@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.license_allocate.v1",
+  "resource_type": "gts.vh.votehub.licensing.license.v1~",
+  "action": "allocate",
+  "display_name": "Take and return units of the account limits"
+}

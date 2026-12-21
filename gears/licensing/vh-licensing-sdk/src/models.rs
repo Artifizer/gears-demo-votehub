@@ -93,14 +93,24 @@ pub struct NewAccount {
     pub account_id: Uuid,
 }
 
+/// An election that is scheduled or open, and so counts against `active_elections`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct ActiveElection {
+    /// Tenant that owns the election; its account pays the unit.
+    pub tenant_id: Uuid,
+    /// Election id: the same election never takes a second unit.
+    pub election_id: Uuid,
+}
+
 // `OperationBuilder` accepts only DTOs marked as API DTOs; the derives above do the
 // work, these are tag traits.
 mod api_dto_markers {
     use toolkit::api::api_dto::{RequestApiDto, ResponseApiDto};
 
-    use super::{Catalog, License, NewAccount, PlanChange};
+    use super::{ActiveElection, Catalog, License, NewAccount, PlanChange};
 
     impl RequestApiDto for PlanChange {}
+    impl RequestApiDto for ActiveElection {}
     impl RequestApiDto for NewAccount {}
     impl ResponseApiDto for Catalog {}
     impl ResponseApiDto for License {}

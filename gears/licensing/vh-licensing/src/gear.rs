@@ -17,8 +17,8 @@ use crate::config::LicensingConfig;
 use crate::contract::LicensingLocalClient;
 use crate::domain::LicensingService;
 use crate::infra::accounts::TenantAccounts;
-use crate::infra::storage::SqlPlanStore;
 use crate::infra::storage::migrations::Migrator;
+use crate::infra::storage::{SqlPlanStore, SqlUsageStore};
 
 /// Licensing.
 ///
@@ -59,7 +59,8 @@ impl Licensing {
                 enforcer,
                 config.catalog,
                 config.default_plan,
-                Arc::new(SqlPlanStore::new(db)),
+                Arc::new(SqlPlanStore::new(Arc::clone(&db))),
+                Arc::new(SqlUsageStore::new(db)),
                 Arc::new(TenantAccounts(tenants)),
             ),
         ))))
