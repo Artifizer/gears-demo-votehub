@@ -9,6 +9,8 @@
 //!
 //! A method never logs or returns a choice in an error message (ADR-0006).
 
+pub mod rules;
+
 use std::fmt;
 
 use serde_json::{Value, json};
@@ -38,8 +40,6 @@ pub enum MethodError {
     InvalidConfig(String),
     /// A ballot's choice breaks the method's rules.
     InvalidChoice(String),
-    /// The operation arrives with the implementation (phase 7).
-    Unimplemented(&'static str),
 }
 
 impl fmt::Display for MethodError {
@@ -47,9 +47,6 @@ impl fmt::Display for MethodError {
         match self {
             Self::InvalidConfig(rule) => write!(f, "invalid method settings: {rule}"),
             Self::InvalidChoice(rule) => write!(f, "invalid choice: {rule}"),
-            Self::Unimplemented(operation) => {
-                write!(f, "{operation} is implemented in phase 7")
-            }
         }
     }
 }

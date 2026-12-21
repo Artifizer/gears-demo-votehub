@@ -35,7 +35,7 @@ impl VotingMethodV1 for Approval {
         ))
     }
     fn count(&self, _: &Value, _: &[Uuid], _: &[Value]) -> Result<Value, MethodError> {
-        Err(MethodError::Unimplemented("counting"))
+        Err(MethodError::InvalidChoice("not countable".to_owned()))
     }
 }
 
@@ -74,12 +74,5 @@ fn errors_name_the_rule() {
             .unwrap_err()
             .to_string(),
         "invalid choice: pick at least one option"
-    );
-    assert_eq!(
-        Approval
-            .count(&json!({}), &[], &[])
-            .unwrap_err()
-            .to_string(),
-        "counting is implemented in phase 7"
     );
 }

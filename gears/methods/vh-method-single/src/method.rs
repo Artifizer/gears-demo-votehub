@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use toolkit_gts::gts_id;
 use uuid::Uuid;
-use vh_methods_sdk::{MethodError, VotingMethodV1};
+use vh_methods_sdk::{MethodError, VotingMethodV1, rules};
 
 /// Plugin instance id of the method, a question's `method_type`.
 pub const METHOD_TYPE: &str = gts_id!(
@@ -35,25 +35,48 @@ impl VotingMethodV1 for SingleChoice {
         json!({"type": "object", "additionalProperties": false, "required": ["counts", "total"], "properties": {"counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Votes per option id"}, "total": {"type": "integer", "minimum": 0}}})
     }
 
-    fn validate_config(&self, _config: &Value, _options: &[Uuid]) -> Result<(), MethodError> {
-        Err(MethodError::Unimplemented("settings validation"))
+    fn validate_config(&self, config: &Value, options: &[Uuid]) -> Result<(), MethodError> {
+        if config
+            .as_object()
+            .is_none_or(|settings| !settings.is_empty())
+        {
+            return Err(MethodError::InvalidConfig(
+                "single choice takes no settings".to_owned(),
+            ));
+        }
+        rules::at_least(options, 2)
     }
 
     fn validate_choice(
         &self,
         _config: &Value,
-        _options: &[Uuid],
-        _choice: &Value,
+        options: &[Uuid],
+        choice: &Value,
     ) -> Result<(), MethodError> {
-        Err(MethodError::Unimplemented("choice validation"))
+        chosen(options, choice).map(drop)
     }
 
     fn count(
         &self,
         _config: &Value,
-        _options: &[Uuid],
-        _choices: &[Value],
+        options: &[Uuid],
+        choices: &[Value],
     ) -> Result<Value, MethodError> {
-        Err(MethodError::Unimplemented("counting"))
+        let mut counts = rules::zeroes(options);
+        for choice in choices {
+            *counts.entry(chosen(options, choice)?).or_default() += 1;
+        }
+        Ok(json!({"counts": counts, "total": choices.len()}))
     }
+}
+
+/// The option of a choice that follows the ballot schema.
+fn chosen(options: &[Uuid], choice: &Value) -> Result<Uuid, MethodError> {
+    let [(field, option)] = rules::fields(choice)?;
+    if field != "option_id" {
+        return Err(MethodError::InvalidChoice(
+            "expected `option_id`".to_owned(),
+        ));
+    }
+    rules::option(options, option)
 }
