@@ -6,12 +6,14 @@ use async_trait::async_trait;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
 use vh_onboarding_sdk::OnboardingApi;
-use vh_onboarding_sdk::models::{NewSignup, SignupAccepted, SignupConfig, SocialSignup};
+use vh_onboarding_sdk::models::{
+    Invitation, NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
+};
 
 use crate::domain::SignupService;
 
-/// [`OnboardingApi`] over the domain service. The caller's context is anonymous and
-/// unused: Onboarding acts with its own service account.
+/// [`OnboardingApi`] over the domain service. The sign-up methods ignore
+/// the anonymous caller's context: Onboarding acts with its own service identity.
 pub struct OnboardingLocalClient {
     service: Arc<SignupService>,
 }
@@ -31,7 +33,7 @@ impl OnboardingApi for OnboardingLocalClient {
         _ctx: SecurityContext,
         signup: NewSignup,
     ) -> Result<SignupAccepted, CanonicalError> {
-        self.service.create(&signup)
+        self.service.create(&signup).await
     }
 
     async fn complete_social_signup(
@@ -47,5 +49,13 @@ impl OnboardingApi for OnboardingLocalClient {
         _ctx: SecurityContext,
     ) -> Result<SignupConfig, CanonicalError> {
         Ok(self.service.signup_config())
+    }
+
+    async fn invite_user(
+        &self,
+        ctx: SecurityContext,
+        invitation: NewInvitation,
+    ) -> Result<Invitation, CanonicalError> {
+        self.service.invite(&ctx, invitation).await
     }
 }

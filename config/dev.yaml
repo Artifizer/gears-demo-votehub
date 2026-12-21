@@ -30,9 +30,8 @@ gears:
       prefix_path: "/cf"
       enable_docs: true
       cors_enabled: true
-      # Phase 0: no sign-in yet; requests run as the root tenant. Phase 6 turns this
-      # off and validates Keycloak JWTs with the OIDC AuthN plugin (DESIGN §6.2).
-      auth_disabled: true
+      # Every route needs a bearer token, except the ones declared anonymous.
+      auth_disabled: false
       # Quota Resolver's `POST /quota-resolver/v1/quota-state` names this zone; the
       # gateway refuses to start without it (documented in Quota Resolver's README).
       rate_limit_zones:
@@ -69,9 +68,13 @@ gears:
           allowed_vendors: [vh]
         "gts.cf.core.rg.group_membership.v1~vh.votehub.*":
           allowed_vendors: [vh]
+        "gts.cf.core.am.tenant_type.v1~vh.votehub.*":
+          allowed_vendors: [vh]
         "gts.cf.core.lic.res.v1~vh.votehub.*":
           allowed_vendors: [vh]
         "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.toolkit.plugins.plugin.v1~cf.core.authz_resolver.plugin.v1~vh.votehub.*":
           allowed_vendors: [vh]
         "gts.cf.toolkit.authz.permission.v1~vh.votehub.*":
           allowed_vendors: [vh]
@@ -81,56 +84,33 @@ gears:
   static-authn-plugin:
     config:
       vendor: "constructorfabric"
-      priority: 100
-      mode: accept_all
+      priority: 10
+      # Local sign-in without Keycloak: one fixed token per demo user, with the user ids
+      # the static identity provider derives. Never use it on a reachable address.
+      mode: static_tokens
+      tokens:
+        - token: "dev-platform.admin"
+          identity: { subject_id: "00000000-7668-5b42-9538-61646d696e00", subject_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953" }
+        - token: "dev-nb.admin"
+          identity: { subject_id: "6b439f3c-85b8-56dd-8f87-38c31c84e3dd", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000001" }
+        - token: "dev-nb.manager"
+          identity: { subject_id: "83d61cc4-9b0b-5e0e-8470-aa136a432f10", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000001" }
+        - token: "dev-nb.eng.admin"
+          identity: { subject_id: "0255fc8e-be60-53cd-9470-542b5a2a7bdf", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000002" }
+        - token: "dev-nb.voter1"
+          identity: { subject_id: "16ae418a-f76b-57b1-8268-d1fd8fa66fa7", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000002" }
+        - token: "dev-nb.voter2"
+          identity: { subject_id: "40229196-8c43-5e32-9f71-ca80b680ecec", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000002" }
+        - token: "dev-nb.voter3"
+          identity: { subject_id: "e8043076-1b52-53ce-a692-a94599f45213", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000002" }
+        - token: "dev-sg.admin"
+          identity: { subject_id: "29253580-8dbe-5999-9728-2a66f82b67c3", subject_tenant_id: "736f7574-6867-4000-8000-000000000001" }
   authz-resolver:
     config:
       vendor: "constructorfabric"
-  static-authz-plugin:
-    config:
-      vendor: "constructorfabric"
-      priority: 100
   tenant-resolver:
     config:
       vendor: "constructorfabric"
-  # Stand-in for the Account Management tenant tree until phase 6 (DESIGN §6.1):
-  # root tenant -> two universities (self-managed: isolation barriers) -> faculties.
-  static-tr-plugin:
-    config:
-      vendor: "constructorfabric"
-      priority: 100
-      tenants:
-        - id: "00000000-df51-5b42-9538-d2b56b7ee953"
-          name: "VoteHub Platform"
-          status: active
-          type: root
-        - id: "6e6f7274-6862-4000-8000-000000000001"
-          name: "Northbridge University"
-          status: active
-          type: organization
-          self_managed: true
-          parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
-        - id: "6e6f7274-6862-4000-8000-000000000002"
-          name: "Faculty of Engineering"
-          status: active
-          type: department
-          parent_id: "6e6f7274-6862-4000-8000-000000000001"
-        - id: "736f7574-6867-4000-8000-000000000001"
-          name: "Southgate University"
-          status: active
-          type: organization
-          self_managed: true
-          parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
-        - id: "6e6f7274-6862-4000-8000-000000000003"
-          name: "Faculty of Sciences"
-          status: active
-          type: department
-          parent_id: "6e6f7274-6862-4000-8000-000000000001"
-        - id: "736f7574-6867-4000-8000-000000000002"
-          name: "School of Law"
-          status: active
-          type: department
-          parent_id: "736f7574-6867-4000-8000-000000000001"
 
   # ---- Platform gears wired in phase 4 (docs/arch/gears.md §1) ----
   # Identity and access. The OIDC AuthN plugin and the TR AuthZ plugin sit behind the
@@ -153,10 +133,6 @@ gears:
       s2s_oauth:
         discovery_url: "https://localhost:8543/realms/votehub"
         default_subject_type: "gts.cf.core.security.subject_user.v1~"
-  tr-authz-plugin:
-    config:
-      vendor: "constructorfabric"
-      priority: 200
   account-management:
     database:
       server: "local"
@@ -169,6 +145,11 @@ gears:
         root_id: "00000000-df51-5b42-9538-d2b56b7ee953"
         root_name: "VoteHub Platform"
         strict: true
+      # Account Management serves the tenant tree to Tenant Resolver.
+      tr_plugin:
+        enabled: true
+        vendor: "constructorfabric"
+        priority: 10
       idp:
         vendor: "constructorfabric"
         required: true
@@ -177,7 +158,7 @@ gears:
   static-idp-plugin:
     config:
       vendor: "constructorfabric"
-      priority: 100
+      priority: 10
   keycloak-idp-plugin:
     config:
       enabled: false
@@ -279,11 +260,34 @@ gears:
   method-rating:
     # Voting method plugin: rating
     config: {}
+  # Roles, and the policy decision point behind every PEP call (ADR-0004).
+  access:
+    database:
+      server: "local"
+      file: "access.db"
+    config:
+      vendor: "constructorfabric"
+      priority: 10
+      # Assignments no API can make or withdraw: the product administrator, and the
+      # identity Onboarding provisions organizations with.
+      bootstrap_assignments:
+        - subject_id: "00000000-7668-5b42-9538-61646d696e00"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin
+        - subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: platform_operator
   onboarding:
-    # Onboarding: public self-service sign-up
-    config: {}
+    # Onboarding: public self-service sign-up, invitations, demo data
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      service_subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
+      demo_data: "config/demo-data.json"
   licensing:
     # Licensing: plan catalog and account plans
+    database:
+      server: "local"
+      file: "licensing.db"
     config: {}
   product-admin:
     # Product Admin: admin-resource registry, audit

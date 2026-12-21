@@ -16,8 +16,6 @@ use types_registry as _;
 use authn_resolver as _;
 use authz_resolver as _;
 use static_authn_plugin as _;
-use static_authz_plugin as _;
-use static_tr_plugin as _;
 use tenant_resolver as _;
 
 // Platform: identity and access beyond the phase-0 stand-ins (PLAN phase 4). Account
@@ -29,7 +27,6 @@ use keycloak_idp_plugin as _;
 use oidc_authn_plugin as _;
 use resource_group as _;
 use static_idp_plugin as _;
-use tr_authz_plugin as _;
 
 // Platform: events, coordination, outbound calls (ADR-0014, ADR-0016). Cluster with
 // its standalone plugin is required by Event Broker and OAGW on a database.
@@ -50,7 +47,9 @@ use quota_enforcement_engine_most_restrictive as _;
 use quota_enforcement_storage_plugin as _;
 use quota_resolver as _;
 
-// VoteHub gears (phase 5, docs/arch/gears.md §2). Each answers 501 after its PEP call until phase 7.
+// VoteHub gears (docs/arch/gears.md §2). Access, Licensing and Onboarding are live from
+// phase 6; each of the others answers 501 after its PEP call until phase 7.
+use vh_access as _;
 use vh_ballot_box as _;
 use vh_elections as _;
 use vh_licensing as _;

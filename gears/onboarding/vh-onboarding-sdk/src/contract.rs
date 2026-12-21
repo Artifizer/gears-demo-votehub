@@ -1,13 +1,15 @@
-//! `OnboardingApi`: public self-service sign-up.
+//! `OnboardingApi`: public self-service sign-up, and invitations.
 //!
-//! The routes are anonymous: no PEP call is made; abuse is bounded by rate limits per IP
-//! and email (ADR-0018). Onboarding acts on Account Management, RBAC and Licensing with
-//! its own service account, never with the caller's context.
+//! The sign-up routes are anonymous: no PEP call is made; abuse is bounded by rate limits
+//! per IP and email (ADR-0018). They act on Account Management, Access and Licensing with
+//! Onboarding's own service identity. An invitation is made in the caller's context.
 
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
 
-use crate::models::{NewSignup, SignupAccepted, SignupConfig, SocialSignup};
+use crate::models::{
+    Invitation, NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
+};
 
 /// Onboarding: sign-up with email and password, social completion, page config.
 #[toolkit::contract(gear = "onboarding", version = "v1")]
@@ -17,7 +19,7 @@ pub trait OnboardingApi: Send + Sync {
     ///
     /// # Errors
     /// `InvalidArgument`, `AlreadyExists` (email), `FailedPrecondition` (sign-up off),
-    /// `ResourceExhausted` (rate limit), `Unimplemented`.
+    /// `ResourceExhausted` (rate limit), `ServiceUnavailable`.
     #[idempotency(NonIdempotentWrite)]
     async fn create_signup(
         &self,
@@ -25,12 +27,13 @@ pub trait OnboardingApi: Send + Sync {
         signup: NewSignup,
     ) -> Result<SignupAccepted, CanonicalError>;
 
-    /// Completes a first social sign-in: organization and user from the broker token,
-    /// identity linked.
+    /// Completes a first social sign-in: creates the organization and makes the
+    /// signed-in user its administrator.
     ///
     /// # Errors
     /// `Unauthenticated` (token), `InvalidArgument`, `FailedPrecondition` (sign-up off),
-    /// `ResourceExhausted`, `Unimplemented`.
+    /// `AlreadyExists` (the user has an organization), `ResourceExhausted`,
+    /// `ServiceUnavailable`.
     #[idempotency(NonIdempotentWrite)]
     async fn complete_social_signup(
         &self,
@@ -45,4 +48,18 @@ pub trait OnboardingApi: Send + Sync {
     #[idempotency(SafeRead)]
     async fn get_signup_config(&self, ctx: SecurityContext)
     -> Result<SignupConfig, CanonicalError>;
+
+    /// Creates a user in a tenant the caller administers, assigns the roles and mails a
+    /// set-password link. PEP: invitation `create` in the tenant, then the platform's
+    /// own checks on the user and the assignments.
+    ///
+    /// # Errors
+    /// `InvalidArgument`, `AlreadyExists` (email), `PermissionDenied`,
+    /// `ServiceUnavailable`.
+    #[idempotency(NonIdempotentWrite)]
+    async fn invite_user(
+        &self,
+        ctx: SecurityContext,
+        invitation: NewInvitation,
+    ) -> Result<Invitation, CanonicalError>;
 }

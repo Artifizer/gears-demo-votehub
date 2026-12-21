@@ -1,5 +1,4 @@
-//! Adapters of Onboarding to storage and the identity provider.
+//! Adapters of Onboarding to the identity provider and the platform gears.
 
-pub mod events;
 pub mod keycloak;
-pub mod storage;
+pub mod platform;

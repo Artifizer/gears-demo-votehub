@@ -37,6 +37,7 @@ toolkit-contract = { workspace = true }
 toolkit-security = { workspace = true }
 utoipa = { workspace = true }
 uuid = { workspace = true }
+vh-access-sdk = { workspace = true }
 
 axum = { workspace = true, optional = true }
 http = { workspace = true, optional = true }

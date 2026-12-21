@@ -1,0 +1,208 @@
+//! [`Platform`] on Account Management, Resource Group, Access and Licensing, looked up in
+//! the `ClientHub` at each use.
+
+use std::sync::Arc;
+
+use account_management_sdk::AccountManagementClient;
+use account_management_sdk::gts::{USER_GROUP_RG_TYPE_CODE, USER_RESOURCE_TYPE};
+use account_management_sdk::idp_user::{IdpNewUser, IdpUserFilterField, ListUsersQuery};
+use account_management_sdk::tenant::CreateTenantRequest;
+use async_trait::async_trait;
+use resource_group_sdk::{CreateGroupRequest, ResourceGroupClient};
+use serde_json::json;
+use toolkit::client_hub::ClientHub;
+use toolkit_canonical_errors::CanonicalError;
+use toolkit_gts::gts_id;
+use toolkit_odata::filter::{FilterNode, FilterOp, ODataValue};
+use toolkit_security::SecurityContext;
+use uuid::Uuid;
+use vh_access_sdk::AccessApi;
+use vh_access_sdk::models::NewRoleAssignment;
+use vh_licensing_sdk::LicensingApi;
+use vh_licensing_sdk::models::{NewAccount, PlanChange, PlanId};
+
+use crate::domain::platform::{NewGroup, NewTenant, NewUser, Platform};
+
+const ORGANIZATION: &str = gts_id!("cf.core.am.tenant_type.v1~vh.votehub.admin.organization.v1~");
+const DEPARTMENT: &str = gts_id!("cf.core.am.tenant_type.v1~vh.votehub.admin.department.v1~");
+
+/// The gears of this process.
+pub struct HubPlatform(pub Arc<ClientHub>);
+
+impl HubPlatform {
+    fn get<T: ?Sized + Send + Sync + 'static>(&self) -> Result<Arc<T>, CanonicalError> {
+        self.0.get::<T>().map_err(|err| {
+            tracing::error!(error = %err, "onboarding dependency");
+            CanonicalError::service_unavailable().create()
+        })
+    }
+}
+
+#[async_trait]
+impl Platform for HubPlatform {
+    async fn tenant_exists(&self, ctx: &SecurityContext, id: Uuid) -> Result<bool, CanonicalError> {
+        let accounts = self.get::<dyn AccountManagementClient>()?;
+        match accounts.get_tenant(ctx, id).await {
+            Ok(_) => Ok(true),
+            // Only the service identity asks, and it reaches every tenant: a refusal means
+            // the tenant is not in the tree the decision looked at.
+            Err(CanonicalError::NotFound { .. } | CanonicalError::PermissionDenied { .. }) => {
+                Ok(false)
+            }
+            Err(err) => Err(err),
+        }
+    }
+
+    async fn create_tenant(
+        &self,
+        ctx: &SecurityContext,
+        tenant: NewTenant,
+    ) -> Result<(), CanonicalError> {
+        let kind = if tenant.organization {
+            ORGANIZATION
+        } else {
+            DEPARTMENT
+        };
+        let mut request = CreateTenantRequest::new(
+            tenant.id,
+            tenant.parent_id,
+            tenant.name,
+            gts::GtsTypeId::new(kind),
+        )
+        .with_self_managed(tenant.organization);
+        if let Some(user_id) = tenant.admin_user_id {
+            // The Keycloak plugin moves the user into the new tenant.
+            request = request.with_provisioning_metadata(json!({
+                "mode": "shared",
+                "admin_user_id": user_id,
+            }));
+        }
+        self.get::<dyn AccountManagementClient>()?
+            .create_tenant(ctx, request)
+            .await
+            .map(drop)
+    }
+
+    async fn delete_tenant(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
+        self.get::<dyn AccountManagementClient>()?
+            .delete_tenant(ctx, id)
+            .await
+            .map(drop)
+    }
+
+    async fn create_user(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+        user: NewUser,
+    ) -> Result<Uuid, CanonicalError> {
+        let mut new = IdpNewUser::new(user.username)
+            .with_email(user.email)
+            .with_first_name(user.first_name)
+            .with_last_name(user.last_name);
+        if let Some(password) = user.password {
+            new = new.with_password(password, false);
+        }
+        self.get::<dyn AccountManagementClient>()?
+            .create_user(ctx, tenant_id, new)
+            .await
+            .map(|user| user.id)
+    }
+
+    async fn find_user(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+        username: &str,
+    ) -> Result<Option<Uuid>, CanonicalError> {
+        let query = ListUsersQuery::default().with_filter(FilterNode::binary(
+            IdpUserFilterField::Username,
+            FilterOp::Eq,
+            ODataValue::String(username.to_owned()),
+        ));
+        let page = self
+            .get::<dyn AccountManagementClient>()?
+            .list_users(ctx, tenant_id, query)
+            .await?;
+        Ok(page
+            .items
+            .into_iter()
+            .find(|user| user.username == username)
+            .map(|user| user.id))
+    }
+
+    async fn delete_user(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+        user_id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        self.get::<dyn AccountManagementClient>()?
+            .delete_user(ctx, tenant_id, user_id)
+            .await
+            .map(drop)
+    }
+
+    async fn assign_role(
+        &self,
+        ctx: &SecurityContext,
+        assignment: NewRoleAssignment,
+    ) -> Result<(), CanonicalError> {
+        self.get::<dyn AccessApi>()?
+            .assign_role(ctx.clone(), assignment)
+            .await
+            .map(drop)
+    }
+
+    async fn license(&self, ctx: &SecurityContext, account_id: Uuid) -> Result<(), CanonicalError> {
+        self.get::<dyn LicensingApi>()?
+            .provision_account(ctx.clone(), NewAccount { account_id })
+            .await
+            .map(drop)
+    }
+
+    async fn change_plan(&self, ctx: &SecurityContext, plan: PlanId) -> Result<(), CanonicalError> {
+        self.get::<dyn LicensingApi>()?
+            .change_plan(ctx.clone(), PlanChange { plan })
+            .await
+            .map(drop)
+    }
+
+    async fn ensure_group(
+        &self,
+        ctx: &SecurityContext,
+        group: NewGroup,
+    ) -> Result<(), CanonicalError> {
+        let groups = self.get::<dyn ResourceGroupClient>()?;
+        match groups.get_group(ctx, group.id).await {
+            Ok(_) => return Ok(()),
+            Err(CanonicalError::NotFound { .. }) => {}
+            Err(err) => return Err(err),
+        }
+        let request = CreateGroupRequest::new(USER_GROUP_RG_TYPE_CODE, group.name)
+            .with_id(Some(group.id))
+            .with_parent_id(group.parent_id);
+        let created = groups.create_group(ctx, request).await?;
+        if created.hierarchy.tenant_id == group.tenant_id {
+            Ok(())
+        } else {
+            Err(CanonicalError::internal("the group landed in another tenant").create())
+        }
+    }
+
+    async fn ensure_member(
+        &self,
+        ctx: &SecurityContext,
+        group_id: Uuid,
+        user_id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        let added = self
+            .get::<dyn ResourceGroupClient>()?
+            .add_membership(ctx, group_id, USER_RESOURCE_TYPE, &user_id.to_string())
+            .await;
+        match added {
+            Ok(_) | Err(CanonicalError::AlreadyExists { .. }) => Ok(()),
+            Err(err) => Err(err),
+        }
+    }
+}
