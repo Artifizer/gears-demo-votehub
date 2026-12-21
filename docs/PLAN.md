@@ -23,7 +23,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 - [ ] 1 — Product requirements: [`docs/PRD.md`](PRD.md) (revision 2: body rewritten, questions decided; maintainer review pending)
 - [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0018 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
 - [x] 3 — Architecture guides: [`docs/arch/`](arch/README.md)
-- [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control and the gap review open)
+- [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control and the maintainers' review open)
 - [ ] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, OpenAPI
 - [ ] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-licensing`
 - [ ] 7 — Business gears: Election Manager, Ballot Box, Results Engine, Notification Manager, methods, Product Admin
@@ -177,7 +177,7 @@ Gaps are in [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md).
 | [x] | Event Broker | election and ballot events; live dashboard updates to browsers (SSE) | MVP — browser consumption gaps PG-07, PG-08 |
 | [x] | Keycloak (container / Helm) | sign-in, email confirmation, forgot password, GitHub/Google brokering | MVP — container in the launcher since phase 0; Helm in phase 8 |
 | [ ] | CredStore (OpenBao/Vault), OAGW | webhook credentials and outbound calls | MVP — CredStore linked with the static plugin (Vault plugin unpublished, PG-09); OAGW pinned, not linked (PG-01) |
-| [x] | License Resolver / Enforcement, Quota Resolver / Enforcement | tiers | MVP — License Enforcement is the License Resolver backend (PG-16, PG-19) |
+| [x] | License Resolver / Enforcement, Quota Resolver / Enforcement | tiers | MVP — License Enforcement is the License Resolver backend (PG-19) |
 | [x] | Cluster (+ standalone plugin) | required by Event Broker and OAGW on a database; leader election, failover in Kubernetes | linked in phase 4 (standalone); failover in phase 8 (PG-21) |
 | [x] | ToolKit: `toolkit`, `toolkit_contract`, `toolkit_transport_grpc`, `toolkit_security`, `toolkit_db`, `toolkit_gts`, `toolkit_odata`, `toolkit_canonical_errors`, `toolkit_trace_context` | gear framework | MVP — pinned; used from phase 5 |
 
@@ -187,8 +187,10 @@ Gaps are in [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md).
 - [x] Record the list and any gaps in [`docs/arch/gears.md`](arch/gears.md) §1
 - [x] Write every gap with an ID, severity, component and upstream issue:
       [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (PG-01 to PG-27)
-- [ ] Review PLATFORM-GAPS.md with the gears-rust maintainers; file the items marked
-      "none found" and link them there
+- [x] Re-validate the gaps; file the ones without an issue as sub-issues of
+      constructorfabric/gears-rust#6713 (#6876–#6887, constructorfabric/cargo-gears#132)
+      and post the summary there
+- [ ] Review the gaps with the gears-rust maintainers
 
 ## Phase 5 — VoteHub gear contracts
 

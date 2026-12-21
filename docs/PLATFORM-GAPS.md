@@ -2,22 +2,21 @@
 
 | | |
 |---|---|
-| Status | Draft for discussion with the gears-rust maintainers (2026-12-21) |
+| Status | Re-validated 2026-12-21 (see [Re-validation](#re-validation)); posted to constructorfabric/gears-rust#6713 for discussion with the gears-rust maintainers |
 | Found in | PLAN phase 4: wiring every platform gear of [`docs/arch/gears.md`](arch/gears.md) §1 into `votehub-server` from crates.io, plus a check of the design gaps in [DESIGN §17](DESIGN.md#17-open-design-questions) against the published crates and gears-rust `main` |
 | Checked against | crates.io versions pinned in `Cargo.toml` (2026-12-21); gears-rust `main` at `d0ecb8a6a`; issues of milestone [gears-platform-v1.0](https://github.com/constructorfabric/gears-rust/milestone/18) (377 issues) and a keyword search of all gears-rust issues |
 
 This is the list of what the Platform 1.0 gears lack for VoteHub, the demo application
 of constructorfabric/gears-rust#6713. Each item says what is missing, why VoteHub needs
 it, which component has to change, and whether an upstream issue already covers it.
-It replaces the "to be filed" column of [`arch/gears.md` §1.7](arch/gears.md#17-known-gaps):
-the items without an issue are filed after this list is reviewed.
+It replaces the "to be filed" column of [`arch/gears.md` §1.7](arch/gears.md#17-known-gaps).
 
 ## Severity
 
 | Severity | Meaning |
 |----------|---------|
-| **Critical** | A requirement of constructorfabric/gears-rust#6713 or of the PRD cannot be met on Platform 1.0 gears; the only way around is VoteHub code that replaces the platform function |
-| **High** | A workaround exists but weakens a guarantee (security, isolation, recoverability) or blocks one deployment shape |
+| **Critical** | A requirement of the scenario posted on constructorfabric/gears-rust#6713 cannot be met on Platform 1.0 gears; the only way around is VoteHub code that replaces the platform function |
+| **High** | A workaround exists but weakens a guarantee (security, isolation, recoverability), blocks one deployment shape, or a requirement of the VoteHub PRD beyond that scenario needs VoteHub to replace the platform function |
 | **Medium** | Works with a documented workaround or extra configuration that every application would have to rediscover |
 | **Low** | Friction: build weight, tooling, documentation |
 
@@ -29,37 +28,38 @@ the items without an issue are filed after this list is reviewed.
 
 | ID | Severity | Component | Gap | Upstream issue |
 |----|----------|-----------|-----|----------------|
-| [PG-01](#pg-01) | Critical | OAGW, License Enforcement SDK, ToolKit OpenAPI registry | OAGW and License Enforcement cannot run in one process: both register an OpenAPI schema named `Window` and the server panics | none found |
+| [PG-01](#pg-01) | Critical | OAGW, License Enforcement SDK, ToolKit OpenAPI registry | OAGW and License Enforcement cannot run in one process: both register an OpenAPI schema named `Window` and the server panics | gears-rust#6876 (filed 2026-12-21) |
 | [PG-02](#pg-02) | Critical | RBAC (AuthZ plane) | No role-based PDP: roles, role assignment to users and groups, inheritance down the tenant tree | gears-rust#4320, #6334, #6337 |
-| [PG-03](#pg-03) | Critical | Account Management, AM IdP plugin contract, Keycloak IdP plugin | No self-service sign-up: no user with a verified email and no password, no brokered (social) identity link, no invitation email | none found |
+| [PG-03](#pg-03) | High | Account Management, AM IdP plugin contract, Keycloak IdP plugin | No self-service sign-up: no user with a verified email and no password, no brokered (social) identity link, no invitation email | gears-rust#6877 (filed 2026-12-21) |
 | [PG-04](#pg-04) | High | Account Management, Resource Group | AM-owned user groups, which elections are sent to and roles are granted to | gears-rust#6331, #6375 |
-| [PG-05](#pg-05) | High | TR AuthZ plugin, AuthZ Resolver SDK | Any caller is granted barrier crossing (`barrier_mode: ignore`), so only product roles cannot be singled out | gears-rust#5830 |
+| [PG-05](#pg-05) | High | TR AuthZ plugin, AuthZ Resolver SDK | Any caller is granted barrier crossing (`barrier_mode: ignore`), so crossing cannot be limited to product roles | gears-rust#5830 |
 | [PG-06](#pg-06) | High | AuthZ Resolver SDK, ToolKit DB (secure ORM), Account Management | A PEP gear cannot evaluate `in_tenant_subtree` outside AM's database, so university-wide access to faculty elections cannot be scoped | gears-rust#5563 |
 | [PG-07](#pg-07) | High | Event Broker | Browser consumers: JOIN filters not enforced, no `410` for terminated subscriptions, SSE opt-in not built, no listen-without-group | gears-rust#5978, #5977; #5984, #6627 (no milestone) |
 | [PG-08](#pg-08) | High | Event Broker | Named consumer groups answer `501`, so backend consumers have no stable, restart-safe group | gears-rust#5702 (no milestone) |
 | [PG-09](#pg-09) | High | CredStore | Vault / OpenBao CredStore plugin not published | gears-rust#4285, #6268 |
 | [PG-10](#pg-10) | High | Flight Control, Event Broker, packaging | No published images or Helm charts for Flight Control and Event Broker | gears-rust#6307, #6308, #5717, #6369 |
 | [PG-11](#pg-11) | High | OAGW, Account Management, Resource Group, CredStore, Tenant Resolver | Gears VoteHub needs out of process in Kubernetes have no out-of-process support or remote SDK binding | gears-rust#6259, #6283, #6284, #6370, #5766 |
-| [PG-12](#pg-12) | Medium | OIDC AuthN plugin | Plain-HTTP issuers are refused outside the `test-util` feature; the desktop Keycloak and the CI mock IdP are HTTP | none found |
+| [PG-12](#pg-12) | Medium | OIDC AuthN plugin | Plain-HTTP issuers are refused outside the `test-util` feature; the desktop Keycloak and the CI mock IdP are HTTP | gears-rust#6878 (filed 2026-12-21) |
 | [PG-13](#pg-13) | Medium | OIDC AuthN plugin | Token must carry a `tenant_id` claim, not bound to the issuer | gears-rust#6439, #6376, #4150 |
-| [PG-14](#pg-14) | Medium | Account Management | The root tenant cannot be bootstrapped without an IdP plugin, even with `idp_provisioning: false` | none found |
-| [PG-15](#pg-15) | Medium | ToolKit runtime | Every linked gear starts; configuration cannot leave a linked gear out, so one binary cannot serve profiles with different gear sets | related: gears-rust#6285, #6301, #6192 |
-| [PG-16](#pg-16) | Medium | Quota Resolver, API Gateway | Quota Resolver's route names a gateway rate-limit zone that the host must define, or the gateway refuses to start | none found (related: #4884, no milestone) |
-| [PG-17](#pg-17) | Medium | AuthN Resolver / API Gateway, `SecurityContext` | No convention for the context tenant ("acting in a faculty") from the client to the PEP | none found |
-| [PG-18](#pg-18) | Medium | Event Broker | `only_mine` matches the caller's own tenant only; personal events of a sub-tenant election miss their recipient | none found (related: #5993) |
-| [PG-19](#pg-19) | Medium | Quota Enforcement | A cap below the amount in use is refused (`CAP_BELOW_CONSUMED`), so a plan downgrade is blocked | none found |
+| [PG-14](#pg-14) | Medium | Account Management | The root tenant cannot be bootstrapped without an IdP plugin, even with `idp_provisioning: false`; the server reports ready anyway | gears-rust#6879 (filed 2026-12-21) |
+| [PG-15](#pg-15) | Medium | ToolKit runtime | Every linked gear starts; configuration cannot leave a linked gear out, so one binary cannot serve profiles with different gear sets | gears-rust#6880 (filed 2026-12-21) (related: gears-rust#6285, #6301, #6192) |
+| [PG-16](#pg-16) | — | Quota Resolver, API Gateway | Withdrawn: the required gateway rate-limit zone is documented in Quota Resolver's README | — |
+| [PG-17](#pg-17) | Medium | AuthN Resolver / API Gateway, `SecurityContext` | No convention for the context tenant ("acting in a faculty") from the client to the PEP | gears-rust#6881 (filed 2026-12-21) |
+| [PG-18](#pg-18) | Medium | Event Broker | `only_mine` matches the caller's own tenant only; personal events of a sub-tenant election miss their recipient | gears-rust#6882 (filed 2026-12-21) (related: #5993) |
+| [PG-19](#pg-19) | Medium | Quota Enforcement | A cap below the amount in use is refused (`CAP_BELOW_CONSUMED`), so a plan downgrade is blocked | gears-rust#6883 (filed 2026-12-21) |
 | [PG-20](#pg-20) | Medium | Tenant Resolver, Account Management | The AM-backed tenant-resolver plugin lives inside the AM crate | gears-rust#6532 |
-| [PG-21](#pg-21) | Medium | Event Broker, Cluster | In one process with the cluster gear, Event Broker's `process.cluster.mode: memory` fails; the working layout is undocumented | related: gears-rust#6371, #6372 |
-| [PG-22](#pg-22) | Low | Event Broker | Every storage backend (Kafka with native `librdkafka`, MySQL, Postgres, SQLite, memory) is always compiled in | none found (related: #6248) |
-| [PG-23](#pg-23) | Low | OIDC AuthN plugin | `s2s_oauth` is mandatory even when no service-to-service token is used | none found |
-| [PG-24](#pg-24) | Low | OAGW, License Enforcement | Required companion crates and features are found only at startup | none found |
+| [PG-21](#pg-21) | Low | Event Broker | `process.cluster` is validated but ignored when the gear is embedded; the broker needs a cluster gear serving its profile, which is undocumented | gears-rust#6884 (filed 2026-12-21) (related: gears-rust#6371, #6372) |
+| [PG-22](#pg-22) | Low | Event Broker | Every storage backend (Kafka with native `librdkafka`, MySQL, Postgres, SQLite, memory) is always compiled in | gears-rust#6885 (filed 2026-12-21) (related: #6248) |
+| [PG-23](#pg-23) | Low | OIDC AuthN plugin | `s2s_oauth` is mandatory even when no service-to-service token is used | gears-rust#6886 (filed 2026-12-21) |
+| [PG-24](#pg-24) | — | OAGW, License Enforcement | Withdrawn: fixed on `main` for License Enforcement; OAGW's start-up error names the missing feature | — |
 | [PG-25](#pg-25) | Low | Event Broker SDK, Types Registry | Event types cannot have a minor version above 0 | gears-rust#5987 |
-| [PG-26](#pg-26) | Low | ToolKit (`test-containers`) | Postgres test-container helper not published | none found |
-| [PG-27](#pg-27) | Low | cargo-gears (`ls gears`) | The gear catalog of `cargo gears ls gears` lacks most 1.0 gears | none found (constructorfabric/cargo-gears) |
+| [PG-26](#pg-26) | Low | ToolKit (`test-containers`) | Postgres test-container helper not published | gears-rust#6887 (filed 2026-12-21) |
+| [PG-27](#pg-27) | Low | cargo-gears (`ls gears`) | The gear catalog of `cargo gears ls gears` lacks most 1.0 gears | constructorfabric/cargo-gears#132 (filed 2026-12-21) |
 
-"none found" means no open or closed issue in gears-rust (milestone 18 or otherwise)
-matched a keyword search on 2026-12-21; "no milestone" means the issue exists but is not
-in milestone 18.
+Items without an earlier issue were filed on 2026-12-21 and linked as sub-issues of
+constructorfabric/gears-rust#6713; the summary there is
+[this comment](https://github.com/constructorfabric/gears-rust/issues/6713#issuecomment-7924164197).
+"No milestone" means the issue exists but is not in milestone 18.
 
 ---
 
@@ -86,7 +86,7 @@ in milestone 18.
   gear in one process (the reference bundle of gears-rust#6301 / #6309 would catch it).
 * **VoteHub workaround.** OAGW is pinned but not linked until phase 7. If this is not
   fixed by then, Notification Manager cannot use OAGW in the desktop shape.
-* **Upstream.** No existing issue found.
+* **Upstream.** gears-rust#6876, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-02
 
@@ -110,9 +110,11 @@ in milestone 18.
 * **Upstream.** gears-rust#4320, #6334, #6337, #6338, #6373, #6374, #6278 (all in
   milestone 18).
 
+## High
+
 ### PG-03
 
-**No self-service sign-up in Account Management** · Critical · Evidence: source, design
+**No self-service sign-up in Account Management** · High · Evidence: source, design
 
 * **What is missing.** The AM IdP plugin contract (`cf-gears-account-management-sdk`
   0.10.3, `idp.rs`, `idp_user.rs`) has `provision_tenant`, `provision_user` (username,
@@ -126,18 +128,18 @@ in milestone 18.
 
   AM itself is invite-only: there is no public sign-up flow that creates a top-level
   tenant and its first administrator.
-* **Why VoteHub needs it.** constructorfabric/gears-rust#6713 and the PRD require
-  self-registration with email confirmation, social login, forgot password and
-  invitations (PRD sign-up requirements, ADR-0018, [users-and-groups.md](arch/users-and-groups.md)).
+* **Why VoteHub needs it.** The VoteHub PRD requires self-registration with email
+  confirmation, social login, forgot password and invitations (ADR-0018,
+  [users-and-groups.md](arch/users-and-groups.md)). The scenario on
+  constructorfabric/gears-rust#6713 asks only for registered accounts, which AM can
+  provision; hence High, not Critical.
 * **Component to change.** Account Management (a sign-up saga: new top-level tenant +
   first admin), the IdP plugin contract (`IdpNewUser`: `email_verified`, required
   actions, federated identity link; an `invite_user` / `send_required_actions` call),
   Keycloak IdP plugin (implementation).
 * **VoteHub workaround.** `vh-onboarding` implements `SelfSignupIdpV1` and talks to
   Keycloak directly (ADR-0018): a second Keycloak integration next to AM's.
-* **Upstream.** No existing issue found.
-
-## High
+* **Upstream.** gears-rust#6877, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-04
 
@@ -277,7 +279,7 @@ in milestone 18.
   launcher-generated CA, passed to the plugin through
   `http_client.custom_ca_certificate_paths` (supported). Phase 4 configures an `https`
   issuer that is not reachable yet; nothing is fetched until a token arrives.
-* **Upstream.** No existing issue found.
+* **Upstream.** gears-rust#6878, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-13
 
@@ -303,15 +305,17 @@ in milestone 18.
 * **What is missing.** With `root_tenant_type.idp_provisioning: false` and no IdP plugin
   linked, AM's bootstrap saga still calls the IdP and fails ("provision_tenant not
   implemented" from the no-op provider); with `bootstrap.strict: false` AM then runs
-  without a root tenant.
+  without a root tenant. With `bootstrap.strict: true` the failure is only a logged
+  lifecycle-task error: `/readyz` still answers `200` with no root tenant (re-checked
+  with the IdP plugin unreachable).
 * **Why VoteHub needs it.** `dev` and `e2e` run without Keycloak; the root tenant (the
   product's own tenant) must exist in AM.
 * **Component to change.** Account Management (skip the IdP step when provisioning is
-  off, or fail start-up clearly).
+  off; in strict mode fail start-up or readiness).
 * **VoteHub workaround.** Link `cf-gears-static-idp-plugin` (echo mode) with
   `bootstrap.strict: true`; the Keycloak IdP plugin is linked but `enabled: false` until
   phase 6.
-* **Upstream.** No existing issue found.
+* **Upstream.** gears-rust#6879, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-15
 
@@ -327,23 +331,15 @@ in milestone 18.
   gear, and alternatives are kept apart only by plugin priorities.
 * **Component to change.** ToolKit runtime: an `enabled: false` (or "only configured
   gears") switch per gear, checked before `init`.
-* **Upstream.** Related, not the same: gears-rust#6285 (explicit gear composition),
+* **Upstream.** gears-rust#6880, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713. Related, not the same: gears-rust#6285 (explicit gear composition),
   #6301 (processes and plugins per profile), #6192 / #6193 (plugin selection).
 
 ### PG-16
 
-**Quota Resolver depends on a gateway rate-limit zone** · Medium · Evidence: run
-
-* **What is missing.** `POST /quota-resolver/v1/quota-state` declares the rate-limit
-  zone `rl_quota_resolver_quota_state`; the API Gateway refuses to finish start-up
-  ("references undefined rate_limit zone") unless the host's `api-gateway` configuration
-  defines it.
-* **Why VoteHub needs it.** Every application that embeds Quota Resolver must know this
-  internal name; nothing in the gear's documentation says so.
-* **Component to change.** Quota Resolver (fall back when the zone is not configured,
-  or ship a default zone), API Gateway (gear-provided default zones).
-* **VoteHub workaround.** The zone is defined in `config/*.yaml`.
-* **Upstream.** No existing issue found (related: gears-rust#4884, no milestone).
+**Withdrawn.** Quota Resolver's `POST /quota-resolver/v1/quota-state` names the API
+Gateway rate-limit zone `rl_quota_resolver_quota_state`, and the gateway refuses to start
+until the host defines it. Quota Resolver's README (published with 0.1.1) says so; it is
+host configuration by design. VoteHub defines the zone in `config/*.yaml`.
 
 ### PG-17
 
@@ -356,7 +352,7 @@ in milestone 18.
   faculty (DESIGN §17 #10); every VoteHub gear would otherwise invent its own.
 * **Component to change.** AuthN Resolver / API Gateway (carry and validate it),
   `SecurityContext`, AuthZ Resolver SDK (PEP helper).
-* **Upstream.** No existing issue found.
+* **Upstream.** gears-rust#6881, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-18
 
@@ -371,7 +367,7 @@ in milestone 18.
   documented convention that personal events use the recipient's tenant.
 * **VoteHub workaround.** Publish personal events with the recipient's home tenant as
   `subject_tenant`.
-* **Upstream.** No existing issue found (related: gears-rust#5993).
+* **Upstream.** gears-rust#6882, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713 (related: gears-rust#5993).
 
 ### PG-19
 
@@ -384,7 +380,7 @@ in milestone 18.
 * **Component to change.** Quota Enforcement: a cap that only blocks new debits.
 * **VoteHub workaround.** Cap = max(new limit, in use), lowered as units return
   ([licensing.md](arch/licensing.md)).
-* **Upstream.** No existing issue found.
+* **Upstream.** gears-rust#6883, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-20
 
@@ -397,23 +393,24 @@ in milestone 18.
 * **Component to change.** Tenant Resolver / Account Management.
 * **Upstream.** gears-rust#6532 (milestone 18).
 
+## Low
+
 ### PG-21
 
-**Event Broker with the cluster gear in one process** · Medium · Evidence: run
+**Event Broker's `process.cluster` is ignored when the gear is embedded** · Low · Evidence: run, source
 
-* **What is missing.** With `cf-gears-cluster` linked, Event Broker's
-  `process.cluster.mode: memory` fails ("resolving the event-broker cluster profile
-  failed") and Quota Enforcement's health then waits for the `event-broker` profile. What
-  works: `mode: remote` plus an `event-broker` profile in the cluster gear's
-  configuration. Neither crate documents this layout.
-* **Why VoteHub needs it.** The embedded server links Cluster (required by Quota
-  Enforcement and OAGW) and Event Broker together.
-* **Component to change.** Event Broker (use the in-process cluster gear when present),
-  Cluster (documentation of shared profiles).
+* **What is missing.** `cf-gears-event-broker` 0.7.3 validates `process.cluster`
+  (`config/checks.rs`) but only the unpublished `event-broker-server` binary acts on it.
+  Embedded in an application, `mode: memory` is silently ignored: the gear resolves its
+  `event-broker` cluster profile from the cluster gear, finds none, and logs "resolving
+  the event-broker cluster profile failed" as a background lifecycle error; `/readyz`
+  answers `503`. What works: link the cluster gear, add an `event-broker` profile to its
+  configuration, and set `mode: remote`. Neither crate documents this.
+* **Why VoteHub needs it.** The desktop server embeds Event Broker and Cluster together.
+* **Component to change.** Event Broker (reject or honour `process.cluster` when
+  embedded; document the embedded layout), Cluster (document shared profiles).
 * **VoteHub workaround.** The working layout in `config/*.yaml`.
-* **Upstream.** Related: gears-rust#6371, #6372 (milestone 18).
-
-## Low
+* **Upstream.** gears-rust#6884, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713 (related: gears-rust#6371, #6372, milestone 18).
 
 ### PG-22
 
@@ -424,7 +421,7 @@ in milestone 18.
 * **Why VoteHub needs it.** VoteHub uses SQLite and Postgres only; Kafka adds a native
   build and its toolchain to every VoteHub build and image.
 * **Component to change.** Event Broker: one Cargo feature per backend.
-* **Upstream.** No existing issue found (related: gears-rust#6248).
+* **Upstream.** gears-rust#6885, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713 (related: gears-rust#6248).
 
 ### PG-23
 
@@ -433,18 +430,14 @@ in milestone 18.
 * **What is missing.** The configuration fails without `s2s_oauth`, although VoteHub
   makes no service-to-service token exchange through this plugin.
 * **Component to change.** OIDC AuthN plugin (make the section optional).
-* **Upstream.** No existing issue found.
+* **Upstream.** gears-rust#6886, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-24
 
-**Companion crates and features are discovered at start-up** · Low · Evidence: run
-
-* **What is missing.** License Enforcement needs exactly one admission plugin crate
-  (`cf-gears-le-issue-admission-plugin`) and one evaluator linked; OAGW on a database
-  needs its `cluster` Cargo feature. Both are reported only when the server starts.
-* **Component to change.** License Enforcement and OAGW (default features or a
-  `compile_error!`), gear documentation (`gear.gdl`, gears-rust#5328).
-* **Upstream.** No existing issue found.
+**Withdrawn.** License Enforcement 0.3.3 needs its admission plugin crate linked by
+the application; on `main` it depends on `cf-gears-le-issue-admission-plugin` itself
+(not yet released). OAGW on a database needs its `cluster` Cargo feature, and its
+start-up error says exactly that. Neither needs an issue.
 
 ### PG-25
 
@@ -466,7 +459,7 @@ in milestone 18.
   container helper; git dependencies are not allowed in commits (AGENTS.md).
 * **Component to change.** ToolKit (publish the crate).
 * **VoteHub workaround.** The plain `testcontainers` crate.
-* **Upstream.** No existing issue found.
+* **Upstream.** gears-rust#6887, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-27
 
@@ -478,9 +471,26 @@ in milestone 18.
   `cargo gears manifest validate` accepts all 29 VoteHub entries.
 * **Component to change.** cargo-gears (generate the catalog from crates.io or the
   gears-rust workspace).
-* **Upstream.** No existing issue found in constructorfabric/cargo-gears.
+* **Upstream.** constructorfabric/cargo-gears#132, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ---
+
+## Re-validation
+
+Every item was checked again on 2026-12-21: findings seen at start-up were reproduced,
+source findings were re-read in the published crate and on gears-rust `main`
+(`d0ecb8a6a`), and every referenced issue was re-read for state and milestone (all open).
+Severity is measured against the scenario posted on constructorfabric/gears-rust#6713
+first and the VoteHub PRD second.
+
+| ID | Change | Reason |
+|----|--------|--------|
+| PG-03 | Critical → High | The #6713 scenario needs registered accounts only; self-registration and social login are VoteHub PRD requirements |
+| PG-14 | wording | Reproduced: in strict mode the failed bootstrap does not fail readiness |
+| PG-16 | withdrawn | Documented in Quota Resolver's published README |
+| PG-21 | Medium → Low, cause corrected | `process.cluster` is read only by the unpublished `event-broker-server`; embedded, it is ignored |
+| PG-24 | withdrawn | Fixed on `main` for License Enforcement; OAGW's error is explicit |
+| others | unchanged | Reproduced or re-read; still present on `main` |
 
 ## Not gaps (checked)
 

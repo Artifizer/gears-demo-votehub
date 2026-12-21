@@ -124,8 +124,8 @@ Whether these express the three tiers as designed is DESIGN §17 #2 (ADR-0007).
 ### 1.7 Known gaps
 
 Phase 4 moved the gap list to [PLATFORM-GAPS.md](../PLATFORM-GAPS.md), with an ID,
-severity, the component to change and the upstream issue for each (27 items, PG-01 to
-PG-27). The gaps G1–G7 of phase 3 map to it as follows:
+severity, the component to change and the upstream issue for each (PG-01 to PG-27; PG-16
+and PG-24 withdrawn after re-validation). The gaps G1–G7 of phase 3 map to it as follows:
 
 | Phase 3 | Gap | Now |
 |---------|-----|-----|
@@ -139,8 +139,8 @@ PG-27). The gaps G1–G7 of phase 3 map to it as follows:
 
 New in phase 4, found while wiring: [PG-01](../PLATFORM-GAPS.md#pg-01) (OAGW and License
 Enforcement cannot share a process, so OAGW is not linked yet),
-[PG-12](../PLATFORM-GAPS.md#pg-12) to [PG-16](../PLATFORM-GAPS.md#pg-16) and
-[PG-21](../PLATFORM-GAPS.md#pg-21) to [PG-24](../PLATFORM-GAPS.md#pg-24), and
+[PG-12](../PLATFORM-GAPS.md#pg-12) to [PG-15](../PLATFORM-GAPS.md#pg-15),
+[PG-21](../PLATFORM-GAPS.md#pg-21) to [PG-23](../PLATFORM-GAPS.md#pg-23), and
 [PG-27](../PLATFORM-GAPS.md#pg-27).
 
 ## 2. VoteHub gears

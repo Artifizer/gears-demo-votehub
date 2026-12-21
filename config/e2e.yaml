@@ -19,7 +19,7 @@ gears:
       # off and validates Keycloak JWTs with the OIDC AuthN plugin (DESIGN §6.2).
       auth_disabled: true
       # Quota Resolver's `POST /quota-resolver/v1/quota-state` names this zone; the
-      # gateway refuses to start without it (docs/PLATFORM-GAPS.md PG-16).
+      # gateway refuses to start without it (documented in Quota Resolver's README).
       rate_limit_zones:
         rl_quota_resolver_quota_state:
           rate_limit: 20/s
