@@ -5,6 +5,7 @@
 //!   (DESIGN §11.1).
 //! * [`pep`]: the one PEP call every endpoint makes before it touches data, and the
 //!   mapping of its failures to canonical errors (AGENTS.md "Gear conventions").
+//! * [`startup`]: waiting for a platform gear that starts at the same time.
 //! * [`tenancy`]: the account (organization) of a tenant.
 //! * [`admin`]: the `AdminResourcesV1` provider each gear registers for Product Admin
 //!   (phase 5: describes the gear's admin types, PEP-checks, answers `Unimplemented`).
@@ -14,6 +15,7 @@
 pub mod admin;
 pub mod gts;
 pub mod pep;
+pub mod startup;
 pub mod tenancy;
 #[cfg(feature = "test-util")]
 pub mod testing;

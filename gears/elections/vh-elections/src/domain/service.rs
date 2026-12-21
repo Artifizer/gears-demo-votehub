@@ -342,8 +342,11 @@ impl ElectionService {
         Ok(VotingView {
             election_id: election.id,
             owner_tenant_id: election.owner_tenant_id,
+            title: election.title,
+            description: election.description,
             status: election.status,
             secrecy: election.secrecy,
+            results_visibility: election.results_visibility,
             opens_at: election.opens_at,
             closes_at: election.closes_at,
             voter_limit: election.voter_limit,

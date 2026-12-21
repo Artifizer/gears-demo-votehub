@@ -1,7 +1,6 @@
 //! The Election Manager gear: registration, wiring, REST routes and the scheduler.
 
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
 
 use async_trait::async_trait;
 use authz_resolver_sdk::PolicyEnforcer;
@@ -29,10 +28,6 @@ use crate::infra::methods::HubMethods;
 use crate::infra::platform::HubPlatform;
 use crate::infra::storage::SqlElectionStore;
 use crate::infra::storage::migrations::Migrator;
-
-/// Attempts to reach Event Broker at the start, half a second apart: a minute.
-const BROKER_ATTEMPTS: u32 = 120;
-const BROKER_RETRY: Duration = Duration::from_millis(500);
 
 /// Election Manager.
 ///
@@ -106,27 +101,13 @@ impl Worker {
 
     /// Starts the event outbox, again while Event Broker is still starting.
     async fn start_events(&self) -> anyhow::Result<OutboxProducerHandle> {
-        let mut attempt = 1;
-        loop {
+        vh_gear_support::startup::retry("event outbox", || async {
             let broker = self.hub.get::<dyn EventBrokerApi>()?;
-            let started = self
-                .events
+            self.events
                 .start(broker, self.db.clone(), self.identity.clone())
-                .await;
-            match started {
-                Ok(handle) => return Ok(handle),
-                Err(err) if attempt < BROKER_ATTEMPTS => {
-                    tracing::debug!(
-                        attempt,
-                        error = format!("{err:#}"),
-                        "event outbox not started yet"
-                    );
-                    attempt += 1;
-                    tokio::time::sleep(BROKER_RETRY).await;
-                }
-                Err(err) => return Err(err.context("event outbox")),
-            }
-        }
+                .await
+        })
+        .await
     }
 
     async fn run_scheduler(&self) {

@@ -361,10 +361,17 @@ pub struct VotingView {
     pub election_id: Uuid,
     /// Tenant that owns the election.
     pub owner_tenant_id: Uuid,
+    /// Title.
+    pub title: String,
+    /// Description.
+    #[serde(default)]
+    pub description: String,
     /// Lifecycle state.
     pub status: ElectionStatus,
     /// Open or secret ballot.
     pub secrecy: Secrecy,
+    /// When voters see results.
+    pub results_visibility: ResultsVisibility,
     /// Start of the voting window.
     pub opens_at: DateTime<Utc>,
     /// End of the voting window.
