@@ -19,6 +19,8 @@ pub enum Grantee {
     /// Election Manager's own identity: reads the groups, voters and licence of any
     /// tenant and publishes its events.
     ElectionService,
+    /// Ballot Box's own identity: publishes accepted ballots for any tenant.
+    BallotService,
 }
 
 impl Grantee {
@@ -28,6 +30,7 @@ impl Grantee {
         match name {
             "platform_operator" => Some(Self::PlatformOperator),
             "election_service" => Some(Self::ElectionService),
+            "ballot_service" => Some(Self::BallotService),
             role => Role::parse(role).map(Self::Role),
         }
     }
@@ -38,7 +41,7 @@ impl Grantee {
     pub const fn crosses_barriers(self) -> bool {
         match self {
             Self::Role(role) => role.is_product(),
-            Self::PlatformOperator | Self::ElectionService => true,
+            Self::PlatformOperator | Self::ElectionService | Self::BallotService => true,
         }
     }
 }
@@ -80,6 +83,8 @@ mod elections {
     pub const RELEASED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.released.v1~");
     pub const INVITED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.invited.v1~");
 }
+/// The event type Ballot Box publishes.
+const BALLOT_ACCEPTED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~");
 const AUDIT: &str = gts_id!("vh.votehub.audit.record.v1~");
 /// Base of every event type at the Event Broker.
 const EVENT: &str = gts_id!("cf.core.events.event.v1~");
@@ -159,6 +164,7 @@ const VOTER: &[Rule] = &[
     (ELECTION, &["list_eligible", "get_eligible"]),
     (BALLOT_FORM, &["get"]),
     (BALLOT, &["cast"]),
+    (PARTICIPATION, &["list"]),
     (RESULT, &["get"]),
 ];
 
@@ -213,12 +219,18 @@ const ELECTION_SERVICE: &[Rule] = &[
     (elections::INVITED, &["produce"]),
 ];
 
+const BALLOT_SERVICE: &[Rule] = &[
+    (EVENT_REQUEST, &["produce"]),
+    (BALLOT_ACCEPTED, &["produce"]),
+];
+
 /// Whether the grantee may perform `action` on `resource_type` where it applies.
 #[must_use]
 pub fn permits(grantee: Grantee, resource_type: &str, action: &str) -> bool {
     let rules = match grantee {
         Grantee::PlatformOperator => PLATFORM_OPERATOR,
         Grantee::ElectionService => ELECTION_SERVICE,
+        Grantee::BallotService => BALLOT_SERVICE,
         Grantee::Role(Role::TenantAdmin) => TENANT_ADMIN,
         Grantee::Role(Role::ElectionManager) => ELECTION_MANAGER,
         Grantee::Role(Role::Voter) => VOTER,

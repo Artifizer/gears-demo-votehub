@@ -5,6 +5,7 @@ use toolkit_gts::gts_id;
 use vh_access_sdk::models::Role;
 
 const ADMIN_ELECTION: &str = gts_id!("vh.votehub.admin.election.v1~");
+const SEALED_BALLOT: &str = gts_id!("vh.votehub.ballot_box.sealed_ballot.v1~");
 const TENANT_ROLES: [Role; 5] = [
     Role::TenantAdmin,
     Role::ElectionManager,
@@ -86,5 +87,32 @@ fn the_election_service_reads_and_publishes_and_changes_nothing_else() {
     for role in TENANT_ROLES {
         assert!(!may(role, LICENSE, "allocate"), "{role:?}");
         assert!(!may(role, opened, "produce"), "{role:?}");
+    }
+}
+
+#[test]
+fn the_ballot_service_only_publishes_accepted_ballots() {
+    let service = Grantee::parse("ballot_service").unwrap();
+    let opened = gts_id!("cf.core.events.event.v1~vh.votehub.elections.opened.v1~");
+    let accepted = gts_id!("cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~");
+    assert!(service.crosses_barriers());
+    assert!(permits(service, accepted, "produce"));
+    assert!(!permits(service, opened, "produce"));
+    assert!(!permits(service, SEALED_BALLOT, "list"));
+}
+
+#[test]
+fn nobody_reads_stored_ballots_or_their_events() {
+    let accepted = gts_id!("cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~");
+    for role in TENANT_ROLES
+        .into_iter()
+        .chain([Role::ProductAdmin, Role::ProductSupport])
+    {
+        for action in ["list", "count", "get"] {
+            assert!(!may(role, SEALED_BALLOT, action), "{role:?} {action}");
+        }
+        for action in ["consume", "produce", "read"] {
+            assert!(!may(role, accepted, action), "{role:?} {action}");
+        }
     }
 }
