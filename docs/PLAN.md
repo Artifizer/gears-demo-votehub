@@ -20,9 +20,9 @@ The issue's checklist ([gears-rust#6713](https://github.com/constructorfabric/ge
 Phases (a phase is ticked when every item in its section below is ticked):
 
 - [ ] 0 — Repository bootstrap: workspace, tooling, CI, desktop launcher skeleton
-- [ ] 1 — Product requirements: [`docs/PRD.md`](PRD.md) (drafted; body rewrite and review pending)
-- [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0018 (drafted; review pending)
-- [ ] 3 — Architecture guides: `docs/arch/*`
+- [ ] 1 — Product requirements: [`docs/PRD.md`](PRD.md) (revision 2: body rewritten, questions decided; maintainer review pending)
+- [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0018 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
+- [x] 3 — Architecture guides: [`docs/arch/`](arch/README.md)
 - [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`
 - [ ] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, OpenAPI
 - [ ] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-licensing`
@@ -54,10 +54,10 @@ Phases (a phase is ticked when every item in its section below is ticked):
 
 | Panel | Issue interface | Route | Who |
 |-------|-----------------|-------|-----|
-| Survey (voting) panel | User interface | `/vote/:electionId` | eligible voters |
+| Voting panel | User interface | `/vote/:electionId` | eligible voters |
 | User panel | User interface | `/me` | everyone signed in |
-| Tenant admin panel | Vote Admin interface | `/admin` | tenant admins, election managers, observers, auditors |
-| System admin panel | Product admin interface | `/product` | `product_admin`, `product_support` in the root tenant |
+| Vote Admin panel | Vote Admin interface | `/admin` | tenant admins, election managers, observers, auditors |
+| Product Admin panel | Product admin interface | `/product` | `product_admin`, `product_support` in the root tenant |
 
 ### Licensing tiers
 
@@ -66,7 +66,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 | Voters per election | 25 | 200 | 10,000 |
 | Active elections (account) | 1 | 2 | 10 |
 | Secret ballots | — | ✓ | ✓ |
-| Price | $0 | TBD | TBD |
+| Price (illustrative, no payment; PRD D1) | $0 | $49 / month | $299 / month |
 
 Plan ids: `show_of_hands`, `town_hall`, `referendum`.
 
@@ -123,9 +123,10 @@ serves the OpenAPI UI at `/cf/docs` and a Keycloak sign-in page.
 - [x] §0 alignment with gears-rust#6713 (demo scenario, what the issue changes)
 - [x] §0.1 platform-backed requirements: live results (VH-LIVE), groups (VH-GRP),
       sign-up and sign-in (VH-AUTH), deployment shapes (VH-DEP)
-- [ ] Rewrite the body to match §0 (elections, RBAC roles, groups, registered voters
-      only, release flow, integrations)
-- [ ] Resolve open questions (PRD §14) and mark the PRD reviewed
+- [x] Rewrite the body to match §0 (elections, RBAC roles, groups, registered voters
+      only, release flow, integrations) — PRD revision 2; dropped ids listed in PRD §15
+- [x] Resolve open questions — decisions D1–D9 in PRD §14
+- [ ] PRD reviewed and accepted by the maintainers
 
 ## Phase 2 — `docs/DESIGN.md` and `docs/ADR/`
 
@@ -135,27 +136,29 @@ serves the OpenAPI UI at `/cf/docs` and a Keycloak sign-in page.
       events with GTS topics, API, frontend, deployment, testing
 - [x] ADRs 0001–0018 written (`proposed`) with an index
 - [x] All GTS identifiers valid (`make gts-check` passes)
-- [ ] DESIGN reviewed
-- [ ] ADRs `accepted`
-- [ ] Open design questions (DESIGN §17) have owners — especially RBAC timing
-      (ADR-0004), License/Quota Enforcement fit (ADR-0007), AM self-service onboarding
-      (ADR-0018), Event Broker for browsers (ADR-0016)
+- [x] Consistency review of DESIGN and ADRs against PRD revision 2 and the gears-rust
+      sources (DESIGN revision 2; notes in ADR-0004, ADR-0007, ADR-0016)
+- [ ] DESIGN approved by the maintainers
+- [ ] ADRs `accepted` (still `proposed`: acceptance is the maintainers' call)
+- [x] Open design questions (DESIGN §17) have owners — 14 items with owner, upstream
+      issue, phase needed by and status
 
 ## Phase 3 — `docs/arch/` guides
 
-None written yet; each row is one `[ ]` item.
+Written in phase 3 ([index](arch/README.md)); each guide states what is true in phase 0
+and what changes in later phases.
 
 | Done | Guide | Content |
 |------|-------|---------|
-| [ ] | `multi-tenancy.md` | tenant tree (root → universities → faculties), tenant types and modes, barriers, Tenant Resolver, account = top-level tenant |
-| [ ] | `users-and-groups.md` | AM users, self-registration through Onboarding, invitations, groups in Resource Group, sending elections to groups, eligibility snapshot |
-| [ ] | `authentication.md` | Keycloak realm (verify email, forgot password, brute force, GitHub/Google brokering, theme), OIDC code + PKCE in the SPA, OIDC AuthN plugin, SecurityContext, acting in a sub-tenant |
-| [ ] | `events-and-live-updates.md` | VoteHub topics and event types (GTS ids, schemas, registration in Types Registry), consumer groups, browser subscriptions over SSE, coalescing, fallback relay |
-| [ ] | `authorization.md` | RBAC built-in roles, inheritance, collection scope, PEP per endpoint, policy table, interim PDP mode |
-| [ ] | `licensing.md` | tiers, `active_elections`, `voters_per_election`, `secret_ballots`, catalog, License/Quota Enforcement projection, plan changes |
-| [ ] | `product-administration.md` | root tenant, product roles, admin-resource contract, audit, what is never visible |
-| [ ] | `secret-ballots.md` | separation guarantee, flows, residual risk, tests |
-| [ ] | `gears.md` | phases 4–5 output |
+| [x] | [`multi-tenancy.md`](arch/multi-tenancy.md) | tenant tree (root → universities → faculties), tenant types and modes, barriers, Tenant Resolver, account = top-level tenant |
+| [x] | [`users-and-groups.md`](arch/users-and-groups.md) | AM users, self-registration through Onboarding, invitations, groups in Resource Group, sending elections to groups, eligibility snapshot |
+| [x] | [`authentication.md`](arch/authentication.md) | Keycloak realm (verify email, forgot password, brute force, GitHub/Google brokering, theme), OIDC code + PKCE in the SPA, OIDC AuthN plugin, SecurityContext, acting in a sub-tenant |
+| [x] | [`events-and-live-updates.md`](arch/events-and-live-updates.md) | VoteHub topics and event types (GTS ids, schemas, registration in Types Registry), consumer groups, browser subscriptions over SSE, coalescing, fallback relay |
+| [x] | [`authorization.md`](arch/authorization.md) | RBAC built-in roles, inheritance, collection scope, PEP per endpoint, policy table, interim PDP mode |
+| [x] | [`licensing.md`](arch/licensing.md) | tiers, `active_elections`, `voters_per_election`, `secret_ballots`, catalog, License/Quota Enforcement projection, plan changes |
+| [x] | [`product-administration.md`](arch/product-administration.md) | root tenant, product roles, admin-resource contract, audit, what is never visible |
+| [x] | [`secret-ballots.md`](arch/secret-ballots.md) | separation guarantee, flows, residual risk, tests |
+| [x] | [`gears.md`](arch/gears.md) | phases 4–5 inventory: platform crates, versions, gaps G1–G7; VoteHub gear contracts (filled in by phase 5) |
 
 ## Phase 4 — Platform gears (crates.io `cf-gears-*`)
 
@@ -169,12 +172,14 @@ None written yet; each row is one `[ ]` item.
 | [ ] | Keycloak (container / Helm) | sign-in, email confirmation, forgot password, GitHub/Google brokering | MVP |
 | [ ] | CredStore (OpenBao/Vault), OAGW | webhook credentials and outbound calls | MVP |
 | [ ] | License Resolver / Enforcement, Quota Resolver / Enforcement | tiers | MVP (fallback per ADR-0007) |
-| [ ] | Cluster | leader election, failover in Kubernetes | phase 8 |
+| [ ] | Cluster (+ standalone plugin) | required by Event Broker and OAGW on a database; leader election, failover in Kubernetes | phase 7 (standalone), phase 8 (failover) |
 | [ ] | ToolKit: `toolkit`, `toolkit_contract`, `toolkit_transport_grpc`, `toolkit_security`, `toolkit_db`, `toolkit_gts`, `toolkit_odata`, `toolkit_canonical_errors`, `toolkit_trace_context` | gear framework | MVP |
 
 - [ ] Pin versions in `Cargo.toml` and `Gears.toml`; `cargo gears ls gears` lists them
-- [ ] Record the list and any gaps in `docs/arch/gears.md` (each gap → a gears-rust
-      issue linked here)
+- [x] Record the list and any gaps in [`docs/arch/gears.md`](arch/gears.md) §1
+- [ ] File each gap without an issue upstream and link it here (gears.md §1.7: Vault
+      CredStore plugin, Flight Control image, AM self-service onboarding, Quota
+      Enforcement cap reductions, Event Broker server image, test-containers)
 
 ## Phase 5 — VoteHub gear contracts
 
@@ -184,10 +189,10 @@ None written yet; each row is one `[ ]` item.
 | [ ] | Ballot Box | `vh-ballot-box`, `-sdk` | `cast`, `my_participations`, `counts`, `sealed_ballots` (Results Engine only) |
 | [ ] | Results Engine | `vh-results`, `-sdk` | turnout, results, reconciliation status, dashboards, exports |
 | [ ] | Notification Manager | `vh-notifications`, `-sdk` | webhooks CRUD/test, deliveries, messages |
-| [ ] | Voting methods | `vh-method-single`, `vh-method-multiple`, `vh-method-rating` | `VotingMethodV1` + GTS registration |
+| [ ] | Voting methods | `vh-methods-sdk`, `vh-method-single`, `vh-method-multiple`, `vh-method-rating` | `VotingMethodV1` and the plugin type schema in the SDK; GTS registration |
 | [ ] | Onboarding | `vh-onboarding` | public sign-up (email + password, social completion), `SelfSignupIdpV1` for Keycloak |
 | [ ] | Licensing | `vh-licensing`, `-sdk` | catalog, license, plan change |
-| [ ] | Product Admin | `vh-product-admin` | admin-resource registry; every gear implements `AdminResourcesV1` |
+| [ ] | Product Admin | `vh-product-admin`, `-sdk` | admin-resource registry; `AdminResourcesV1` in the SDK, implemented by every gear |
 
 Per gear: toolkit-contract `Api` + REST projection (stubs answering `501` are enough to
 generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
@@ -274,13 +279,18 @@ handlers and `MOCK` badges for that gear.
 
 ## Open questions
 
-| # | Question | Where |
-|---|----------|-------|
-| 1 | When do RBAC (gears-rust#4320/#6334) and AM-owned groups (#6331) land; is the interim PDP acceptable for the first demo? | ADR-0004 |
-| 2 | Can License and Quota Enforcement express the tiers, or does `vh-licensing` keep its own counters for the demo? | ADR-0007 |
-| 3 | Keycloak layout: one realm with organizations, or realm per university? | DESIGN §17 |
-| 4 | Keep optional vote changes for open elections, or strictly one ballot? | DESIGN §17 |
-| 5 | Prices of Town Hall and Referendum. | PRD §14 |
-| 6 | Voter limit fixed at scheduling and raised on upgrade — confirm. | PRD §14 Q2 |
-| 7 | AM self-service onboarding (verified-email users, linking brokered identities): propose upstream; VoteHub implements it in `vh-onboarding` meanwhile. | ADR-0018 |
-| 8 | Event Broker for browser consumers: JOIN filters (gears-rust#5978) and per-tab subscriptions at scale; fallback relay ready. | ADR-0016 |
+Product questions are decided in [PRD §14](PRD.md#14-decisions-on-former-open-questions);
+design questions, with owners, are tracked in
+[DESIGN §17](DESIGN.md#17-open-design-questions). The ones that gate phases:
+
+| # | Question | Where | Status |
+|---|----------|-------|--------|
+| 1 | RBAC timing and the interim PDP (today's authz plugins have no role matrix) | DESIGN §17 (1), ADR-0004 | open |
+| 2 | License / Quota Enforcement fit, including cap reductions below usage | DESIGN §17 (2), (9), ADR-0007 | open |
+| 3 | Keycloak layout | DESIGN §17 (3) | decided for the demo: one realm |
+| 4 | Vote changes before close | PRD D4 | decided: no |
+| 5 | Prices of Town Hall and Referendum | PRD D1 | decided: illustrative $49 / $299, no payment |
+| 6 | Voter limit fixed at scheduling, raised on upgrade | PRD D2 | decided: yes |
+| 7 | AM self-service onboarding and invitation emails | DESIGN §17 (5), ADR-0018 | open |
+| 8 | Event Broker consumers: JOIN filters, named groups, personal events in sub-tenants | DESIGN §17 (6), (12), ADR-0016 | open |
+| 9 | Context tenant wire format; barrier crossing for product roles | DESIGN §17 (10), (11) | open |
