@@ -235,7 +235,7 @@ gears:
       priority: 100
 
   # ---- VoteHub gears (docs/arch/gears.md §2) ----
-  # Ballot Box, Results Engine, Notification Manager and Product Admin still answer 501
+  # Results Engine, Notification Manager and Product Admin still answer 501
   # after asking the PDP; plan phase 7 implements them one by one.
   elections:
     # Election Manager: elections, lifecycle, scheduler, eligibility snapshot
@@ -253,7 +253,15 @@ gears:
       scheduler_interval_secs: 1
   ballot-box:
     # Ballot Box: ballots, one per voter
-    config: {}
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Publishes accepted ballots; its role is in access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
   results:
     # Results Engine: turnout, tallies, reconciliation
     config: {}
@@ -280,7 +288,7 @@ gears:
       vendor: "constructorfabric"
       priority: 10
       # Assignments no API can make or withdraw: the product administrator, and the
-      # identities Onboarding and Election Manager act with.
+      # identities Onboarding, Election Manager and Ballot Box act with.
       bootstrap_assignments:
         - subject_id: "00000000-7668-5b42-9538-61646d696e00"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
@@ -291,6 +299,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-656c65637469"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: election_service
+        - subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: ballot_service
   onboarding:
     # Onboarding: public self-service sign-up, invitations, demo data
     config:

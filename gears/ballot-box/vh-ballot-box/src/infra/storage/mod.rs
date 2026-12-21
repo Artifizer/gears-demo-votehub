@@ -1,11 +1,16 @@
-//! Storage of Ballot Box: schema `vh_ballot_box` (DESIGN §7.2). Planned in phase 5,
-//! written in phase 7 as SeaORM entities and migrations; every row carries
-//! `owner_tenant_id` and every query goes through the secure ORM. For secret ballots
-//! participation and choices live in separate tables with no link (ADR-0006).
+//! Storage of Ballot Box (DESIGN §7.2). Every row carries `owner_tenant_id` and is read
+//! and written with the scope of the PDP through the secure ORM.
 //!
-//! | Table | Key columns |
-//! |-------|-------------|
-//! | `participations` | id, owner_tenant_id, election_id, voter_id, cast_at, receipt; unique (election_id, voter_id) |
-//! | `sealed_ballots` | id, owner_tenant_id, election_id, voter_id (open ballots only), choices_json, sealed_at |
-//! | outbox | toolkit-db transactional outbox (`accepted` events, no choices) |
-//! | `processed_events` | consumer, event_id (idempotent consumers) |
+//! | Table | Rows |
+//! |-------|------|
+//! | `vh_ballot_box_participations` | who voted; unique (`election_id`, `voter_id`): the database allows one ballot |
+//! | `vh_ballot_box_ballots_open` | open ballots with their voter |
+//! | `vh_ballot_box_ballots_sealed` | secret ballots: a random id and the choices, no voter, time or order |
+//! | `vh_ballot_box_voter_counters` | ballots accepted per election, held below the plan's voter limit |
+//! | outbox tables | `accepted` events, written with the ballot |
+
+pub mod entity;
+pub mod migrations;
+pub mod store;
+
+pub use store::SqlBallotStore;

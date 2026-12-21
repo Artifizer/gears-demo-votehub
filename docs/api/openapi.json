@@ -538,7 +538,7 @@
             "type": "integer"
           },
           "sealed_ballots": {
-            "description": "Sealed ballots stored; equals `participations` once reconciled.",
+            "description": "Ballots stored; always equals `participations`: both are written together.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -552,21 +552,52 @@
         "type": "object"
       },
       "BallotForm": {
-        "description": "What a voter fills in for an open election.",
+        "description": "The ballot of an election the caller may vote in, from its opening on.",
         "properties": {
-          "already_voted": {
-            "description": "Whether the caller has already voted.",
-            "type": "boolean"
-          },
           "closes_at": {
             "description": "End of the voting window.",
             "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "description": "Description of the election.",
             "type": "string"
           },
           "election_id": {
             "description": "Election id.",
             "format": "uuid",
             "type": "string"
+          },
+          "opens_at": {
+            "description": "Start of the voting window.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "own_choices": {
+            "description": "The caller's own choices, for open ballots only.",
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "owner_tenant_id": {
+            "description": "Tenant that owns the election.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "participation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Participation",
+                "description": "The caller's participation, once they have voted."
+              }
+            ]
           },
           "questions": {
             "description": "Questions in display order.",
@@ -575,21 +606,37 @@
             },
             "type": "array"
           },
+          "results_visibility": {
+            "$ref": "#/components/schemas/ResultsVisibility",
+            "description": "When voters see results."
+          },
           "secret": {
             "description": "Whether the ballot is secret.",
             "type": "boolean"
           },
+          "status": {
+            "$ref": "#/components/schemas/ElectionStatus",
+            "description": "Lifecycle state; ballots are accepted only while `open`."
+          },
           "title": {
             "description": "Election title.",
             "type": "string"
+          },
+          "voter_limit_reached": {
+            "description": "Whether the plan's voter limit is used up: no more ballots are accepted.",
+            "type": "boolean"
           }
         },
         "required": [
           "election_id",
           "title",
+          "owner_tenant_id",
+          "status",
           "secret",
+          "results_visibility",
+          "opens_at",
           "closes_at",
-          "already_voted",
+          "voter_limit_reached",
           "questions"
         ],
         "type": "object"
@@ -598,7 +645,7 @@
         "description": "Proof that a ballot was accepted; carries no choice.",
         "properties": {
           "cast_at": {
-            "description": "When the ballot was accepted.",
+            "description": "When the ballot was accepted. For a secret ballot only this answer says it: the\nday is all that is stored.",
             "format": "date-time",
             "type": "string"
           },
@@ -1876,7 +1923,7 @@
         "type": "object"
       },
       "Choice": {
-        "description": "The voter's choice for one question.",
+        "description": "The voter's choice for one question. Its `Debug` leaves the choice out, so that no\nlog line can show it (VH-NFR-SEC-007).",
         "properties": {
           "question_id": {
             "description": "Question id.",
@@ -4341,6 +4388,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "method_config": {
+            "description": "The method's settings for this question (its `config_schema`)."
+          },
           "method_type": {
             "description": "Voting method plugin instance (`gts.cf.toolkit.plugins.plugin.v1~…`).",
             "type": "string"
@@ -4361,6 +4411,7 @@
           "id",
           "title",
           "method_type",
+          "method_config",
           "ballot_schema",
           "options"
         ],
@@ -7181,19 +7232,32 @@
         "description": "That the caller voted in an election; never what they chose.",
         "properties": {
           "cast_at": {
-            "description": "When the ballot was accepted.",
+            "description": "When exactly, for open ballots only.",
             "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cast_on": {
+            "description": "The day the ballot was accepted (UTC).",
+            "format": "date",
             "type": "string"
           },
           "election_id": {
             "description": "Election id.",
             "format": "uuid",
             "type": "string"
+          },
+          "receipt": {
+            "description": "The receipt given when the ballot was accepted.",
+            "type": "string"
           }
         },
         "required": [
           "election_id",
-          "cast_at"
+          "receipt",
+          "cast_on"
         ],
         "type": "object"
       },
@@ -10509,7 +10573,7 @@
         "type": "string"
       },
       "SealedBallot": {
-        "description": "A stored ballot without its voter (secret ballots) or with it (open ballots).",
+        "description": "A stored ballot: without its voter (secret ballots) or with it (open ballots).",
         "properties": {
           "choices": {
             "description": "One choice per question.",
@@ -10519,7 +10583,7 @@
             "type": "array"
           },
           "id": {
-            "description": "Sealed ballot id.",
+            "description": "Ballot id, random: the order of the ids says nothing about the order of voting.",
             "format": "uuid",
             "type": "string"
           },
@@ -12314,6 +12378,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "description": {
+            "description": "Description.",
+            "type": "string"
+          },
           "election_id": {
             "description": "Election id.",
             "format": "uuid",
@@ -12336,6 +12404,10 @@
             },
             "type": "array"
           },
+          "results_visibility": {
+            "$ref": "#/components/schemas/ResultsVisibility",
+            "description": "When voters see results."
+          },
           "secrecy": {
             "$ref": "#/components/schemas/Secrecy",
             "description": "Open or secret ballot."
@@ -12343,6 +12415,10 @@
           "status": {
             "$ref": "#/components/schemas/ElectionStatus",
             "description": "Lifecycle state."
+          },
+          "title": {
+            "description": "Title.",
+            "type": "string"
           },
           "voter_limit": {
             "description": "Voter limit of the election's plan.",
@@ -12357,8 +12433,10 @@
         "required": [
           "election_id",
           "owner_tenant_id",
+          "title",
           "status",
           "secrecy",
+          "results_visibility",
           "opens_at",
           "closes_at",
           "questions"

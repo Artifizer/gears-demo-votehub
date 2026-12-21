@@ -24,7 +24,7 @@ def replaced(text: str, old: str, new: str) -> str:
 
 
 @contextlib.contextmanager
-def server(address: str = ADDRESS):
+def server(address: str = ADDRESS, log_level: str = "info"):
     """A votehub-server on file databases in a new directory; yields the process and the directory."""
     with tempfile.TemporaryDirectory(prefix="votehub-web-e2e-") as home:
         config = (ROOT / "config/dev.yaml").read_text()
@@ -32,6 +32,8 @@ def server(address: str = ADDRESS):
         config = replaced(config, '"127.0.0.1:8077"', f'"{address}"')
         config = replaced(config, "uds:///tmp/votehub-dev-grpc", f"uds://{home}/grpc")
         config = replaced(config, "${HOME}/.votehub/dev/", f"{home}/")
+        config = replaced(config, "console_level: info", f"console_level: {log_level}")
+        config = replaced(config, "file_level: info", f"file_level: {log_level}")
         path = pathlib.Path(home) / "config.yaml"
         path.write_text(config)
         with open(pathlib.Path(home) / "server.log", "wb") as log:

@@ -11,7 +11,8 @@ with --url), then checks that
 * every VoteHub gear publishes its paths, a stub answers `501` with a problem
   document, and Onboarding serves its sign-up configuration anonymously;
 * sign-in, tenants, users, groups, roles, licences and sign-up work (identity.py);
-* elections run from draft to closed, by hand and by the clock (elections.py).
+* elections run from draft to closed, by hand and by the clock (elections.py);
+* voters cast one ballot each (ballots.py).
 
 The browser suite (apps/web-mock/e2e) covers the same through the web UI.
 
@@ -29,6 +30,7 @@ import time
 import urllib.error
 import urllib.request
 
+import ballots
 import elections
 import identity
 
@@ -151,7 +153,7 @@ def main() -> int:
         failures = checks(base)
         if not args.public_only:
             wait_demo_data(base, args.timeout)
-            failures += stubs(base) + identity.checks(base) + elections.checks(base)
+            failures += stubs(base) + identity.checks(base) + elections.checks(base) + ballots.checks(base)
     except RuntimeError as err:
         failures = [str(err)]
     finally:
