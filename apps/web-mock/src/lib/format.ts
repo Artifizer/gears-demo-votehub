@@ -26,9 +26,16 @@ export function number(n: number): string {
   return new Intl.NumberFormat().format(n)
 }
 
+/** The localized parts of a percentage, for text that styles the sign apart from the number. */
+export function percentParts(part: number, whole: number, digits = 0): Intl.NumberFormatPart[] {
+  const format = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: digits })
+  return format.formatToParts(whole === 0 ? 0 : part / whole)
+}
+
 export function percent(part: number, whole: number, digits = 0): string {
-  if (whole === 0) return "0%"
-  return new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: digits }).format(part / whole)
+  return percentParts(part, whole, digits)
+    .map((p) => p.value)
+    .join("")
 }
 
 export function initials(name: string): string {

@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import {
   AUDIENCE_SKINS,
+  DEFAULT_SKIN,
   SKINS,
   audienceOfPath,
   savedSkin,
@@ -23,13 +24,19 @@ interface SkinValue {
 
 const SkinContext = createContext<SkinValue | null>(null)
 
+/** Skins whose styles are on the page. The default needs none beyond index.css. */
+const loaded = new Set<SkinId>([DEFAULT_SKIN])
+
+async function loadSkin(id: SkinId) {
+  await SKINS[id].load()
+  loaded.add(id)
+}
+
 /** Loads the skin of the first screen, so it paints once and in the right look. */
 export async function preloadSkins() {
-  const first = audienceOfPath(window.location.pathname)
-  await SKINS[savedSkin(first)].load().catch(() => undefined)
-  document.documentElement.dataset.skin = savedSkin(first)
-  // The other audience's skin follows in the background, ready for a panel switch.
-  void SKINS[savedSkin(first === "voter" ? "admin" : "voter")].load().catch(() => undefined)
+  const first = savedSkin(audienceOfPath(window.location.pathname))
+  await loadSkin(first).catch(() => undefined)
+  document.documentElement.dataset.skin = loaded.has(first) ? first : DEFAULT_SKIN
 }
 
 export function SkinProvider({ children }: { children: ReactNode }) {
@@ -39,7 +46,18 @@ export function SkinProvider({ children }: { children: ReactNode }) {
     voter: savedSkin("voter"),
     admin: savedSkin("admin"),
   }))
-  const id = chosen[audience]
+  const [ready, setReady] = useState<ReadonlySet<SkinId>>(() => new Set(loaded))
+  // Until its styles are there, or if they cannot be loaded, a saved skin gives way to the default one.
+  // The saved choice stays, so the next visit tries it again.
+  const id = ready.has(chosen[audience]) ? chosen[audience] : DEFAULT_SKIN
+  const latestRequest = useRef<Record<SkinAudience, number>>({ voter: 0, admin: 0 })
+
+  // The other audience's saved skin follows in the background, ready for a panel switch.
+  useEffect(() => {
+    for (const saved of [savedSkin("voter"), savedSkin("admin")]) {
+      if (!loaded.has(saved)) loadSkin(saved).then(() => setReady(new Set(loaded)), () => undefined)
+    }
+  }, [])
 
   useLayoutEffect(() => {
     document.documentElement.dataset.skin = id
@@ -48,13 +66,24 @@ export function SkinProvider({ children }: { children: ReactNode }) {
   const setSkin = useCallback(
     (next: SkinId) => {
       if (!AUDIENCE_SKINS[audience].includes(next)) return
+      const request = ++latestRequest.current[audience]
+      const isLatest = () => latestRequest.current[audience] === request
       // Switch once the styles are there, so the page never shows unstyled.
-      SKINS[next].load().then(
+      loadSkin(next).then(
         () => {
-          localStorage.setItem(skinStorageKey(audience), next)
+          setReady(new Set(loaded))
+          // A slow skin must not replace one the user picked after it.
+          if (!isLatest()) return
           setChosen((c) => ({ ...c, [audience]: next }))
+          try {
+            localStorage.setItem(skinStorageKey(audience), next)
+          } catch {
+            toast.warning("This browser could not save the skin. It applies until you reload the page.")
+          }
         },
-        () => toast.error(`The ${SKINS[next].name} skin could not be loaded. Try again.`),
+        () => {
+          if (isLatest()) toast.error(`The ${SKINS[next].name} skin could not be loaded. Try again.`)
+        },
       )
     },
     [audience],

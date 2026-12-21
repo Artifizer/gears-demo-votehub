@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { SecrecyBadge, StatusBadge } from "@/features/elections/election-meta"
-import { number, percent, relativeTime } from "@/lib/format"
+import { number, percent, percentParts, relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { tenantById } from "@/mocks/api"
 import type { Election } from "@/mocks/types"
@@ -56,8 +56,9 @@ function Turnout({ voted, eligible, quorum }: { voted: number; eligible: number;
     <div data-slot="turnout" style={{ "--value": value, "--quorum": quorum } as CSSProperties}>
       <span data-slot="turnout-label">Turnout</span>
       <span data-slot="turnout-value">
-        {value}
-        <small>%</small>
+        {percentParts(voted, eligible).map((p) =>
+          p.type === "percentSign" ? <small key={p.type}>{p.value}</small> : p.value,
+        )}
       </span>
       <span data-slot="turnout-count">
         {number(voted)} of {number(eligible)}
