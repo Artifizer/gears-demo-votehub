@@ -1,0 +1,61 @@
+---
+status: proposed
+date: 2026-12-21
+---
+
+# ADR-0004: Authorization with RBAC roles and Resource Group scopes
+
+**ID**: `vh-adr-authorization-rbac-and-resource-groups`
+
+## Context and Problem Statement
+
+The issue defines scoped roles — tenant administrators, election managers, voters,
+observers, auditors — with inheritance across departments, managers restricted to
+selected election collections, and "an administrative role alone grants no vote".
+
+## Decision Drivers
+
+* #5448 C2: every VoteHub operation is a PEP call through authz-resolver.
+* Platform RBAC (gears-rust#4320, #6334, #6337, #6338) and AM-owned groups (#6331,
+  #6375) are the 1.0 answer for roles and groups, but are still being delivered.
+* Eligibility to vote is a property of the election (frozen snapshot), not only a role.
+
+## Considered Options
+
+1. **Platform RBAC** for roles at tenant scope + **Resource Group** for user groups
+   (eligibility) and election collections (manager scope); eligibility snapshot checked
+   by Ballot Box.
+2. A VoteHub-specific PDP plugin with its own role tables.
+
+## Decision Outcome
+
+Chosen option 1.
+
+* Built-in roles in RBAC configuration: `tenant_admin`, `election_manager`, `voter`,
+  `observer`, `auditor`; at root: `product_admin`, `product_support`. Assigned to users
+  or groups at a tenant; inherited by sub-tenants.
+* Election collections are Resource Group groups of elections; a manager's assignment
+  can be scoped to collections, which the PDP returns as group constraints.
+* Casting needs `gts.vh.votehub.ballot_box.ballot.v1~:cast` **and** snapshot membership — two independent
+  checks, so `tenant_admin` without `voter` and snapshot membership cannot vote.
+
+**Interim** (until RBAC and AM groups are released): run the platform `static-authz-plugin`
+/ `tr-authz-plugin` with a VoteHub policy file that maps the same roles from IdP group
+claims, behind the same PEP calls. Switching to RBAC changes configuration only.
+
+### Consequences
+
+* Good: identical PEP code before and after RBAC lands; the demo shows real platform
+  RBAC once available.
+* Bad: interim mode cannot show role assignment through the admin UI; Vote Admin role
+  screens stay `MOCK` until RBAC ships.
+
+### Confirmation
+
+PEP calls exist on every endpoint (lint + review); e2e matrix role × action; the
+"admin cannot vote" test.
+
+## Traceability
+
+#6713 "Scoped roles", "Registered voters only"; gears rows RBAC, Resource Group, AuthZ
+Resolver; DESIGN §6.3.
