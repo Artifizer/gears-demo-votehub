@@ -11,9 +11,9 @@ import type { FieldDef } from "./registry"
 
 const ELECTION_STATUSES = ["draft", "scheduled", "open", "closed", "released"]
 const TONE: Record<string, string> = {
-  active: "bg-success/12 text-[oklch(0.45_0.12_160)] dark:text-success",
+  active: "bg-success/12 text-success-strong",
   suspended: "bg-destructive/10 text-destructive",
-  invited: "bg-chart-5/12 text-[oklch(0.45_0.12_235)] dark:text-chart-5",
+  invited: "bg-chart-5/12 text-info-strong",
   disabled: "bg-muted text-muted-foreground",
 }
 

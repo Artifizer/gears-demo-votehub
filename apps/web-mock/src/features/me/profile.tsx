@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { dateTime, initials, relativeTime } from "@/lib/format"
 import { useSession } from "@/lib/session"
+import { AppearanceCard } from "@/skins/appearance-card"
 import { tenantById } from "@/mocks/api"
 
 function GitHubIcon() {
@@ -49,7 +50,7 @@ export function ProfilePage() {
       <Card>
         <CardContent className="flex flex-col gap-6 sm:flex-row sm:items-center">
           <Avatar className="size-16 rounded-2xl">
-            <AvatarFallback className="rounded-2xl bg-gradient-to-br from-primary to-[oklch(0.45_0.22_285)] text-lg font-semibold text-primary-foreground">
+            <AvatarFallback className="rounded-2xl bg-gradient-to-br from-primary to-brand-to text-lg font-semibold text-primary-foreground">
               {initials(user.name)}
             </AvatarFallback>
           </Avatar>
@@ -82,7 +83,7 @@ export function ProfilePage() {
               <Label htmlFor="email">Email</Label>
               <div className="relative">
                 <Input id="email" value={user.email} readOnly className="pr-24" />
-                <Badge variant="secondary" className="absolute top-1/2 right-2 -translate-y-1/2 bg-success/12 text-[oklch(0.45_0.12_160)] dark:text-success">
+                <Badge variant="secondary" className="absolute top-1/2 right-2 -translate-y-1/2 bg-success/12 text-success-strong">
                   Verified
                 </Badge>
               </div>
@@ -102,6 +103,8 @@ export function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      <AppearanceCard />
 
       <Card>
         <CardContent className="flex items-start gap-3 text-sm">

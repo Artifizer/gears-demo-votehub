@@ -8,8 +8,10 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { SessionProvider } from "@/lib/session"
 import { ThemeProvider } from "@/lib/theme"
+import { SkinProvider, preloadSkins } from "@/skins/skin-provider"
 
 import "./index.css"
+import "./skins/styles/base.css"
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
@@ -18,17 +20,21 @@ const queryClient = new QueryClient({
 const root = document.getElementById("root")
 if (!root) throw new Error("#root is missing from index.html")
 
+await preloadSkins()
+
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider defaultTheme="light">
-      <QueryClientProvider client={queryClient}>
-        <SessionProvider>
-          <TooltipProvider delayDuration={200}>
-            <RouterProvider router={router} />
-            <Toaster position="bottom-right" />
-          </TooltipProvider>
-        </SessionProvider>
-      </QueryClientProvider>
+      <SkinProvider>
+        <QueryClientProvider client={queryClient}>
+          <SessionProvider>
+            <TooltipProvider delayDuration={200}>
+              <RouterProvider router={router} />
+              <Toaster position="bottom-right" />
+            </TooltipProvider>
+          </SessionProvider>
+        </QueryClientProvider>
+      </SkinProvider>
     </ThemeProvider>
   </StrictMode>,
 )

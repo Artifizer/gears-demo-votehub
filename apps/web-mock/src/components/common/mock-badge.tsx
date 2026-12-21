@@ -11,8 +11,9 @@ export function MockBadge({ className, compact = false }: { className?: string; 
       <TooltipTrigger asChild>
         <Badge
           variant="outline"
+          data-mock=""
           className={cn(
-            "gap-1 border-dashed border-warning/60 bg-warning/10 font-mono text-[10px] tracking-wider text-[oklch(0.5_0.12_60)] uppercase dark:text-warning",
+            "gap-1 border-dashed border-warning/60 bg-warning/10 font-mono text-[10px] tracking-wider text-warning-strong uppercase",
             compact && "px-1.5",
             className,
           )}

@@ -28,9 +28,9 @@ export function QuestionInput({
     case "single": {
       const selected = Array.isArray(value) ? value[0] : undefined
       return (
-        <RadioGroup value={selected ?? ""} onValueChange={(v) => onChange([v])} aria-label={q.title} className="gap-3">
+        <RadioGroup value={selected ?? ""} onValueChange={(v) => onChange([v])} aria-label={q.title} className="gap-3" data-slot="options">
           {q.options.map((o) => (
-            <label key={o.id} className={optionCard}>
+            <label key={o.id} data-slot="option" className={optionCard}>
               <RadioGroupItem value={o.id} className="mt-0.5" />
               <OptionText label={o.label} description={o.description} />
             </label>
@@ -42,15 +42,16 @@ export function QuestionInput({
       const selected = Array.isArray(value) ? value : []
       const max = q.maxChoices ?? q.options.length
       return (
-        <fieldset className="space-y-3">
+        <fieldset>
           <legend className="sr-only">{q.title}</legend>
-          <p className="text-xs text-muted-foreground" aria-live="polite">
+          <p className="mb-3 text-xs text-muted-foreground" aria-live="polite">
             {selected.length} of {max} selected
           </p>
+          <div data-slot="options" className="space-y-3">
           {q.options.map((o) => {
             const checked = selected.includes(o.id)
             return (
-              <label key={o.id} className={optionCard}>
+              <label key={o.id} data-slot="option" className={optionCard}>
                 <Checkbox
                   className="mt-0.5"
                   checked={checked}
@@ -63,15 +64,16 @@ export function QuestionInput({
               </label>
             )
           })}
+          </div>
         </fieldset>
       )
     }
     case "rating": {
       const ratings = value && !Array.isArray(value) ? value : {}
       return (
-        <div className="space-y-3">
+        <div data-slot="options" className="space-y-3">
           {q.options.map((o) => (
-            <div key={o.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div key={o.id} data-slot="option" className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
               <OptionText label={o.label} description={o.description} />
               <StarRating
                 label={o.label}
@@ -89,7 +91,7 @@ export function QuestionInput({
 
 function OptionText({ label, description }: { label: string; description?: string }) {
   return (
-    <span className="grid gap-0.5">
+    <span data-slot="option-text" className="grid flex-1 gap-0.5">
       <span className="text-sm font-medium">{label}</span>
       {description && <span className="text-xs text-muted-foreground">{description}</span>}
     </span>

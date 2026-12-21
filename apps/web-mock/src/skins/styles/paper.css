@@ -1,0 +1,111 @@
+/* Ballot paper: the printed form. Folder tabs, tear-off stubs and a pen cross. */
+@import "@fontsource-variable/archivo-narrow/index.css";
+@import "@fontsource/courier-prime/latin-400.css";
+@import "@fontsource/courier-prime/latin-700.css";
+@import "@fontsource/courier-prime/latin-ext-400.css";
+@import "@fontsource/courier-prime/latin-ext-700.css";
+
+:root[data-skin="paper"] {
+  --skin-font: "Archivo Narrow Variable", "Arial Narrow", sans-serif;
+  --type: "Courier Prime", Courier, monospace;
+  --desk: #a9b8b0; --desk-ink: #1b1717;
+  --background: #fae3e3; --foreground: #1b1717; --card: #fae3e3;
+  --primary: #1b1717; --primary-foreground: #fae3e3;
+  --muted: #eecbcc; --muted-foreground: #594949;
+  --border: #1b1717; --input: #1b1717;
+  --destructive: #a3141d; --success: #1b1717; --success-strong: #1b1717;
+  --warning: #8a4b00; --warning-strong: #6e3c00; --info-strong: #1c3f94;
+  --pen: #1c3f94;
+  --radius: 0rem;
+  --rule: 1.5px solid var(--border);
+  --sheet-border: 1.5px solid var(--border);
+  --text-sm: 1.0625rem; --text-xs: 0.9375rem;
+
+  & body { background: var(--desk); }
+  & [data-slot="shell"] { padding-inline: 0.75rem; background: var(--desk); }
+  & [data-slot="shell-header"],
+  & [data-slot="shell-footer"] { width: 100%; max-width: 67.5rem; margin-inline: auto; padding-inline: 0; color: var(--desk-ink); }
+  & [data-slot="shell-header"] { padding: 1.1rem 0 0; }
+  & [data-slot="shell-org"] { font-family: var(--type); }
+  & [data-slot="shell-user"] i { background: var(--card); color: var(--foreground); border: var(--rule); }
+  & [data-slot="shell-nav"] { order: 9; width: 100%; padding: 3px 3px 0 1.25rem; }
+  & [data-slot="shell-nav"] a { background: var(--muted); color: var(--foreground); border: var(--rule); border-bottom: 0; border-radius: 9px 9px 0 0; font-weight: 600; }
+  & [data-slot="shell-nav"] a[aria-current] { position: relative; background: var(--card); box-shadow: 0 2px 0 var(--card); }
+  & [data-slot="shell-nav"] a:focus-visible { outline-offset: -5px; }
+  & [data-slot="shell-main"] { max-width: 67.5rem; background: var(--card); border: var(--rule); padding: clamp(1.1rem, 4vw, 3rem); }
+
+  & [data-slot="page-header"] { position: relative; flex-direction: column; align-items: center; gap: 0.75rem; padding: 1.4rem; text-align: center; border: var(--rule); outline: var(--rule); outline-offset: 3px; }
+  & [data-slot="page-header"] > div:first-child > div { justify-content: center; }
+  & [data-slot="page-title"] { font-size: clamp(1.75rem, 4vw, 2.6rem); font-weight: 700; line-height: 1.1; }
+  & [data-slot="page-description"] { font-family: var(--type); }
+  & [data-slot="section-title"] h2 { font-size: 1.4rem; font-weight: 700; }
+  & [data-slot="card-title"] { font-size: 1.3rem; font-weight: 700; }
+  & [data-slot="ballot-title"] { font-size: clamp(1.6rem, 4vw, 2.1rem); font-weight: 700; }
+  & [data-slot="stats"] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: var(--rule); }
+  & [data-stat] [data-slot="card-content"] { padding: 0.6rem 0.9rem; border-left: var(--rule); }
+  & [data-stat]:first-child [data-slot="card-content"] { border-left: 0; }
+  & [data-stat] [data-slot="card-content"] > div { flex-direction: column; gap: 0; }
+  & [data-slot="stat-value"] { font: 700 1.9rem/1.1 var(--type); }
+  & :is([data-slot="turnout"], [data-slot="election-due"], [data-slot="metric"] p:last-child, .tabular) { font-family: var(--type); }
+  & [data-slot="badge"] { border: var(--rule); border-radius: 0; background: none; font-weight: 600; font-size: 0.875rem; }
+  & [data-slot="button"][data-variant="outline"] { background: none; border: var(--rule); }
+
+  & [data-slot="elections"] { gap: 1.1rem; }
+  & [data-slot="election"] { position: relative; grid-template-columns: minmax(0, 1fr) 13.5rem; gap: 0.5rem 0; border: var(--rule); }
+  & [data-slot="election"] > * { grid-column: 1; margin-inline: 1.25rem; }
+  & [data-slot="election-tags"] { margin-top: 1.1rem; }
+  & [data-slot="election"] [data-slot="turnout"] { margin-bottom: 1.1rem; }
+  & [data-slot="election-title"] { font-size: 1.6rem; }
+  & [data-slot="election-actions"] { grid-column: 2; grid-row: 1 / span 6; margin: 0; padding: 1.1rem; flex-direction: column; justify-content: space-between; text-align: center; border-left: 2px dashed var(--border); }
+  /* Notches where the stub tears off */
+  & [data-slot="election"]::before,
+  & [data-slot="election"]::after { content: ""; position: absolute; right: calc(13.5rem - 11px); width: 20px; height: 11px; background: var(--card); border: var(--rule); }
+  & [data-slot="election"]::before { top: -1.5px; border-top-color: var(--card); border-radius: 0 0 12px 12px; }
+  & [data-slot="election"]::after { bottom: -1.5px; border-bottom-color: var(--card); border-radius: 12px 12px 0 0; }
+  & [data-slot="turnout-meter"],
+  & [data-slot="tally-track"] { height: 0.9rem; background: none; border: var(--rule); border-radius: 0; }
+  & [data-slot="turnout-meter"]::before,
+  & [data-slot="tally-bar"] { border-radius: 0; background: repeating-linear-gradient(115deg, var(--foreground) 0 2px, transparent 2px 5px); }
+  & [data-slot="tally-row"][data-winner] [data-slot="tally-bar"] { background: var(--foreground); }
+
+  & [data-slot="options"] { display: block; border: var(--rule); counter-reset: option; }
+  & [data-slot="option"] { margin: 0; border: 0; box-shadow: none; background: none; counter-increment: option; }
+  & [data-slot="option"] + [data-slot="option"] { border-top: var(--rule); }
+  & label[data-slot="option"] { min-height: 4.75rem; padding: 0; gap: 0; align-items: stretch; }
+  & label[data-slot="option"]::before { content: counter(option); display: grid; place-items: center; width: 3.25rem; flex: none; border-right: var(--rule); font: 700 1.5rem var(--type); }
+  & [data-slot="option-text"] > :first-child { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+  & label [data-slot="option-text"] { padding: 0.6rem 1rem; align-content: center; }
+  & [data-slot="option"] :is([data-slot="radio-group-item"], [data-slot="checkbox"]) { order: 9; align-self: center; width: 3.1rem; height: 3.1rem; margin-inline: 1rem; border-width: 2.5px; border-radius: 0; background: none; }
+  & [data-slot="option"] :is([data-slot="radio-group-indicator"], [data-slot="checkbox-indicator"]) { display: none; }
+  & [data-slot="option"] :is([data-slot="radio-group-item"], [data-slot="checkbox"])[data-state="checked"] { border-color: var(--border); }
+  & [data-slot="option"] :is([data-slot="radio-group-item"], [data-slot="checkbox"])[data-state="checked"]::before { content: ""; position: absolute; inset: 0.35rem; rotate: -6deg; background: linear-gradient(45deg, transparent 47%, var(--pen) 47% 53%, transparent 53%), linear-gradient(-45deg, transparent 47%, var(--pen) 47% 53%, transparent 53%); }
+
+  & [data-slot="vote-shell"] { background: var(--desk); }
+  & [data-slot="vote-header"] { background: var(--card); }
+  & [data-slot="ballot-hero"] { display: none; }
+  & [data-ballot="intro"] { padding-top: var(--card-spacing); }
+  /* Text outside the sheet lies on the desk */
+  & [data-slot="vote-main"] > div > :not([data-slot="card"]) .text-muted-foreground,
+  & [data-slot="vote-footer"] { color: var(--desk-ink); }
+}
+:root.dark[data-skin="paper"] {
+  --desk: #101713; --desk-ink: #d8c3c3;
+  --background: #24322b; --foreground: #f7dcdc; --card: #24322b;
+  --primary: #f7dcdc; --primary-foreground: #1a2520;
+  --muted: #3a4b42; --muted-foreground: #cdb3b3;
+  --border: #c9a9a9; --input: #c9a9a9;
+  --destructive: #ff9f9b; --success: #f7dcdc; --success-strong: #f7dcdc;
+  --warning: #f0bd76; --warning-strong: #f0bd76; --info-strong: #9fc2ff;
+  --pen: #9fc2ff;
+}
+@media (max-width: 640px) {
+  :root[data-skin="paper"] {
+    & [data-slot="shell-nav"] { padding-left: 3px; }
+    & [data-stat] [data-slot="card-content"] { padding: 0.5rem; }
+    & [data-slot="election"] { grid-template-columns: minmax(0, 1fr); }
+    & [data-slot="election-actions"] { grid-column: 1; grid-row: auto; flex-direction: row; border-left: 0; border-top: 2px dashed var(--border); }
+    & [data-slot="election"]::before,
+    & [data-slot="election"]::after { display: none; }
+    & label[data-slot="option"]::before { width: 2.25rem; }
+  }
+}

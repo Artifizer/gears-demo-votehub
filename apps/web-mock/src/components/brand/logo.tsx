@@ -5,8 +5,9 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
+      data-slot="logo-mark"
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[oklch(0.58_0.2_268)] to-[oklch(0.45_0.22_285)] text-white shadow-sm ring-1 ring-black/5",
+        "flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-from to-brand-to text-brand-foreground shadow-sm ring-1 ring-black/5",
         className,
       )}
     >
@@ -22,7 +23,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2", className)}>
       <LogoMark />
-      <span className="font-heading text-base font-semibold tracking-tight">VoteHub</span>
+      <span data-slot="logo-name" className="font-heading text-base font-semibold tracking-tight">VoteHub</span>
     </span>
   )
 }

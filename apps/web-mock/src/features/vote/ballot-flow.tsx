@@ -134,19 +134,19 @@ function Intro({ election: e, onStart }: { election: Election; onStart: () => vo
     },
   ]
   return (
-    <Card className="overflow-hidden pt-0">
-      <div className="h-24 bg-gradient-to-br from-primary via-[oklch(0.5_0.2_285)] to-chart-5 sm:h-28" aria-hidden>
+    <Card data-ballot="intro" className="overflow-hidden pt-0">
+      <div data-slot="ballot-hero" className="h-24 bg-gradient-to-br from-primary via-brand-to to-chart-5 sm:h-28" aria-hidden>
         <svg className="h-full w-full opacity-20" preserveAspectRatio="none" viewBox="0 0 400 100">
           <path d="M0 70 Q100 20 200 60 T400 40 V100 H0Z" fill="white" />
         </svg>
       </div>
       <CardHeader className="gap-2">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{org?.name}</p>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight text-balance">{e.title}</h1>
+        <h1 data-slot="ballot-title" className="font-heading text-2xl font-semibold tracking-tight text-balance">{e.title}</h1>
         <p className="text-sm text-muted-foreground">{e.description}</p>
       </CardHeader>
       <CardContent className="space-y-5">
-        <dl className="grid grid-cols-2 gap-3">
+        <dl data-slot="facts" className="grid grid-cols-2 gap-3">
           {facts.map((f) => (
             <div key={f.label} className="rounded-xl border bg-muted/30 p-3">
               <dt className="flex items-center gap-1.5 text-xs text-muted-foreground [&>svg]:size-3.5">
@@ -197,7 +197,7 @@ function QuestionStep({
           {q.method === "multiple" && q.maxChoices ? ` · up to ${q.maxChoices}` : ""}
           {q.method === "rating" ? ` · 1–${q.scale ?? 5}` : ""}
         </Badge>
-        <h1 ref={headingRef} tabIndex={-1} className="font-heading text-xl font-semibold tracking-tight outline-none">
+        <h1 ref={headingRef} tabIndex={-1} data-slot="ballot-title" className="font-heading text-xl font-semibold tracking-tight outline-none">
           {q.title}
         </h1>
       </CardHeader>
@@ -241,7 +241,7 @@ function Review({
   return (
     <Card className="animate-in fade-in-0 slide-in-from-right-4 duration-300">
       <CardHeader className="gap-1">
-        <h1 ref={headingRef} tabIndex={-1} className="font-heading text-xl font-semibold tracking-tight outline-none">
+        <h1 ref={headingRef} tabIndex={-1} data-slot="ballot-title" className="font-heading text-xl font-semibold tracking-tight outline-none">
           Review your ballot
         </h1>
         <p className="text-sm text-muted-foreground">Check your answers. Once submitted, your ballot cannot be changed.</p>
@@ -326,12 +326,12 @@ function Confirmation({ election: e, participation: p }: { election: Election; p
       <CardContent className="flex flex-col items-center gap-5 text-center">
         <span className="relative flex size-16 items-center justify-center">
           <span className="absolute inset-0 animate-ping rounded-full bg-success/25 [animation-iteration-count:2]" />
-          <span className="relative flex size-16 items-center justify-center rounded-full bg-success text-white shadow-lg shadow-success/30">
+          <span className="relative flex size-16 items-center justify-center rounded-full bg-success text-success-foreground shadow-lg shadow-success/30">
             <Check className="size-8" strokeWidth={3} />
           </span>
         </span>
         <div className="space-y-1.5">
-          <h1 ref={heading} tabIndex={-1} className="font-heading text-2xl font-semibold tracking-tight outline-none">
+          <h1 ref={heading} tabIndex={-1} data-slot="ballot-title" className="font-heading text-2xl font-semibold tracking-tight outline-none">
             Thank you for voting
           </h1>
           <p className="text-sm text-muted-foreground">

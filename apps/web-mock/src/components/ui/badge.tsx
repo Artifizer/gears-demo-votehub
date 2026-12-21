@@ -37,10 +37,11 @@ function Badge({
 
   return (
     <Comp
-      data-slot="badge"
       data-variant={variant}
       className={cn(badgeVariants({ variant }), className)}
       {...props}
+      // After props: a wrapping trigger passes its own slot, but skins style this as a badge.
+      data-slot="badge"
     />
   )
 }

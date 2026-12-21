@@ -1,24 +1,11 @@
-import { Building2, Check, ChevronsUpDown, GitBranch, LogOut, Monitor, Moon, Sun, UserCog } from "lucide-react"
-import { useTheme } from "@/lib/theme"
-import { NavLink, useLocation, useNavigate } from "react-router"
+import { Building2, ChevronsUpDown } from "lucide-react"
+import { NavLink, useLocation } from "react-router"
 
 import { NAV, PANEL_ICONS } from "@/app/nav"
 import { LogoMark } from "@/components/brand/logo"
+import { OrgMenu, PanelMenu, UserMenu } from "@/components/layout/shell-menus"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
   Sidebar,
   SidebarContent,
@@ -34,9 +21,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { initials } from "@/lib/format"
-import { PANELS, PERSONAS, ROLE_LABELS, useSession, type PanelId } from "@/lib/session"
-import { tenantPath, userById } from "@/mocks/api"
-import { MockBadge } from "@/components/common/mock-badge"
+import { PANELS, useSession, type PanelId } from "@/lib/session"
+import { tenantPath } from "@/mocks/api"
 
 export function AppSidebar({ panel }: { panel: Exclude<PanelId, "vote"> }) {
   const { pathname } = useLocation()
@@ -77,17 +63,15 @@ export function AppSidebar({ panel }: { panel: Exclude<PanelId, "vote"> }) {
         ))}
       </SidebarContent>
       <SidebarFooter>
-        <UserMenu />
+        <UserButton />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   )
 }
 
-/** Brand block that doubles as the panel switcher; lists only the panels the user's roles allow. */
+/** Brand block that doubles as the panel switcher. */
 function PanelSwitcher({ current }: { current: PanelId }) {
-  const { panels } = useSession()
-  const navigate = useNavigate()
   const { isMobile } = useSidebar()
   const Icon = PANEL_ICONS[current]
 
@@ -108,29 +92,7 @@ function PanelSwitcher({ current }: { current: PanelId }) {
               <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="min-w-64"
-            align="start"
-            side={isMobile ? "bottom" : "right"}
-            sideOffset={4}
-          >
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Panels</DropdownMenuLabel>
-            {panels.map((p) => {
-              const PIcon = PANEL_ICONS[p.id]
-              return (
-                <DropdownMenuItem key={p.id} onSelect={() => navigate(p.path)} className="gap-3 py-2">
-                  <span className="flex size-8 items-center justify-center rounded-md border bg-background">
-                    <PIcon className="size-4" />
-                  </span>
-                  <span className="grid flex-1 leading-tight">
-                    <span className="font-medium">{p.name}</span>
-                    <span className="text-xs text-muted-foreground">{p.description}</span>
-                  </span>
-                  {p.id === current && <Check className="size-4" />}
-                </DropdownMenuItem>
-              )
-            })}
-          </DropdownMenuContent>
+          <PanelMenu current={current} align="start" side={isMobile ? "bottom" : "right"} sideOffset={4} />
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
@@ -139,7 +101,7 @@ function PanelSwitcher({ current }: { current: PanelId }) {
 
 /** The organization the user acts in (PRD VH-TA-008): their tenant and where they hold roles. */
 function OrgSwitcher() {
-  const { organizations, organization, setOrganization } = useSession()
+  const { organization } = useSession()
   const { isMobile } = useSidebar()
   const path = tenantPath(organization.id)
   const parent = path.length > 1 ? path[path.length - 2] : undefined
@@ -163,31 +125,16 @@ function OrgSwitcher() {
               <ChevronsUpDown className="ml-auto size-3.5 text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="min-w-60" align="start" side={isMobile ? "bottom" : "right"} sideOffset={4}>
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Act in organization</DropdownMenuLabel>
-            {organizations.map((t) => (
-              <DropdownMenuItem key={t.id} onSelect={() => setOrganization(t.id)} className="gap-2">
-                {t.parentId && t.kind === "faculty" ? (
-                  <GitBranch className="size-4 text-muted-foreground" />
-                ) : (
-                  <Building2 className="size-4 text-muted-foreground" />
-                )}
-                <span className="flex-1">{t.name}</span>
-                {t.id === organization.id && <Check className="size-4" />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
+          <OrgMenu align="start" side={isMobile ? "bottom" : "right"} sideOffset={4} />
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
   )
 }
 
-function UserMenu() {
-  const { user, roles, switchUser } = useSession()
-  const { theme, setTheme } = useTheme()
+function UserButton() {
+  const { user } = useSession()
   const { isMobile } = useSidebar()
-  const navigate = useNavigate()
 
   return (
     <SidebarMenu>
@@ -207,69 +154,7 @@ function UserMenu() {
               <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="min-w-64" side={isMobile ? "bottom" : "right"} align="end" sideOffset={4}>
-            <DropdownMenuLabel className="font-normal">
-              <div className="grid text-sm leading-tight">
-                <span className="font-medium">{user.name}</span>
-                <span className="text-xs text-muted-foreground">{roles.map((r) => ROLE_LABELS[r]).join(" · ")}</span>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="gap-2">
-                  <UserCog className="size-4" />
-                  Demo persona
-                  <MockBadge compact className="ml-auto" />
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="min-w-64">
-                  <DropdownMenuLabel className="text-xs text-muted-foreground">
-                    Stands in for Keycloak sign-in
-                  </DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={user.id}
-                    onValueChange={(id) => {
-                      switchUser(id)
-                      navigate("/")
-                    }}
-                  >
-                    {PERSONAS.map((id) => {
-                      const u = userById(id)
-                      if (!u) return null
-                      return (
-                        <DropdownMenuRadioItem key={id} value={id}>
-                          <span className="grid leading-tight">
-                            <span>{u.name}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {[...new Set(u.roles.map((r) => ROLE_LABELS[r.role]))].join(", ")}
-                            </span>
-                          </span>
-                        </DropdownMenuRadioItem>
-                      )
-                    })}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="gap-2">
-                  {theme === "dark" ? <Moon className="size-4" /> : theme === "light" ? <Sun className="size-4" /> : <Monitor className="size-4" />}
-                  Theme
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
-                    <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="system">System</DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="gap-2" disabled>
-              <LogOut className="size-4" />
-              Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
+          <UserMenu align="end" side={isMobile ? "bottom" : "right"} sideOffset={4} />
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
