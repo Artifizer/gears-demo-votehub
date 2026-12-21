@@ -1,0 +1,55 @@
+# cargo-deny policy for VoteHub (`make deny`, part of `make ci`).
+# Docs: https://embarkstudios.github.io/cargo-deny/
+# Follows gears-rust's deny.toml, so the cf-gears-* crates pass here as they pass upstream.
+
+[graph]
+all-features = true
+
+[advisories]
+db-urls = ["https://github.com/RustSec/advisory-db"]
+unmaintained = "workspace"
+yanked = "warn"
+ignore = []
+
+[licenses]
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "ISC",
+  "Unicode-3.0",
+  "CDLA-Permissive-2.0",
+  "MPL-2.0",
+  "Zlib",
+  "CC0-1.0",
+  "OpenSSL",
+]
+confidence-threshold = 0.8
+
+[licenses.private]
+# VoteHub's own crates are `publish = false`; they carry the workspace license.
+ignore = true
+
+[bans]
+# Duplicates come from the platform crates (cf-gears-*), not from VoteHub code.
+multiple-versions = "allow"
+wildcards = "allow"
+highlight = "all"
+workspace-default-features = "allow"
+deny = [
+  # Unmaintained proc-macro error crates, banned in gears-rust as well.
+  { name = "proc-macro-error2" },
+  { name = "proc-macro-error-attr2" },
+  { name = "proc-macro-error" },
+  { name = "proc-macro-error-attr" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

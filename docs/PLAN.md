@@ -89,7 +89,7 @@ deploy/
 docs/                    PRD.md, DESIGN.md, PLAN.md, ADR/, arch/
 testing/e2e/             Playwright (API + UI), resilience scripts
 tools/seed/              demo data through public APIs (two universities)
-Gears.toml, Cargo.toml, Makefile, AGENTS.md, CLAUDE.md
+Gears.toml, Cargo.toml, Makefile, votehub.mk, .gears-dna/gears.mk, AGENTS.md, CLAUDE.md
 ```
 
 Tasks:
@@ -111,6 +111,10 @@ Tasks:
       (`deploy/compose` written; tick when the CI `demo` job is green)
 - [x] Makefile targets and CI: `lint`, `test`, `coverage`, `web-check`, `build`, `e2e`, `all`
       (`.github/workflows/ci.yml`; `web-check` is a no-op until `apps/web-mock` exists)
+- [x] Make files as in gears-rust: driver `Makefile`, `votehub.mk`, `.gears-dna/gears.mk`
+      (gears.mk 1.1.1); `make ci` = fmt, clippy, nextest, cargo-deny, dylint
+      (`cargo gears lint --dylint`), manifest, gears-sync, GTS; `deny.toml`,
+      `.config/nextest.toml`
 
 **Done when** `make all` is green on a server with platform gears only, and `make demo`
 serves the OpenAPI UI at `/cf/docs` and a Keycloak sign-in page.

@@ -46,11 +46,12 @@ gears = [
 ]
 
 [apps.votehub.dev.lint]
-fmt = false     # make fmt-check
-clippy = false  # make clippy
+fmt = false     # make fmt
+clippy = false  # make clippy (gears.mk runs fmt and clippy itself)
 
 [apps.votehub.dev.lint.dylint]
-enabled = false # enabled with the first VoteHub gear (phase 5)
+# cargo-gears-lints architecture rules: `make dylint` (first run needs network and nightly).
+enabled = true
 
 [apps.votehub.e2e]
 config = "e2e.yaml"
@@ -87,11 +88,11 @@ gears = [
 ]
 
 [apps.votehub.e2e.lint]
-fmt = false     # make fmt-check
-clippy = false  # make clippy
+fmt = false     # make fmt
+clippy = false  # make clippy (gears.mk runs fmt and clippy itself)
 
 [apps.votehub.e2e.lint.dylint]
-enabled = false # enabled with the first VoteHub gear (phase 5)
+enabled = true
 
 [apps.votehub.docker]
 config = "docker.yaml"
@@ -128,11 +129,11 @@ gears = [
 ]
 
 [apps.votehub.docker.lint]
-fmt = false     # make fmt-check
-clippy = false  # make clippy
+fmt = false     # make fmt
+clippy = false  # make clippy (gears.mk runs fmt and clippy itself)
 
 [apps.votehub.docker.lint.dylint]
-enabled = false # enabled with the first VoteHub gear (phase 5)
+enabled = true
 
 [apps.votehub.docker.build]
 profile = "release"

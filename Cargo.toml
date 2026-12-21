@@ -208,6 +208,9 @@ rc_mutex = "deny"
 string_lit_as_bytes = "deny"
 verbose_file_reads = "deny"
 
+[workspace.metadata.dylint]
+libraries = [{ git = "https://github.com/constructorfabric/cargo-gears", tag = "cargo-gears-v0.0.10", pattern = "crates/cargo-gears-lints" }]
+
 [profile.dev]
 debug = "line-tables-only"
 

@@ -38,9 +38,23 @@ attribution. CI runs the same check on every commit of a pull request
 ## Build and checks
 
 * Toolchain pinned in `rust-toolchain.toml` (same as gears-rust); edition 2024.
-* `make all` runs what CI runs: `lint` (fmt, clippy with `-D warnings`, `gears-sync`,
-  `gts-check`), `test`, `coverage`, `web-check`, `build`, `e2e`. Run it before asking
-  for review; `make help` lists every target.
+* Make files follow gears-rust: `Makefile` is a driver nobody edits; it includes
+  `votehub.mk` (VoteHub's settings and targets) and `.gears-dna/gears.mk`, a verbatim
+  copy of gears-rust's shared rules (`fmt`, `clippy`, `test` with nextest, `deny`,
+  `dylint`, `dev-*`, `ci`, `help`). Never edit the copy: replace it with a newer
+  version from gears-rust. Add project targets to `votehub.mk` only, and never redefine
+  a gears.mk target there.
+* `make setup` installs the tools (cargo-gears, nextest, deny, dylint, llvm-cov,
+  gts-validator) and the git hooks.
+* `make ci` runs the checks: `fmt`, `clippy` (`-D warnings`), `test`, `deny`, `dylint`
+  (cargo-gears architecture lints), `manifest`, `gears-sync`, `gts-check`. `make all`
+  adds `coverage`, `web-check`, `build` and `e2e`: run it before asking for review.
+  `make help` lists every target; `make test GEAR=elections` scopes to one gear.
+* `cargo gears` is the gear tool: `make manifest` validates `Gears.toml`, `make dylint`
+  runs `cargo gears lint --dylint` (library pinned in `[workspace.metadata.dylint]`;
+  change it with `cargo gears lint --pin-dylint` together with `CARGO_GEARS_VERSION`),
+  `make gears-run`/`gears-build ENV=<env>` generate a server from `Gears.toml`, and new
+  gears start from `cargo gears generate gear`.
 * `make run` starts `votehub-server` with `config/dev.yaml` (SQLite, no Docker);
   `make demo` starts the desktop launcher (`deploy/compose`).
 * Platform gears come from crates.io (`cf-gears-*`), pinned in `[workspace.dependencies]`.
