@@ -1,0 +1,15 @@
+# Local reference checkouts (symlinks), never committed
+/.des
+/.gears-rust
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+/target/
+node_modules/
+dist/
+.gears/
+.data/

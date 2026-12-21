@@ -1,0 +1,25 @@
+name: GTS Validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gts:
+    name: Validate GTS identifiers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: true
+          shared-key: gts-validator-0.16.1
+      - name: Install gts-validator
+        run: cargo install gts-validator --version 0.16.1 --locked
+      - name: Validate GTS identifiers
+        run: make gts-check
