@@ -1,7 +1,10 @@
 import { ArrowRight, BarChart3, CircleDot, Plus, Users, Vote } from "lucide-react"
+import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
+import { isMock } from "@/api/mode"
+import { MockBadge } from "@/components/common/mock-badge"
 import { PageHeader, SectionTitle } from "@/components/common/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -26,7 +29,7 @@ export function AdminOverviewPage() {
   const list = elections.data ?? []
   const open = list.filter((e) => e.status === "open")
   const finished = list.filter((e) => e.status === "released" || e.status === "closed")
-  const avgTurnout = finished.length ? finished.reduce((s, e) => s + e.votedCount / e.eligibleCount, 0) / finished.length : 0
+  const avgTurnout = finished.length ? finished.reduce((s, e) => s + (e.eligibleCount ? e.votedCount / e.eligibleCount : 0), 0) / finished.length : 0
   const monthBallots = ballotsPerDay.reduce((s, d) => s + d.ballots, 0)
   const lic = license.data
 
@@ -35,7 +38,7 @@ export function AdminOverviewPage() {
       <PageHeader
         title="Overview"
         description={`Elections and usage for ${org.name}.`}
-        mock
+        mock={isMock("elections")}
         actions={
           canManageElections && (
             <Button asChild>
@@ -56,8 +59,8 @@ export function AdminOverviewPage() {
         >
           {lic && <Meter value={lic.usage.activeElections} max={lic.plan.activeElections} className="mt-2" />}
         </StatCard>
-        <StatCard label="Ballots, last 30 days" icon={<Vote />} value={number(monthBallots)} hint="+38% on the previous 30 days" />
-        <StatCard label="Average turnout" icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released elections" />
+        <StatCard label={<Mocked>Ballots, last 30 days</Mocked>} icon={<Vote />} value={number(monthBallots)} hint="+38% on the previous 30 days" />
+        <StatCard label={<Mocked>Average turnout</Mocked>} icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released elections" />
         <StatCard
           label="Largest electorate"
           icon={<Users />}
@@ -71,7 +74,9 @@ export function AdminOverviewPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle className="text-base">Ballots per day</CardTitle>
+            <CardTitle className="text-base">
+              <Mocked>Ballots per day</Mocked>
+            </CardTitle>
             <CardDescription>All elections of the account, last 30 days</CardDescription>
           </CardHeader>
           <CardContent>
@@ -99,9 +104,9 @@ export function AdminOverviewPage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-base">
-              Open now <LiveIndicator />
+              Open now {isMock("elections") && <LiveIndicator />}
             </CardTitle>
-            <CardDescription>Turnout against quorum, updating live</CardDescription>
+            <CardDescription>{isMock("elections") ? "Turnout against quorum, updating live" : "Turnout starts with the Ballot Box"}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {open.length === 0 && <p className="text-sm text-muted-foreground">No election is open.</p>}
@@ -122,7 +127,7 @@ export function AdminOverviewPage() {
             </Button>
           }
         >
-          Recent activity
+          <Mocked>Recent activity</Mocked>
         </SectionTitle>
         <Card className="py-2">
           <CardContent className="divide-y px-0">
@@ -142,10 +147,19 @@ export function AdminOverviewPage() {
   )
 }
 
+/** A heading of data that still comes from the mock when the elections are real. */
+function Mocked({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-2">
+      {children} {!isMock("elections") && <MockBadge compact />}
+    </span>
+  )
+}
+
 function LiveTurnoutRow({ election: e }: { election: Election }) {
   const live = useLiveElection(e.id)
   const voted = live?.votedCount ?? e.votedCount
-  const pct = (voted / e.eligibleCount) * 100
+  const pct = e.eligibleCount ? (voted / e.eligibleCount) * 100 : 0
   return (
     <Link to={`/admin/elections/${e.id}`} className="block space-y-1.5 rounded-lg p-2 -m-2 transition-colors hover:bg-muted/50">
       <div className="flex items-center justify-between gap-2">

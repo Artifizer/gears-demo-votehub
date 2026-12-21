@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
 import { useLocation, useParams, useSearchParams } from "react-router"
 
+import { voterElections } from "@/api/elections"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSession } from "@/lib/session"
-import { api, tenantById } from "@/mocks/api"
+import { tenantById } from "@/mocks/api"
 
 import { BallotFlow } from "./ballot-flow"
 import { SignInRequired, VotingStateScreen } from "./state-screens"
@@ -19,7 +20,7 @@ export function VotePage() {
 
   const view = useQuery({
     queryKey: ["vote", user.id, electionId],
-    queryFn: () => api.votingView(user.id, electionId),
+    queryFn: () => voterElections.votingView(user.id, electionId),
     enabled: !signedOut,
     // The ballot is a snapshot of the moment it opened; do not refetch under the voter.
     staleTime: Infinity,

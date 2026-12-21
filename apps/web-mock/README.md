@@ -1,7 +1,7 @@
 # VoteHub web UI
 
 One React application with four panels: voting (`/vote/:id`), user (`/me`), Vote Admin
-(`/admin`) and Product Admin (`/product`). Sign-in, tenants, users, groups, roles and plans
+(`/admin`) and Product Admin (`/product`). Sign-in, tenants, users, groups, roles, plans and elections
 are real; gears that are not built yet are played by `src/mocks`, and their screens carry a
 `MOCK` badge.
 

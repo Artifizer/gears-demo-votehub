@@ -91,7 +91,7 @@ function canSeeAll(roles: Role[]) {
   return roles.some((r) => r === "tenant_admin" || r === "observer" || r === "auditor")
 }
 
-export type ElectionAction = "open" | "close" | "release" | "duplicate" | "schedule"
+export type ElectionAction = "open" | "close" | "release" | "duplicate" | "schedule" | "unschedule"
 
 export type ElectionInput = Pick<
   Election,
@@ -111,6 +111,8 @@ export interface AssignmentRow {
   tenantId: string
   collections?: string[]
 }
+
+export type AdminApi = typeof adminApi
 
 export const adminApi = {
   elections: (orgId: string, userId: string) => {
@@ -183,6 +185,10 @@ export const adminApi = {
         }
         break
       }
+      case "unschedule":
+        e.status = "draft"
+        record(userId, e.tenantId, "Unscheduled election", e.title)
+        break
       case "close":
         e.status = "closed"
         e.closesAt = new Date().toISOString()

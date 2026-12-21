@@ -20,6 +20,8 @@ export function OpenElection({ election }: { election: Election }) {
 
 const isUrgent = (e: Election) => new Date(e.closesAt).getTime() - Date.now() < 72 * 3_600_000
 const questionCount = (e: Election) => `${e.questions.length} ${e.questions.length === 1 ? "question" : "questions"}`
+/** The server tells voters neither the questions nor the turnout before the ballot opens. */
+const hasDetails = (e: Election) => e.questions.length > 0
 
 /** Every part is a direct child, so a skin can place it anywhere with CSS grid. */
 function FlatElection({ election: e }: { election: Election }) {
@@ -31,10 +33,14 @@ function FlatElection({ election: e }: { election: Election }) {
       </div>
       <h3 data-slot="election-title">{e.title}</h3>
       <p data-slot="election-description">{e.description}</p>
-      <p data-slot="election-meta">
-        {tenantById(e.tenantId)?.name}, {questionCount(e)}
-      </p>
-      <Turnout voted={e.votedCount} eligible={e.eligibleCount} quorum={e.quorumPercent} />
+      {hasDetails(e) && (
+        <>
+          <p data-slot="election-meta">
+            {tenantById(e.tenantId)?.name}, {questionCount(e)}
+          </p>
+          <Turnout voted={e.votedCount} eligible={e.eligibleCount} quorum={e.quorumPercent} />
+        </>
+      )}
       <div data-slot="election-actions">
         <span data-slot="election-due" data-urgent={isUrgent(e) || undefined}>
           Closes {relativeTime(e.closesAt)}
@@ -82,7 +88,7 @@ function ElectionCard({ election: e }: { election: Election }) {
         <CardTitle className="pt-1 text-lg leading-snug">{e.title}</CardTitle>
         <CardDescription className="line-clamp-2">{e.description}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      {hasDetails(e) && <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span>{tenantById(e.tenantId)?.name}</span>
           <span className="flex items-center gap-1">
@@ -106,7 +112,7 @@ function ElectionCard({ election: e }: { election: Election }) {
             />
           </div>
         </div>
-      </CardContent>
+      </CardContent>}
       <CardFooter className="justify-between border-t">
         <span className={cn("text-xs font-medium", isUrgent(e) ? "text-destructive" : "text-muted-foreground")}>
           Closes {relativeTime(e.closesAt)}

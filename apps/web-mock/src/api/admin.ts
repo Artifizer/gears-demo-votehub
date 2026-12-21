@@ -1,19 +1,21 @@
-// What the Vote Admin screens call: the real APIs for users, groups, faculties, roles
-// and the licence, the in-memory mock for the gears of plan phase 7 (see mode.ts).
+// What the Vote Admin screens call: the real APIs for users, groups, faculties, roles,
+// elections and the licence, the in-memory mock for the gears of plan phase 7 (see mode.ts).
 
-import { accountOf, adminApi as mock, subtree, type AssignmentRow, type GroupMember } from "@/mocks/admin-api"
+import { accountOf, adminApi as mock, subtree, type AdminApi, type AssignmentRow, type GroupMember } from "@/mocks/admin-api"
 import { directory } from "@/mocks/admin-data"
 import { ApiError, tenantById } from "@/mocks/api"
-import { elections, groups as worldGroups } from "@/mocks/data"
+import { groups as worldGroups } from "@/mocks/data"
 import type { PlanId } from "@/mocks/types"
 
 import { call, client } from "./client"
+import { adminElections } from "./elections"
 import { DEPARTMENT_TYPE, USER_GROUP_TYPE, USER_TYPE } from "./gts"
 import { isLive } from "./mode"
 import { assignments, closure, descendants, memberships, people, rememberGroups, tenantUsers, toTenant, userGroups } from "./platform"
 import { replace } from "./world"
 
-type AdminApi = typeof mock
+/** Elections of a tenant and those below it, from the real gear or the mock. */
+const electionsOf = (orgId: string) => (isLive("elections") ? adminElections : mock).elections(orgId, "")
 
 const accountTree = (orgId: string) => subtree(accountOf(orgId)?.id ?? orgId)
 
@@ -55,7 +57,7 @@ const invitations: Partial<AdminApi> = {
 const faculties: Partial<AdminApi> = {
   faculties: async (accountId) => {
     const root = tenantById(accountId)
-    const [below, own] = await Promise.all([descendants(accountId), userGroups()])
+    const [below, own, elections] = await Promise.all([descendants(accountId), userGroups(), electionsOf(accountId)])
     const list = [...(root ? [root] : []), ...below.map(toTenant)]
     return Promise.all(
       list.map(async (t) => ({
@@ -146,8 +148,9 @@ const roles: Partial<AdminApi> = {
 
 const licensing: Partial<AdminApi> = {
   license: async (orgId) => {
-    const [mocked, license, catalog] = await Promise.all([
+    const [mocked, elections, license, catalog] = await Promise.all([
       mock.license(orgId),
+      electionsOf(accountOf(orgId)?.id ?? orgId),
       call(client.GET("/licensing/v1/license")),
       call(client.GET("/licensing/v1/catalog")),
     ])
@@ -162,6 +165,7 @@ const licensing: Partial<AdminApi> = {
     }))
     const base = plans.find((p) => p.id === license.plan) ?? plans[0]
     const account = tenantById(license.account_id)
+    const active = elections.filter((e) => e.status === "scheduled" || e.status === "open")
     // The mocked elections check the plan here.
     if (account) account.plan = license.plan
     return {
@@ -173,8 +177,15 @@ const licensing: Partial<AdminApi> = {
         secretBallots: license.limits.secret_ballots,
       },
       plans,
-      // Usage counts elections, which are still mocked.
-      usage: mocked.usage,
+      usage: isLive("elections")
+        ? {
+            activeElections: license.usage.active_elections,
+            largestElection: Math.max(0, ...active.map((e) => e.eligibleCount)),
+            secretElections: active.filter((e) => e.secrecy === "secret").length,
+            // The Ballot Box, which counts ballots, is still mocked.
+            ballotsThisMonth: mocked.usage.ballotsThisMonth,
+          }
+        : mocked.usage,
     }
   },
   changePlan: async (_actorId, _accountId, plan) => {
@@ -191,4 +202,5 @@ export const adminApi: AdminApi = {
   ...(isLive("resource-group") && groups),
   ...(isLive("access") && roles),
   ...(isLive("licensing") && licensing),
+  ...(isLive("elections") && adminElections),
 }

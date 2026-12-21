@@ -1,4 +1,4 @@
-import { CalendarClock, Copy, Eye, MoreHorizontal, Pencil, Play, Send, Square } from "lucide-react"
+import { CalendarClock, Copy, Eye, MoreHorizontal, Pencil, Play, Send, Square, Undo2 } from "lucide-react"
 import { useState } from "react"
 import { Link, useNavigate } from "react-router"
 
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { number } from "@/lib/format"
 import { adminApi } from "@/api/admin"
+import { isMock } from "@/api/mode"
 import { type ElectionAction } from "@/mocks/admin-api"
 import type { Election } from "@/mocks/types"
 
@@ -30,7 +31,7 @@ import { useAdminContext, useAdminMutation } from "../common"
 const CONFIRM: Partial<Record<ElectionAction, { title: string; body: (e: Election) => string; cta: string }>> = {
   open: {
     title: "Open voting now?",
-    body: (e) => `The eligibility snapshot is frozen at opening: ${number(e.eligibleCount)} members of the selected groups can vote. Group changes after this do not affect the election.`,
+    body: (e) => `The eligibility snapshot is frozen at opening: ${e.eligibleCount ? `${number(e.eligibleCount)} ` : "the "}members of the selected groups can vote. Group changes after this do not affect the election.`,
     cta: "Open voting",
   },
   close: {
@@ -45,12 +46,16 @@ const CONFIRM: Partial<Record<ElectionAction, { title: string; body: (e: Electio
   },
 }
 
+/** The server releases only results that the Results Engine has reconciled. */
+const canRelease = isMock("elections")
+
 const LABEL: Record<ElectionAction, string> = {
   open: "Opened",
   close: "Closed",
   release: "Results released",
   duplicate: "Duplicated",
   schedule: "Scheduled",
+  unschedule: "Back to draft",
 }
 
 export function useElectionAction() {
@@ -72,7 +77,7 @@ export function PrimaryElectionAction({ election: e }: { election: Election }) {
       ? { action: "open", label: "Open voting", icon: <Play /> }
       : e.status === "open"
         ? { action: "close", label: "Close voting", icon: <Square /> }
-        : e.status === "closed"
+        : e.status === "closed" && canRelease
           ? { action: "release", label: "Release results", icon: <Send /> }
           : undefined
   if (!next) return null
@@ -121,6 +126,11 @@ export function ElectionRowMenu({ election: e }: { election: Election }) {
                   <CalendarClock /> Schedule
                 </DropdownMenuItem>
               )}
+              {e.status === "scheduled" && (
+                <DropdownMenuItem onSelect={() => run.mutate({ id: e.id, action: "unschedule" })}>
+                  <Undo2 /> Back to draft
+                </DropdownMenuItem>
+              )}
               {(e.status === "draft" || e.status === "scheduled") && (
                 <DropdownMenuItem onSelect={() => setPending("open")}>
                   <Play /> Open now
@@ -131,7 +141,7 @@ export function ElectionRowMenu({ election: e }: { election: Election }) {
                   <Square /> Close
                 </DropdownMenuItem>
               )}
-              {e.status === "closed" && (
+              {e.status === "closed" && canRelease && (
                 <DropdownMenuItem onSelect={() => setPending("release")}>
                   <Send /> Release results
                 </DropdownMenuItem>

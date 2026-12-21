@@ -17,6 +17,7 @@ import { Link, useParams } from "react-router"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { EmptyState } from "@/components/common/page-header"
+import { isLive, isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,13 +31,13 @@ import { dateTime, number, relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { reconciliation } from "@/mocks/admin-api"
 import { deliveries, webhooks } from "@/mocks/admin-data"
-import { groupById, tenantById } from "@/mocks/api"
+import { tenantById } from "@/mocks/api"
 import { results } from "@/mocks/data"
 import { useLiveElection } from "@/mocks/live"
 import type { Election, ElectionStatus } from "@/mocks/types"
 
 import { useAdminContext } from "../common"
-import { useElection } from "../queries"
+import { useElection, useGroups } from "../queries"
 import { PrimaryElectionAction } from "./election-actions"
 
 const STEPS: { status: ElectionStatus; label: string }[] = [
@@ -71,10 +72,12 @@ export function ElectionDetailPage() {
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={e.status} />
               <SecrecyBadge secrecy={e.secrecy} />
-              <Badge variant="outline" className="font-normal text-muted-foreground">
-                {e.collection}
-              </Badge>
-              <MockBadge />
+              {e.collection && (
+                <Badge variant="outline" className="font-normal text-muted-foreground">
+                  {e.collection}
+                </Badge>
+              )}
+              {isMock("elections") && <MockBadge />}
             </div>
             <h1 className="font-heading text-2xl font-semibold tracking-tight">{e.title}</h1>
             <p className="text-sm text-muted-foreground">
@@ -156,12 +159,13 @@ function Dashboard({ election: e }: { election: Election }) {
     )
   }
   const voted = live?.votedCount ?? e.votedCount
-  const pct = (voted / e.eligibleCount) * 100
+  const pct = e.eligibleCount ? (voted / e.eligibleCount) * 100 : 0
   const needed = Math.max(0, Math.ceil((e.quorumPercent / 100) * e.eligibleCount) - voted)
   const series = live?.series ?? []
 
   return (
     <div className="space-y-6">
+      {isLive("elections") && <NotBuilt>Ballots are not collected yet: turnout and counts start with the Ballot Box and the Results Engine.</NotBuilt>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Ballots cast" value={number(voted)} icon={<Users />} hint={`of ${number(e.eligibleCount)} in the snapshot`} />
         <Kpi label="Turnout" value={`${pct.toFixed(1)}%`} icon={<Scale />} hint="of the eligibility snapshot" />
@@ -280,6 +284,15 @@ function Dashboard({ election: e }: { election: Election }) {
   )
 }
 
+/** Says which part of the screen waits for a gear of plan phase 7. */
+function NotBuilt({ children }: { children: ReactNode }) {
+  return (
+    <p role="note" className="flex items-start gap-2 rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" /> {children}
+    </p>
+  )
+}
+
 function Kpi({ label, value, icon, hint }: { label: string; value: ReactNode; icon: ReactNode; hint?: ReactNode }) {
   return (
     <Card className="gap-0 py-4">
@@ -311,6 +324,25 @@ function QuorumBar({ pct, quorum }: { pct: number; quorum: number }) {
 }
 
 function CloseAndRelease({ election: el }: { election: Election }) {
+  return isLive("elections") ? <CloseOnly election={el} /> : <MockedRelease election={el} />
+}
+
+function CloseOnly({ election: el }: { election: Election }) {
+  const closed = el.status === "closed" || el.status === "released"
+  return (
+    <div className="space-y-4">
+      <StepCard
+        n={1}
+        done={closed}
+        title="Close voting"
+        body={closed ? `Closed ${relativeTime(el.closesAt)}. No more ballots are accepted.` : `Voting is ${el.status}; it closes ${relativeTime(el.closesAt)} or when you close it.`}
+      />
+      <NotBuilt>Reconciling the totals and releasing the results arrive with the Results Engine. Until then an election ends here.</NotBuilt>
+    </div>
+  )
+}
+
+function MockedRelease({ election: el }: { election: Election }) {
   const rec = reconciliation(el)
   const closed = el.status === "closed" || el.status === "released"
   const released = el.status === "released"
@@ -448,9 +480,10 @@ function BallotPreview({ election: e }: { election: Election }) {
 }
 
 function SettingsList({ election: e }: { election: Election }) {
+  const groups = useGroups()
   const rows: [string, ReactNode][] = [
     ["Organization", tenantById(e.tenantId)?.name],
-    ["Collection", e.collection],
+    ...(e.collection ? ([["Collection", e.collection]] as [string, ReactNode][]) : []),
     ["Voting window", `${dateTime(e.opensAt)} – ${dateTime(e.closesAt)}`],
     [
       "Sent to",
@@ -458,7 +491,7 @@ function SettingsList({ election: e }: { election: Election }) {
         <span className="flex flex-wrap gap-1">
           {e.groupIds.map((g) => (
             <Badge key={g} variant="secondary">
-              {groupById(g)?.name}
+              {groups.data?.find((x) => x.id === g)?.name ?? "…"}
             </Badge>
           ))}
         </span>

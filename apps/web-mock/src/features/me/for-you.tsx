@@ -2,6 +2,8 @@ import { ArrowRight, CalendarClock, CheckCheck, Inbox, Trophy, Vote } from "luci
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
+import { isMock } from "@/api/mode"
+import { MockBadge } from "@/components/common/mock-badge"
 import { EmptyState, PageHeader, SectionTitle } from "@/components/common/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -37,8 +39,8 @@ export function ForYouPage() {
       <PageHeader
         title={`${greeting()}, ${user.name.split(" ")[0]}`}
         description="Elections sent to your groups, newest deadlines first."
-        mock
-        actions={<LiveIndicator />}
+        mock={isMock("elections")}
+        actions={isMock("elections") && <LiveIndicator />}
       />
 
       <div data-slot="stats" className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -68,7 +70,8 @@ export function ForYouPage() {
       </section>
 
       <div data-slot="home-aside" className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-3">
+        {/* The server shows voters an election once it has opened. */}
+        {isMock("elections") && <section className="space-y-3">
           <SectionTitle>Coming up</SectionTitle>
           <Card className="py-2">
             <CardContent className="divide-y px-0">
@@ -87,7 +90,7 @@ export function ForYouPage() {
               ))}
             </CardContent>
           </Card>
-        </section>
+        </section>}
 
         <section className="space-y-3">
           <SectionTitle
@@ -99,7 +102,9 @@ export function ForYouPage() {
               </Button>
             }
           >
-            Latest results
+            <span className="flex items-center gap-2">
+              Latest results <MockBadge />
+            </span>
           </SectionTitle>
           <Card className="py-2">
             <CardContent className="divide-y px-0">

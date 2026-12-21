@@ -123,6 +123,8 @@ export type VotingState =
   | "released"
   | "not_eligible"
   | "voter_limit"
+  /** Open, but the server cannot take ballots yet: the Ballot Box is plan phase 7. */
+  | "not_built"
   | "not_found"
 
 export interface VotingView {

@@ -100,6 +100,12 @@ export function VotingStateScreen({ view }: { view: VotingView }) {
           </p>
         </StateScreen>
       )
+    case "not_built":
+      return (
+        <StateScreen icon={<CalendarClock />} tone="info" eyebrow={e?.title} title="Voting is not available yet">
+          <p>You are eligible and the election is open, but this version of VoteHub cannot take ballots: the Ballot Box is not built yet.</p>
+        </StateScreen>
+      )
     case "voter_limit":
       return (
         <StateScreen icon={<Gauge />} tone="warning" eyebrow={e?.title} title="This election is full">

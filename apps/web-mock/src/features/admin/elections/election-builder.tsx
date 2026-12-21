@@ -3,8 +3,10 @@ import { AlertTriangle, ArrowLeft, Check, CornerDownRight, Lock, Plus, Sparkles,
 import { useMemo } from "react"
 import { Controller, useFieldArray, useForm, useWatch, type Control, type UseFormRegister } from "react-hook-form"
 import { Link, useNavigate, useParams } from "react-router"
+import { toast } from "sonner"
 import { z } from "zod"
 
+import { isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -30,6 +32,9 @@ import type { Election, Group } from "@/mocks/types"
 import { Meter, useAdminContext, useAdminMutation } from "../common"
 import { useCollections, useElection, useGroups } from "../queries"
 
+/** The real gear stores a collection, but nothing creates collections yet. */
+const hasCollections = isMock("elections")
+
 const optionSchema = z.object({ id: z.string(), label: z.string().trim().min(1, "Give the option a label") })
 const questionSchema = z
   .object({
@@ -50,7 +55,7 @@ const schema = z
     title: z.string().trim().min(3, "At least 3 characters"),
     description: z.string().trim().max(500),
     tenantId: z.string().min(1),
-    collection: z.string().min(1, "Choose a collection"),
+    collection: hasCollections ? z.string().min(1, "Choose a collection") : z.string(),
     opensAt: z.string().min(1, "Choose when voting opens"),
     closesAt: z.string().min(1, "Choose when voting closes"),
     secrecy: z.enum(["open", "secret"]),
@@ -145,8 +150,15 @@ function Builder({ election }: { election?: Election }) {
         })),
       }
       const e = await adminApi.saveElection(user.id, input, election?.id)
-      if (schedule) await adminApi.transition(user.id, e.id, "schedule")
-      return { e, schedule }
+      if (!schedule) return { e, schedule }
+      try {
+        await adminApi.transition(user.id, e.id, "schedule")
+        return { e, schedule }
+      } catch (refusal) {
+        // The draft is saved: go to it, so that another try does not create a second one.
+        toast.error(refusal instanceof Error ? refusal.message : "The election was not scheduled")
+        return { e, schedule: false }
+      }
     },
     ({ e, schedule }) => (schedule ? `Scheduled: ${e.title}` : `Draft saved: ${e.title}`),
   )
@@ -159,8 +171,7 @@ function Builder({ election }: { election?: Election }) {
     { ok: (values.questions ?? []).length > 0 && (values.questions ?? []).every((q) => (q.title ?? "").trim().length >= 3 && (q.options ?? []).filter((o) => o.label?.trim()).length >= 2), label: "Questions and options" },
     { ok: (values.groupIds ?? []).length > 0, label: "Sent to groups" },
     { ok: !overLimit, label: "Within the voter limit" },
-    ...(secretRefused ? [{ ok: false, label: "Secret ballots in the plan" }] : []),
-    { ok: !!values.collection, label: "Collection" },
+    ...(hasCollections ? [{ ok: !!values.collection, label: "Collection" }] : []),
   ]
 
   return (
@@ -173,7 +184,7 @@ function Builder({ election }: { election?: Election }) {
         </Button>
         <div className="flex items-center gap-2">
           <h1 className="font-heading text-2xl font-semibold tracking-tight">{election ? "Edit election" : "New election"}</h1>
-          <MockBadge />
+          {isMock("elections") && <MockBadge />}
         </div>
       </div>
 
@@ -192,7 +203,7 @@ function Builder({ election }: { election?: Election }) {
                   control={control}
                   name="tenantId"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select value={field.value} onValueChange={field.onChange} disabled={!!election && !isMock("elections")}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -207,7 +218,7 @@ function Builder({ election }: { election?: Election }) {
                   )}
                 />
               </Field>
-              <Field label="Collection" error={formState.errors.collection?.message}>
+              {hasCollections && <Field label="Collection" error={formState.errors.collection?.message}>
                 <Controller
                   control={control}
                   name="collection"
@@ -226,7 +237,7 @@ function Builder({ election }: { election?: Election }) {
                     </Select>
                   )}
                 />
-              </Field>
+              </Field>}
             </div>
           </Section>
 

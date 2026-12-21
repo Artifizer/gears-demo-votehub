@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
 
+import { voterElections } from "@/api/elections"
 import { useSession } from "@/lib/session"
 import { api } from "@/mocks/api"
 
 export function useMyElections() {
   const { user } = useSession()
-  return useQuery({ queryKey: ["me", user.id, "elections"], queryFn: () => api.myElections(user.id) })
+  return useQuery({ queryKey: ["me", user.id, "elections"], queryFn: () => voterElections.mine(user.id) })
 }
 
 export function useMyParticipations() {
