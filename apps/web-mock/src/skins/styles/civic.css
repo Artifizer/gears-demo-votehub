@@ -1,0 +1,70 @@
+/* Civic: public-service pages. Rows, rules and obvious actions. */
+@import "@fontsource-variable/public-sans/index.css";
+
+:root[data-skin="civic"] {
+  --skin-font: "Public Sans Variable", system-ui, sans-serif;
+  --background: #fff; --foreground: #10151b; --card: #fff;
+  --primary: #0a4c9c; --primary-foreground: #fff;
+  --muted: #e6ebf0; --muted-foreground: #4b5661;
+  --border: #c3cad1; --input: #4b5661;
+  --destructive: #b3201b; --success: #0b6637; --success-strong: #0b6637;
+  --warning: #b86a00; --warning-strong: #7a4600; --info-strong: #0a4c9c;
+  --radius: 0.2rem;
+  --text-sm: 1rem; --text-xs: 0.875rem;
+  --band: #0a4c9c; --subnav: #e9f0f8; --subnav-ink: #0a3a78;
+
+  & [data-slot="shell-header"] { padding-bottom: 0; background: var(--band); color: #fff; }
+  & [data-slot="logo-mark"] { background: #fff; color: #0a4c9c; border-radius: 0.2rem; }
+  & [data-slot="shell-user"] i { background: #fff; color: #0a3a78; }
+  & [data-slot="shell-header"] > button:focus-visible { outline-color: #fff; }
+  & [data-slot="shell-nav"] { order: 9; width: calc(100% + 2 * var(--gutter)); margin: 0.4rem calc(-1 * var(--gutter)) 0; padding-inline: calc(var(--gutter) - 0.875rem); background: var(--subnav); color: var(--subnav-ink); }
+  & [data-slot="shell-nav"] a { min-height: 3.1rem; font-weight: 600; border-block: 4px solid transparent; }
+  & [data-slot="shell-nav"] a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  & [data-slot="shell-nav"] a[aria-current] { border-bottom-color: currentColor; }
+  & [data-slot="shell-nav"] a:focus-visible { outline-offset: -4px; }
+
+  & [data-slot="page-title"] { font-size: clamp(1.8rem, 4vw, 2.75rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+  & [data-slot="page-description"] { font-size: 1.125rem; }
+  & [data-slot="section-title"] h2 { font-size: 1.35rem; font-weight: 800; }
+  & [data-slot="ballot-title"] { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; letter-spacing: -0.015em; }
+  & [data-slot="card-title"] { font-weight: 700; font-size: 1.2rem; }
+  & [data-slot="stats"] { padding-block: 1rem; border-block: 1px solid var(--border); }
+  & [data-slot="badge"] { border-radius: 0.2rem; font-weight: 600; font-size: 0.875rem; }
+  & [data-slot="button"][data-variant="default"] { border: 2px solid var(--primary); font-weight: 600; }
+  & [data-slot="button"][data-variant="outline"] { border: 2px solid var(--primary); background: none; color: var(--primary); font-weight: 600; }
+
+  & [data-slot="election"] { padding-block: 1.5rem; border-top: 1px solid var(--border); }
+  & [data-slot="election"]:first-child { border-top: 4px solid var(--primary); }
+  & [data-slot="election-title"] { color: var(--primary); font-size: 1.5rem; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  & [data-slot="turnout-meter"] { height: 0.65rem; }
+
+  & [data-slot="option"] { padding: 0.6rem 0; border: 0; background: none; box-shadow: none; }
+  & [data-slot="radio-group-item"],
+  & [data-slot="checkbox"] { width: 2.5rem; height: 2.5rem; background: var(--background); }
+  & [data-slot="radio-group-item"] [data-slot="radio-group-indicator"] span { width: 1.25rem; height: 1.25rem; background: var(--primary); }
+  & [data-slot="checkbox"][data-state="checked"] { color: var(--primary); }
+  & [data-slot="checkbox"] svg { width: 1.6rem; height: 1.6rem; stroke-width: 3; }
+  & [data-slot="option-text"] > :first-child { font-size: 1.125rem; }
+  & [data-slot="vote-shell"] { background: var(--background); }
+  & [data-slot="vote-header"] { background: var(--band); color: #fff; border: 0; }
+  & [data-slot="vote-header"] :is(span, button, a):not([data-mock], [data-slot="logo-mark"]) { color: #fff; }
+  & [data-slot="vote-header"] [data-slot="button"]:hover { background: #ffffff26; }
+  & [data-slot="vote-header"] [data-mock] { background: #fff3d9; color: #6b3f00; }
+}
+:root.dark[data-skin="civic"] {
+  --background: #0f151d; --foreground: #f1f4f7; --card: #0f151d;
+  --primary: #83bbff; --primary-foreground: #08182b;
+  --muted: #26313d; --muted-foreground: #a9b5c1;
+  --border: #34404d; --input: #a9b5c1;
+  --destructive: #ff9c93; --success: #74d49b; --success-strong: #74d49b;
+  --warning: #f3b860; --warning-strong: #f3b860; --info-strong: #83bbff;
+  --band: #0b3a75; --subnav: #17212d; --subnav-ink: #dbe9fa;
+}
+@media (min-width: 960px) {
+  :root[data-skin="civic"] [data-slot="home"] {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2.25rem 4rem;
+    & > * { margin: 0; }
+    & > :is([data-slot="page-header"], [data-slot="stats"]) { grid-column: 1 / -1; }
+    & [data-slot="home-aside"] { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2rem; }
+  }
+}

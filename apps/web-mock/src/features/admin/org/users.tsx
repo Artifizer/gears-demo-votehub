@@ -44,8 +44,8 @@ import { useDirectory } from "../queries"
 const LIVE = isLive("account-management")
 
 const STATUS_STYLE: Record<DirectoryUser["status"], string> = {
-  active: "bg-success/12 text-[oklch(0.45_0.12_160)] dark:text-success",
-  invited: "bg-chart-5/12 text-[oklch(0.45_0.12_235)] dark:text-chart-5",
+  active: "bg-success/12 text-success-strong",
+  invited: "bg-chart-5/12 text-info-strong",
   disabled: "bg-muted text-muted-foreground",
 }
 

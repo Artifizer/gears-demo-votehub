@@ -10,17 +10,17 @@ const STATUS: Record<ElectionStatus, { label: string; className: string; icon: R
   draft: { label: "Draft", className: "bg-muted text-muted-foreground", icon: <FileEdit /> },
   scheduled: {
     label: "Scheduled",
-    className: "bg-chart-5/12 text-[oklch(0.45_0.12_235)] dark:text-chart-5",
+    className: "bg-chart-5/12 text-info-strong",
     icon: <CalendarClock />,
   },
   open: {
     label: "Open",
-    className: "bg-success/12 text-[oklch(0.45_0.12_160)] dark:text-success",
+    className: "bg-success/12 text-success-strong",
     icon: <CircleDot />,
   },
   closed: {
     label: "Closed",
-    className: "bg-warning/15 text-[oklch(0.48_0.11_60)] dark:text-warning",
+    className: "bg-warning/15 text-warning-strong",
     icon: <Clock />,
   },
   released: { label: "Released", className: "bg-primary/10 text-primary", icon: <CheckCircle2 /> },

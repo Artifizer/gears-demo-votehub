@@ -75,7 +75,7 @@ export function WebhooksPage() {
                     variant="secondary"
                     className={cn(
                       "font-mono",
-                      d.status < 300 ? "bg-success/12 text-[oklch(0.45_0.12_160)] dark:text-success" : "bg-destructive/10 text-destructive",
+                      d.status < 300 ? "bg-success/12 text-success-strong" : "bg-destructive/10 text-destructive",
                     )}
                   >
                     {d.status}

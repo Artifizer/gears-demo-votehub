@@ -57,13 +57,13 @@ export function ResultCard({ election: e, result: r }: { election: Election; res
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-4">
+        <div data-slot="metrics" className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-4">
           <Metric label="Turnout" value={percent(r.turnout, e.eligibleCount, 1)} />
           <Metric label="Ballots" value={number(r.turnout)} />
           <Metric label="Eligible" value={number(e.eligibleCount)} />
-          <div>
+          <div data-slot="metric">
             <p className="text-xs text-muted-foreground">Quorum ({e.quorumPercent}%)</p>
-            <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[oklch(0.45_0.12_160)] dark:text-success">
+            <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-success-strong">
               <BadgeCheck className="size-4" />
               {r.quorumReached ? "Reached" : "Not reached"}
             </p>
@@ -93,7 +93,7 @@ export function ResultCard({ election: e, result: r }: { election: Election; res
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div>
+    <div data-slot="metric">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="tabular mt-0.5 text-lg font-semibold tracking-tight">{value}</p>
     </div>
@@ -105,11 +105,11 @@ function TallyResult({ question: q, result }: { question: Question; result: Ques
   const sorted = [...result.tallies].sort((a, b) => b.count - a.count)
   const top = sorted[0]?.count ?? 0
   return (
-    <ul className="space-y-2.5">
+    <ul data-slot="tally" className="space-y-2.5">
       {sorted.map((t) => {
         const winner = t.count === top
         return (
-          <li key={t.optionId} className="space-y-1">
+          <li key={t.optionId} data-slot="tally-row" data-winner={winner || undefined} className="space-y-1">
             <div className="flex items-center justify-between text-sm">
               <span className={cn("flex items-center gap-1.5", winner && "font-semibold")}>
                 {winner && <Crown className="size-3.5 text-chart-3" />}
@@ -119,8 +119,9 @@ function TallyResult({ question: q, result }: { question: Question; result: Ques
                 {number(t.count)} · <span className="font-medium text-foreground">{percent(t.count, total, 1)}</span>
               </span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+            <div data-slot="tally-track" className="h-2.5 overflow-hidden rounded-full bg-muted">
               <div
+                data-slot="tally-bar"
                 className={cn("h-full rounded-full transition-all", winner ? "bg-primary" : "bg-primary/35")}
                 style={{ width: `${(t.count / total) * 100}%` }}
               />

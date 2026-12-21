@@ -1,0 +1,95 @@
+/* Campaign: student-union posters. Thick outlines, hard shadows and flat colour. */
+@import "@fontsource-variable/work-sans/index.css";
+@import "@fontsource/dela-gothic-one/latin-400.css";
+@import "@fontsource/dela-gothic-one/latin-ext-400.css";
+
+:root[data-skin="campaign"] {
+  --skin-font: "Work Sans Variable", system-ui, sans-serif;
+  --skin-heading: "Dela Gothic One", "Arial Black", sans-serif;
+  --background: #ffd43a; --foreground: #14110a; --card: #fff;
+  --primary: #2237d6; --primary-foreground: #fff;
+  --muted: #efe9d8; --muted-foreground: #4a4433;
+  --border: #14110a; --input: #14110a;
+  --destructive: #b8123c; --success: #0c5c2c; --success-strong: #0c5c2c;
+  --warning: #b56a00; --warning-strong: #6b3f00; --info-strong: #2237d6;
+  --pink: #ff9cc0; --blue: #86c8ff; --green: #7fe0a2;
+  --radius: 0.75rem;
+  --line: 3px solid var(--border);
+  --sheet-border: 3px solid var(--border);
+  --sheet-shadow: 6px 6px 0 var(--border);
+  --text-sm: 1rem; --text-xs: 0.875rem;
+
+  & :is([data-slot="page-title"], [data-slot="ballot-title"], [data-slot="card-title"], [data-slot="logo-name"], [data-slot="shell-brand"], [data-slot="section-title"] h2, [data-slot="election-title"], [data-slot="dialog-title"], [data-slot="stat-value"]) { font-family: var(--skin-heading); font-weight: 400; letter-spacing: 0; }
+  & [data-slot="shell-header"] { gap: 0.5rem 1.25rem; padding-block: 1rem; background: var(--card); border-bottom: var(--line); }
+  & [data-slot="shell-brand"] { padding: 0.15rem 0.9rem 0.15rem 0.5rem; rotate: -2deg; background: var(--primary); color: var(--primary-foreground); border: var(--line); border-radius: 0.75rem; }
+  & [data-slot="shell-nav"] a { font-weight: 700; border: 3px solid transparent; border-radius: 99px; }
+  & [data-slot="shell-nav"] a:hover { background: var(--muted); }
+  & [data-slot="shell-nav"] a[aria-current] { background: var(--pink); border-color: var(--border); }
+  & [data-slot="shell-nav"] [data-label="full"] { display: none; }
+  & [data-slot="shell-nav"] [data-label="short"] { display: inline; }
+  & [data-slot="shell-user"] > span { display: none; }
+  & [data-slot="shell-user"] i { width: 2.75rem; height: 2.75rem; background: var(--green); border: var(--line); }
+  & [data-slot="shell-footer"] { color: var(--foreground); }
+
+  & [data-slot="page-title"] { font-size: clamp(1.9rem, 5vw, 3.5rem); line-height: 1.08; }
+  & [data-slot="page-description"] { color: var(--foreground); font-size: 1.1rem; font-weight: 500; }
+  & [data-slot="section-title"] h2 { font-size: 1.5rem; }
+  & [data-slot="section-title"] a { color: var(--foreground); text-decoration: underline; }
+  & [data-slot="ballot-title"] { font-size: clamp(1.4rem, 4vw, 1.9rem); line-height: 1.15; }
+  & [data-slot="card-title"] { font-size: 1.2rem; }
+  & [data-slot="page-actions"] span { color: var(--foreground); }
+  & [data-slot="stats"] { gap: 0.9rem; }
+  & [data-stat] [data-slot="card-content"] { padding: 0.5rem 1rem; background: var(--card); border: var(--line); border-radius: 0.75rem; }
+  & [data-slot="stat-label"] { color: var(--foreground); font-size: 0.9375rem; font-weight: 600; }
+  & [data-slot="badge"] { border: 2px solid var(--border); border-radius: 99px; background: var(--card); color: var(--foreground); font-weight: 700; font-size: 0.875rem; }
+  & [data-slot="button"]:is([data-variant="default"], [data-variant="outline"], [data-variant="secondary"]) { border: var(--line); box-shadow: 3px 3px 0 var(--border); font-weight: 700; }
+  & [data-slot="button"][data-variant="outline"] { background: var(--card); }
+  & [data-slot="button"]:is([data-variant="default"], [data-variant="outline"]):active { translate: 3px 3px; box-shadow: none; }
+  & [data-slot="empty-state"] { border: 3px dashed var(--border); background: var(--card); }
+
+  & [data-slot="elections"] { gap: 1.5rem; }
+  & [data-slot="election"] { --paint: var(--pink); display: flex; flex-direction: column; gap: 0.75rem; padding: 1.4rem; background: var(--paint); border: var(--line); border-radius: 1.1rem; box-shadow: var(--sheet-shadow); }
+  & [data-slot="election"]:nth-child(3n + 2) { --paint: var(--blue); }
+  & [data-slot="election"]:nth-child(3n) { --paint: var(--green); }
+  & [data-slot="election"] :is([data-slot="election-description"], [data-slot="election-meta"], [data-slot="turnout-count"], [data-slot="election-due"]) { color: var(--foreground); }
+  & [data-slot="election-tags"] > :first-child { rotate: -3deg; background: var(--foreground); color: var(--card); }
+  & [data-slot="election-title"] { font-size: 1.35rem; line-height: 1.2; }
+  & [data-slot="election-actions"] { justify-content: space-between; }
+  & [data-slot="election"] [data-slot="turnout"] { grid-template-columns: 1fr; margin-top: auto; }
+  & [data-slot="turnout-label"] { display: none; }
+  & [data-slot="turnout-value"] { font: 400 3.5rem/1 var(--skin-heading); }
+  & [data-slot="turnout-count"] { font-weight: 600; }
+  & [data-slot="turnout-meter"],
+  & [data-slot="tally-track"] { overflow: hidden; height: 1.6rem; background: var(--card); border: var(--line); border-radius: 99px; }
+  & [data-slot="turnout-meter"]::before,
+  & [data-slot="tally-row"][data-winner] [data-slot="tally-bar"] { border-radius: 0; background: repeating-linear-gradient(-45deg, var(--primary) 0 10px, color-mix(in srgb, var(--primary) 72%, var(--card)) 10px 20px); }
+  & [data-slot="turnout-meter"]::after { top: 0; bottom: 0; width: 3px; }
+  & [data-slot="tally-bar"] { border-radius: 0; }
+
+  & [data-slot="option"] { --paint: var(--pink); border: var(--line); border-radius: 0.75rem; box-shadow: none; }
+  & [data-slot="option"]:nth-of-type(3n + 2) { --paint: var(--blue); }
+  & [data-slot="option"]:nth-of-type(3n) { --paint: var(--green); }
+  & label[data-slot="option"]:has([data-state="checked"]) { background: var(--paint); border-color: var(--border); box-shadow: 4px 4px 0 var(--border); }
+  & label[data-slot="option"]:has([data-state="checked"]) [data-slot="option-text"] > * { color: var(--foreground); }
+  & [data-slot="option-text"] > :first-child { font-weight: 700; font-size: 1.05rem; }
+  & :is([data-slot="radio-group-item"], [data-slot="checkbox"]) { width: 1.75rem; height: 1.75rem; border-width: 3px; background: var(--card); }
+  & :is([data-slot="radio-group-item"], [data-slot="checkbox"])[data-state="checked"] { border-color: var(--border); background: var(--primary); }
+  & [data-slot="vote-shell"] { background: var(--background); }
+  & [data-slot="vote-shell"] [data-slot="progress"] { height: 0.9rem; border: 2px solid var(--border); background: var(--card); }
+  & [data-slot="vote-header"] { background: var(--card); border-bottom: var(--line); }
+  & [data-slot="vote-main"] > div > :not([data-slot="card"]) .text-muted-foreground,
+  & [data-slot="vote-footer"] { color: var(--foreground); }
+  & [data-slot="ballot-hero"] { height: 5rem; border-bottom: var(--line); background: linear-gradient(90deg, var(--pink) 33.3%, var(--border) 0 calc(33.3% + 3px), var(--blue) 0 66.6%, var(--border) 0 calc(66.6% + 3px), var(--green) 0); }
+}
+:root.dark[data-skin="campaign"] {
+  --background: #1f1a3d; --foreground: #fdf7e4; --card: #2d2657;
+  --primary: #ffd43a; --primary-foreground: #14110a;
+  --muted: #463c7d; --muted-foreground: #cfc7e6;
+  --border: #fdf7e4; --input: #fdf7e4;
+  --destructive: #ff9fb4; --success: #8ff0b0; --success-strong: #8ff0b0;
+  --warning: #ffc861; --warning-strong: #ffc861; --info-strong: #a9cbff;
+  --pink: #8f1f56; --blue: #1c4d99; --green: #17613c;
+}
+@media (min-width: 1000px) {
+  :root[data-skin="campaign"] [data-slot="elections"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

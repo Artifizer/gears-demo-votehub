@@ -13,9 +13,9 @@ import { ReceiptBox } from "./receipt"
 
 const TONES = {
   neutral: "bg-muted text-muted-foreground",
-  info: "bg-chart-5/12 text-[oklch(0.45_0.12_235)] dark:text-chart-5",
-  success: "bg-success/12 text-[oklch(0.45_0.12_160)] dark:text-success",
-  warning: "bg-warning/15 text-[oklch(0.48_0.11_60)] dark:text-warning",
+  info: "bg-chart-5/12 text-info-strong",
+  success: "bg-success/12 text-success-strong",
+  warning: "bg-warning/15 text-warning-strong",
   danger: "bg-destructive/10 text-destructive",
 }
 
@@ -40,7 +40,7 @@ export function StateScreen({
         <span className={cn("flex size-14 items-center justify-center rounded-2xl [&>svg]:size-7", TONES[tone])}>{icon}</span>
         <div className="space-y-1.5">
           {eyebrow && <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{eyebrow}</p>}
-          <h1 className="font-heading text-xl font-semibold tracking-tight text-balance">{title}</h1>
+          <h1 data-slot="ballot-title" className="font-heading text-xl font-semibold tracking-tight text-balance">{title}</h1>
         </div>
         {children && <div className="max-w-md space-y-4 text-sm text-muted-foreground">{children}</div>}
         <div className="flex flex-wrap justify-center gap-2 pt-2">

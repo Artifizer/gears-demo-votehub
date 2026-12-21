@@ -1,9 +1,16 @@
 // Light/dark/system theme with the `.dark` class on <html>. A small replacement for
 // next-themes, whose injected <script> React 19 reports as an error on every render.
 
+import { Monitor, Moon, Sun } from "lucide-react"
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 
 export type Theme = "light" | "dark" | "system"
+
+export const MODES = [
+  { id: "light", name: "Light", icon: Sun },
+  { id: "dark", name: "Dark", icon: Moon },
+  { id: "system", name: "System", icon: Monitor },
+] as const
 
 const KEY = "theme"
 const ThemeContext = createContext<{ theme: Theme; setTheme: (t: string) => void }>({ theme: "light", setTheme: () => {} })

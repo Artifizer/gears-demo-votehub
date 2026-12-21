@@ -1,0 +1,130 @@
+/* Shared ground for every skin except Classic: token aliases, and plain defaults for the
+   parts only those skins render. Each skin file then sets tokens and the look. Skin rules
+   are unlayered, so they win over Tailwind's utilities without !important. */
+
+:root:where([data-skin]:not([data-skin="classic"])) {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary);
+  --brand-from: var(--primary);
+  --brand-to: var(--primary);
+  --brand-foreground: var(--primary-foreground);
+  --success-foreground: #fff;
+  --chart-1: var(--primary);
+  --chart-3: var(--warning);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--primary);
+  /* Knobs of this file */
+  --control: 2.75rem;
+  --sheet-border: 1px solid var(--border);
+  --sheet-shadow: none;
+  --gutter: clamp(1rem, 3vw, 2.5rem);
+}
+:root.dark:where([data-skin]:not([data-skin="classic"])) {
+  --success-foreground: var(--background);
+}
+
+:root:not([data-skin="classic"]) {
+  & [data-slot="card"],
+  & [data-slot="dialog-content"],
+  & [data-slot="alert-dialog-content"],
+  & [data-slot="popover-content"],
+  & [data-slot="select-content"],
+  & [data-slot="dropdown-menu-content"],
+  & [data-slot="dropdown-menu-sub-content"] {
+    border: var(--sheet-border);
+    box-shadow: var(--sheet-shadow);
+  }
+  & [data-slot="card-footer"] { background: none; }
+  & [data-slot="button"]:where([data-size="default"], [data-size="lg"]):not([data-variant="link"]) { height: var(--control); padding-inline: 1.1rem; }
+  & [data-slot="button"][data-size="sm"]:not([data-variant="link"]) { height: calc(var(--control) - 0.5rem); padding-inline: 0.8rem; }
+  & [data-slot="button"][data-size="icon"] { width: var(--control); height: var(--control); }
+  & :is([data-slot="input"], [data-slot="select-trigger"]) { height: var(--control); }
+  & [data-slot="radio-group-item"],
+  & [data-slot="checkbox"] {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0;
+    border: 2px solid var(--input);
+  }
+  & [data-slot="radio-group-item"][data-state="checked"],
+  & [data-slot="checkbox"][data-state="checked"] { border-color: var(--primary); }
+  & [data-slot="option"]:is(label) { align-items: center; }
+  & [data-slot="ballot-hero"] { height: 0.75rem; background: var(--primary); }
+  & [data-slot="ballot-hero"] svg { display: none; }
+  & [data-slot="badge"] { height: auto; padding: 0.15rem 0.6rem; }
+  & [data-slot="tabs-trigger"] { color: var(--muted-foreground); }
+  & [data-slot="tabs-trigger"][data-state="active"] { background: var(--card); color: var(--foreground); }
+}
+
+/* ---- Header shell ---- */
+[data-slot="shell"] { display: flex; flex-direction: column; min-height: 100svh; background: var(--background); }
+[data-slot="shell-header"] { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 1.25rem; padding: 0.75rem var(--gutter); }
+[data-slot="shell-header"] svg { width: 1.1rem; height: 1.1rem; flex: none; }
+[data-slot="shell-brand"],
+[data-slot="shell-org"],
+[data-slot="shell-user"] { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; white-space: nowrap; }
+[data-slot="shell-brand"] { font-family: var(--skin-heading); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+[data-slot="shell-brand"] > svg,
+[data-slot="shell-org"] > svg { opacity: 0.7; }
+[data-slot="shell-org"] { margin-left: auto; font-size: 0.9375rem; font-weight: 600; }
+[data-slot="shell-user"] { font-size: 0.9375rem; }
+[data-slot="shell-user"] i { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--muted); font-size: 0.8125rem; font-style: normal; font-weight: 700; }
+[data-slot="shell-nav"] { display: flex; gap: 0.25rem; }
+[data-slot="shell-nav"] a { display: flex; align-items: center; gap: 0.5rem; flex: none; min-height: 2.75rem; padding: 0 0.875rem; white-space: nowrap; }
+[data-slot="shell-nav"] :is(svg, [data-label="short"]) { display: none; }
+[data-slot="shell-main"] { flex: 1; width: 100%; max-width: 77.5rem; margin-inline: auto; padding: var(--gutter); }
+[data-slot="shell-footer"] { padding: 1rem var(--gutter); font-size: 0.875rem; color: var(--muted-foreground); }
+[data-slot="shell"] :is(a, button):focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+
+/* ---- Stats strip ---- */
+:root:not([data-skin="classic"]) {
+  & [data-slot="stats"] { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
+  & [data-stat] { display: contents; }
+  & [data-stat] [data-slot="card-content"] { padding: 0; }
+  & [data-stat] [data-slot="card-content"] > div { display: flex; align-items: baseline; gap: 0.5rem; }
+  & [data-slot="stat-icon"] { display: none; }
+  & [data-slot="stat-value"] { font-family: var(--skin-heading); font-size: 1.5rem; line-height: 1.2; font-weight: 700; }
+  & [data-slot="stat-label"] { font-size: 1rem; }
+}
+
+/* ---- Flat election ---- */
+:root:not([data-skin="classic"]) [data-slot="elections"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+[data-slot="election"] { display: grid; gap: 0.6rem; min-width: 0; }
+[data-slot="election"] > * { min-width: 0; }
+[data-slot="election-tags"] { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+[data-slot="election-title"] { font-family: var(--skin-heading); font-size: 1.4rem; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+[data-slot="election-description"],
+[data-slot="election-meta"],
+[data-slot="turnout-label"],
+[data-slot="turnout-count"] { color: var(--muted-foreground); }
+[data-slot="election-actions"] { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1.1rem; margin-top: 0.25rem; }
+[data-slot="election-due"] { font-weight: 600; }
+[data-slot="election-due"][data-urgent] { color: var(--destructive); }
+[data-slot="turnout"] { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 0.25rem 0.6rem; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+[data-slot="turnout-value"] { font-weight: 700; }
+[data-slot="turnout-value"] small { font-size: 0.7em; }
+[data-slot="turnout-meter"] { position: relative; grid-column: 1 / -1; height: 0.5rem; background: var(--muted); }
+[data-slot="turnout-meter"]::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--value) * 1%); background: var(--primary); border-radius: inherit; }
+[data-slot="turnout-meter"]::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: calc(var(--quorum) * 1%); width: 2px; background: var(--foreground); }
+
+@media (max-width: 1023px) {
+  :root:not([data-skin="classic"]) [data-slot="home-aside"] { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  [data-slot="shell-nav"] { order: 9; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  [data-slot="shell-org"] > :is(span, svg:last-child),
+  [data-slot="shell-user"] > span { display: none; }
+  [data-slot="shell-org"] { min-width: 2.75rem; justify-content: center; }
+}

@@ -504,6 +504,8 @@ Product administrators can give any account overrides (limits and features).
 | VH-NFR-UX-001 | WCAG 2.1 AA for all panels. |
 | VH-NFR-UX-002 | Responsive from 360 px; the voting panel is designed mobile-first. |
 | VH-NFR-UX-003 | English first; UI strings externalized; dates and numbers localized. |
+| VH-NFR-UX-004 | Light, dark and system modes in every panel. |
+| VH-NFR-UX-005 | Users choose a skin. My VoteHub and Voting offer Classic, Civic, Ballot paper, Grid, Soft, Console and Campaign; Vote Admin and Product Admin offer Classic and Soft. Every skin has a light and a dark variant and meets VH-NFR-UX-001 and -002. |
 
 ### 11.5 Deployment and operations
 
@@ -603,5 +605,4 @@ Kept for traceability with revision 1.
 | VH-LIC-005, -011, -012 | Member/organization limits, 3 free accounts per user, usage ledger | Limits dropped (D8); usage lives in platform Quota Enforcement. |
 | VH-NFR-SEC-001 | Password hashing and token storage | Keycloak owns credentials. |
 | VH-NFR-DATA-002 | Backups | An operator concern of the deployment, not of the demo. |
-| VH-NFR-UX-004 | Light and dark themes | Not needed for the demo. |
 | VH-NFR-OPS-001 | `docker compose up` with a single backend | Replaced by VH-DEP-001. |
