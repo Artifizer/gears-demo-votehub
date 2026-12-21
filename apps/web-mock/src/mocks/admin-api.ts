@@ -37,8 +37,10 @@ export function subtree(tenantId: string): string[] {
 }
 
 /** The account (university) a tenant belongs to. */
+/** The university of a tenant, or the highest tenant above it that the user can see. */
 export function accountOf(tenantId: string): Tenant | undefined {
-  return tenantPath(tenantId).find((t) => t.kind === "university")
+  const path = tenantPath(tenantId)
+  return path.find((t) => t.kind === "university") ?? path.find((t) => t.kind === "faculty")
 }
 
 export function planOf(tenantId: string): Plan {

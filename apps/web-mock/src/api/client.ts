@@ -19,7 +19,8 @@ client.use({
     return request
   },
   onResponse({ request, response }) {
-    if (response.status === 401 && request.headers.has("authorization")) sessionRejected()
+    const token = request.headers.get("authorization")?.replace(/^Bearer /, "")
+    if (response.status === 401 && token) void sessionRejected(token)
   },
 })
 

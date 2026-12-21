@@ -110,4 +110,21 @@ test("a first social sign-in creates an organization", async ({ page }) => {
   await expect(page).toHaveURL(/\/me$/)
   await page.goto("/admin/roles")
   await expect(page.getByRole("heading", { name: "Role assignments" })).toBeVisible()
+  // The founder is one of the organization's users, so groups and elections can include them.
+  await page.goto("/admin/users")
+  await expect(page.getByRole("row").filter({ hasText: "olive.octo@" })).toBeVisible()
+})
+
+test("a computer that slept keeps the session and what was typed", async ({ page }) => {
+  await page.clock.install()
+  await signIn(page, "nb.manager", PASSWORD)
+  await expect(page).toHaveURL(/\/me$/)
+  await page.goto("/admin/elections/new")
+  await page.getByLabel("Title", { exact: true }).fill("Typed before the lid closed")
+  // Twice as long as an access token lives.
+  await page.clock.fastForward("10:00")
+  await page.getByRole("button", { name: /Daniel Okafor/ }).click()
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Typed before the lid closed")
 })

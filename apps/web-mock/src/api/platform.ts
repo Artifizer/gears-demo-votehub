@@ -48,7 +48,10 @@ export function tenantUsers(tenantId: string): Promise<Schemas["UserDto"][]> {
 }
 
 export function memberships(): Promise<Schemas["MembershipDto"][]> {
-  return all((cursor) => client.GET("/resource-group/v1/memberships", { params: { query: { limit: 200, cursor } } }))
+  // By default the list is ordered by group alone, and a page that ends inside a group
+  // loses the rest of it (docs/PLATFORM-GAPS.md). The cursor carries the order to the later pages.
+  const query = (cursor?: string) => (cursor ? { limit: 200, cursor } : { limit: 200, $orderby: "resource_id asc" })
+  return all((cursor) => client.GET("/resource-group/v1/memberships", { params: { query: query(cursor) } }))
 }
 
 /** The groups and, for each, itself and all groups nested in it. */
@@ -153,7 +156,9 @@ export async function loadUser(account: Account): Promise<User> {
     if (isLive("resource-group")) groups = merge((await userGroups()).groups, groups)
     if (isLive("licensing")) {
       const { account_id, plan } = await call(client.GET("/licensing/v1/license"))
-      tenants = tenants.map((t) => (t.id === account_id ? { ...t, plan } : t))
+      // An administrator of a faculty does not see the university: its plan counts all the same.
+      const account = tenants.some((t) => t.id === account_id)
+      tenants = tenants.map((t) => (account ? t.id === account_id : !t.parentId) ? { ...t, plan } : t)
     }
   }
   adopt(account.username, user, { tenants, groups })

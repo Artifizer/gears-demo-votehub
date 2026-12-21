@@ -1,7 +1,7 @@
 // Who is signed in: Keycloak through OIDC with PKCE (oidc-client-ts), or one of the
 // development server's demo users. Tokens stay in this tab (session storage).
 
-import { User, UserManager, WebStorageStateStore } from "oidc-client-ts"
+import { ErrorResponse, User, UserManager, WebStorageStateStore } from "oidc-client-ts"
 import { useSyncExternalStore } from "react"
 
 import { DEMO_ACCOUNTS, webConfig } from "./config"
@@ -63,6 +63,30 @@ function demoState(username: string | null): State {
   }
 }
 
+let renewal: Promise<void> | undefined
+
+/**
+ * Gets a new access token; callers at the same time share one request. The session ends
+ * only when Keycloak refuses or there is nothing to renew with: while it cannot be
+ * reached the page stays, with what the user typed, and the next call tries again.
+ */
+function renew(): Promise<void> {
+  renewal ??= (async () => {
+    try {
+      const user = await manager?.getUser()
+      if (user?.refresh_token) await manager?.signinSilent()
+      else await manager?.removeUser()
+    } catch (error) {
+      if (error instanceof ErrorResponse) await manager?.removeUser()
+    } finally {
+      renewal = undefined
+    }
+  })()
+  return renewal
+}
+
+const expired = async () => (await manager?.getUser())?.expired ?? false
+
 /** Restores the session of this tab. Call once, after the configuration is loaded. */
 export async function startAuth(): Promise<void> {
   const config = webConfig()
@@ -74,11 +98,13 @@ export async function startAuth(): Promise<void> {
     post_logout_redirect_uri: `${location.origin}/sign-in`,
     scope: "openid profile email",
     userStore: new WebStorageStateStore({ store: sessionStorage }),
-    automaticSilentRenew: true,
+    automaticSilentRenew: false,
   })
   manager.events.addUserLoaded((user) => set(fromOidc(user)))
   manager.events.addUserUnloaded(() => set({ status: "signed-out" }))
-  manager.events.addAccessTokenExpired(() => void manager?.removeUser())
+  manager.events.addAccessTokenExpiring(() => void renew())
+  // After the computer slept, or when the renewal before the expiry failed.
+  manager.events.addAccessTokenExpired(() => void renew())
   let user = await manager.getUser()
   if (user?.expired) {
     user = user.refresh_token ? await manager.signinSilent().catch(() => null) : null
@@ -88,14 +114,16 @@ export async function startAuth(): Promise<void> {
 }
 
 export async function accessToken(): Promise<string | undefined> {
+  if (await expired()) await renew()
   return state.status === "signed-in" ? state.token : undefined
 }
 
-/** The server refused the token: the session is over in this tab. */
-export function sessionRejected(): void {
-  if (state.status !== "signed-in") return
-  if (manager) void manager.removeUser()
-  else signOutDemo()
+/** The server refused a token: the session is over in this tab, unless the token is only out of date. */
+export async function sessionRejected(token: string): Promise<void> {
+  if (state.status !== "signed-in" || state.token !== token) return
+  if (!manager) signOutDemo()
+  else if (await expired()) await renew()
+  else await manager.removeUser()
 }
 
 /** Goes to Keycloak; `provider` skips its page and opens the social provider. */
