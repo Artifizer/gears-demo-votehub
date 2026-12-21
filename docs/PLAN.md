@@ -5,31 +5,30 @@ VoteHub is the demo application for
 a multi-tenant service where organizations (universities) run elections and polls and
 their people vote, built on [Gears Platform 1.0](https://github.com/constructorfabric/gears-rust/issues/5448).
 This plan sets the order of work, the deliverables of each phase, and what "done" means
-for each. It is a living document: update the status column as phases land.
-
-The issue's checklist maps onto the phases:
-
-| #6713 item | Phases |
-|------------|--------|
-| scenario | 1 (PRD §0), 2 (DESIGN §1) |
-| backend | 4, 5, 7 |
-| frontend — user interface | 6, 8 |
-| frontend — admin panel (Vote Admin + Product admin) | 6, 8 |
+for each. It is a living document: tick a box (`[x]`) when its item is done, and only
+then.
 
 ## Status
 
-| # | Phase | Deliverables | Status |
-|---|-------|--------------|--------|
-| 0 | Repository bootstrap | workspace, tooling, CI skeleton, desktop launcher skeleton | planned |
-| 1 | Product requirements | [`docs/PRD.md`](PRD.md) | draft — §0 aligns it with #6713; body rewrite pending |
-| 2 | Design and decisions | [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) (0001–0018) | draft — in review |
-| 3 | Architecture guides | `docs/arch/*` (tenancy, users and groups, authn, authz/RBAC, licensing, product admin, secret ballots) | planned |
-| 4 | Platform gears (crates.io) | `docs/arch/gears.md` §1, `Gears.toml` | planned |
-| 5 | VoteHub gear contracts | `docs/arch/gears.md` §2, SDK crates, OpenAPI | planned |
-| 6 | Mock UI with real sign-in, tenants, users, groups | `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-licensing` | planned |
-| 7 | Business gears | Election Manager, Ballot Box, Results Engine, Notification Manager, methods, Product Admin | planned |
-| 8 | Integration, demo and hardening | mock → live, scenario e2e, recovery demo, Helm on Kubernetes | planned |
-| 9 | Production frontend | `apps/web` | future |
+The issue's checklist ([gears-rust#6713](https://github.com/constructorfabric/gears-rust/issues/6713)):
+
+- [ ] **scenario** — specified in PRD §0 and DESIGN §1; done when the scenario e2e passes (phase 8)
+- [ ] **backend** — phases 4, 5, 7
+- [ ] **frontend — user interface** — phases 6, 8
+- [ ] **frontend — admin panel** (Vote Admin + Product admin) — phases 6, 8
+
+Phases (a phase is ticked when every item in its section below is ticked):
+
+- [ ] 0 — Repository bootstrap: workspace, tooling, CI, desktop launcher skeleton
+- [ ] 1 — Product requirements: [`docs/PRD.md`](PRD.md) (drafted; body rewrite and review pending)
+- [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0018 (drafted; review pending)
+- [ ] 3 — Architecture guides: `docs/arch/*`
+- [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`
+- [ ] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, OpenAPI
+- [ ] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-licensing`
+- [ ] 7 — Business gears: Election Manager, Ballot Box, Results Engine, Notification Manager, methods, Product Admin
+- [ ] 8 — Integration, demo and hardening: mock → live, scenario e2e, recovery demo, Helm on Kubernetes
+- [ ] 9 — Production frontend: `apps/web` (future)
 
 ---
 
@@ -95,150 +94,178 @@ Gears.toml, Cargo.toml, Makefile, AGENTS.md, CLAUDE.md
 
 Tasks:
 
-1. Cargo workspace (edition 2024, pinned toolchain, strict clippy, `unsafe_code = forbid`).
-2. `Gears.toml` with `dev`, `e2e`, `docker` environments; `apps/votehub-server` in sync.
-3. `make demo` brings up the desktop launcher; Keycloak realm with demo users; OpenBao in
-   dev mode; Mailpit; a small HTTP receiver that displays webhooks.
-4. Makefile targets and CI (`lint`, `test`, `coverage`, `web-check`, `build`, `e2e`).
-5. `AGENTS.md`: gear conventions (toolkit-contract `Api` + REST projection, canonical
-   errors, secure ORM, ClientHub, outbox), naming (`vh-*` crates, `gts.vh.votehub.*` types).
+- [x] `AGENTS.md`: commit rules (sign-off, message format, no AI-tool attribution) and GTS
+      identifier rules (`gts.vh.votehub.*`, platform base types); `CLAUDE.md` points to it
+- [x] `.gitignore` (reference checkouts, secrets, build output)
+- [x] Commit rules enforced: `tools/git-hooks/commit-msg` (`make hooks`),
+      `tools/scripts/check_commit_msg.py`, `.github/workflows/commit-rules.yml`
+- [x] GTS validation: `make gts-check` = gears-rust's `gts-validator --strict` +
+      `tools/scripts/check_gts_ids.py`; `.github/workflows/gts-validation.yml`
+- [ ] `AGENTS.md`: gear conventions (toolkit-contract `Api` + REST projection, canonical
+      errors, secure ORM, ClientHub, outbox) and crate naming (`vh-*`)
+- [ ] Cargo workspace (edition 2024, pinned toolchain, strict clippy, `unsafe_code = forbid`)
+- [ ] `Gears.toml` with `dev`, `e2e`, `docker` environments; `apps/votehub-server` in sync
+- [ ] `make demo` brings up the desktop launcher: Postgres, Keycloak realm with demo
+      users, OpenBao in dev mode, Mailpit, a small HTTP receiver that displays webhooks
+- [ ] Makefile targets and CI: `lint`, `test`, `coverage`, `web-check`, `build`, `e2e`, `all`
 
 **Done when** `make all` is green on a server with platform gears only, and `make demo`
 serves the OpenAPI UI at `/cf/docs` and a Keycloak sign-in page.
 
 ## Phase 1 — `docs/PRD.md`
 
-Drafted. Remaining: rewrite the body to match §0 (elections, RBAC roles, groups,
-registered voters only, release flow, integrations), then mark it reviewed.
+- [x] Draft: vision, personas, elections, question types, audience, voting rules,
+      anonymity, results visibility, four panels, identity, licensing tiers, NFRs,
+      success metrics, open questions
+- [x] §0 alignment with gears-rust#6713 (demo scenario, what the issue changes)
+- [x] §0.1 platform-backed requirements: live results (VH-LIVE), groups (VH-GRP),
+      sign-up and sign-in (VH-AUTH), deployment shapes (VH-DEP)
+- [ ] Rewrite the body to match §0 (elections, RBAC roles, groups, registered voters
+      only, release flow, integrations)
+- [ ] Resolve open questions (PRD §14) and mark the PRD reviewed
 
 ## Phase 2 — `docs/DESIGN.md` and `docs/ADR/`
 
-Drafted: DESIGN covers the scenario, platform gears used, VoteHub gears, identity and
-RBAC, data model, flows (cast, reconcile/release, recovery, webhooks), secret ballots,
-licensing, events, API, frontend, deployment, testing. ADRs 0001–0015 are `proposed`.
-
-**Done when** DESIGN is reviewed, ADRs are `accepted`, and the open design questions
-(DESIGN §17) have owners — especially RBAC timing (ADR-0004) and License/Quota
-Enforcement fit (ADR-0007).
+- [x] DESIGN draft: scenario, platform gears used, VoteHub gears, identity and RBAC,
+      self-registration and social login, groups, data model, flows (cast,
+      reconcile/release, recovery, webhooks, live dashboards), secret ballots, licensing,
+      events with GTS topics, API, frontend, deployment, testing
+- [x] ADRs 0001–0018 written (`proposed`) with an index
+- [x] All GTS identifiers valid (`make gts-check` passes)
+- [ ] DESIGN reviewed
+- [ ] ADRs `accepted`
+- [ ] Open design questions (DESIGN §17) have owners — especially RBAC timing
+      (ADR-0004), License/Quota Enforcement fit (ADR-0007), AM self-service onboarding
+      (ADR-0018), Event Broker for browsers (ADR-0016)
 
 ## Phase 3 — `docs/arch/` guides
 
-| Guide | Content |
-|-------|---------|
-| `multi-tenancy.md` | tenant tree (root → universities → faculties), tenant types and modes, barriers, Tenant Resolver, account = top-level tenant |
-| `users-and-groups.md` | AM users, self-registration through Onboarding, invitations, groups in Resource Group, sending elections to groups, eligibility snapshot |
-| `authentication.md` | Keycloak realm (verify email, forgot password, brute force, GitHub/Google brokering, theme), OIDC code + PKCE in the SPA, OIDC AuthN plugin, SecurityContext, acting in a sub-tenant |
-| `events-and-live-updates.md` | VoteHub topics and event types (GTS ids, schemas, registration in Types Registry), consumer groups, browser subscriptions over SSE, coalescing, fallback relay |
-| `authorization.md` | RBAC built-in roles, inheritance, collection scope, PEP per endpoint, policy table, interim PDP mode |
-| `licensing.md` | tiers, `active_elections`, `voters_per_election`, `secret_ballots`, catalog, License/Quota Enforcement projection, plan changes |
-| `product-administration.md` | root tenant, product roles, admin-resource contract, audit, what is never visible |
-| `secret-ballots.md` | separation guarantee, flows, residual risk, tests |
-| `gears.md` | phases 4–5 output |
+None written yet; each row is one `[ ]` item.
+
+| Done | Guide | Content |
+|------|-------|---------|
+| [ ] | `multi-tenancy.md` | tenant tree (root → universities → faculties), tenant types and modes, barriers, Tenant Resolver, account = top-level tenant |
+| [ ] | `users-and-groups.md` | AM users, self-registration through Onboarding, invitations, groups in Resource Group, sending elections to groups, eligibility snapshot |
+| [ ] | `authentication.md` | Keycloak realm (verify email, forgot password, brute force, GitHub/Google brokering, theme), OIDC code + PKCE in the SPA, OIDC AuthN plugin, SecurityContext, acting in a sub-tenant |
+| [ ] | `events-and-live-updates.md` | VoteHub topics and event types (GTS ids, schemas, registration in Types Registry), consumer groups, browser subscriptions over SSE, coalescing, fallback relay |
+| [ ] | `authorization.md` | RBAC built-in roles, inheritance, collection scope, PEP per endpoint, policy table, interim PDP mode |
+| [ ] | `licensing.md` | tiers, `active_elections`, `voters_per_election`, `secret_ballots`, catalog, License/Quota Enforcement projection, plan changes |
+| [ ] | `product-administration.md` | root tenant, product roles, admin-resource contract, audit, what is never visible |
+| [ ] | `secret-ballots.md` | separation guarantee, flows, residual risk, tests |
+| [ ] | `gears.md` | phases 4–5 output |
 
 ## Phase 4 — Platform gears (crates.io `cf-gears-*`)
 
-| Gear | Use | When |
-|------|-----|------|
-| Flight Control (api-gateway, service-discovery, grpc-hub, types-registry, authn-resolver) | edge, discovery, transport, GTS, AuthN | MVP |
-| OIDC AuthN plugin | Keycloak JWT validation | MVP |
-| Account Management + Keycloak IdP plugin, Tenant Resolver | tenants, users, groups | MVP |
-| AuthZ Resolver + RBAC, Resource Group | roles; user groups that elections are sent to; election collections | MVP (interim PDP until RBAC ships) |
-| Event Broker | election and ballot events; live dashboard updates to browsers (SSE) | MVP |
-| Keycloak (container / Helm) | sign-in, email confirmation, forgot password, GitHub/Google brokering | MVP |
-| CredStore (OpenBao/Vault), OAGW | webhook credentials and outbound calls | MVP |
-| License Resolver / Enforcement, Quota Resolver / Enforcement | tiers | MVP (fallback per ADR-0007) |
-| Cluster | leader election, failover in Kubernetes | phase 8 |
-| ToolKit: `toolkit`, `toolkit_contract`, `toolkit_transport_grpc`, `toolkit_security`, `toolkit_db`, `toolkit_gts`, `toolkit_odata`, `toolkit_canonical_errors`, `toolkit_trace_context` | gear framework | MVP |
+| Done | Gear | Use | When |
+|------|------|-----|------|
+| [ ] | Flight Control (api-gateway, service-discovery, grpc-hub, types-registry, authn-resolver) | edge, discovery, transport, GTS, AuthN | MVP |
+| [ ] | OIDC AuthN plugin | Keycloak JWT validation | MVP |
+| [ ] | Account Management + Keycloak IdP plugin, Tenant Resolver | tenants, users, groups | MVP |
+| [ ] | AuthZ Resolver + RBAC, Resource Group | roles; user groups that elections are sent to; election collections | MVP (interim PDP until RBAC ships) |
+| [ ] | Event Broker | election and ballot events; live dashboard updates to browsers (SSE) | MVP |
+| [ ] | Keycloak (container / Helm) | sign-in, email confirmation, forgot password, GitHub/Google brokering | MVP |
+| [ ] | CredStore (OpenBao/Vault), OAGW | webhook credentials and outbound calls | MVP |
+| [ ] | License Resolver / Enforcement, Quota Resolver / Enforcement | tiers | MVP (fallback per ADR-0007) |
+| [ ] | Cluster | leader election, failover in Kubernetes | phase 8 |
+| [ ] | ToolKit: `toolkit`, `toolkit_contract`, `toolkit_transport_grpc`, `toolkit_security`, `toolkit_db`, `toolkit_gts`, `toolkit_odata`, `toolkit_canonical_errors`, `toolkit_trace_context` | gear framework | MVP |
 
-Task: pin versions, run `cargo gears ls gears`, record the list and any gaps (each gap →
-a gears-rust issue linked here).
+- [ ] Pin versions in `Cargo.toml` and `Gears.toml`; `cargo gears ls gears` lists them
+- [ ] Record the list and any gaps in `docs/arch/gears.md` (each gap → a gears-rust
+      issue linked here)
 
 ## Phase 5 — VoteHub gear contracts
 
-| Gear | Crates | Contract highlights |
-|------|--------|---------------------|
-| Election Manager | `vh-elections`, `-sdk` | CRUD, schedule/open/close/release, eligibility snapshot, `get_for_voting`, `is_in_snapshot` |
-| Ballot Box | `vh-ballot-box`, `-sdk` | `cast`, `my_participations`, `counts`, `sealed_ballots` (Results Engine only) |
-| Results Engine | `vh-results`, `-sdk` | turnout, results, reconciliation status, dashboards, exports |
-| Notification Manager | `vh-notifications`, `-sdk` | webhooks CRUD/test, deliveries, messages |
-| Voting methods | `vh-method-single`, `vh-method-multiple`, `vh-method-rating` | `VotingMethodV1` + GTS registration |
-| Onboarding | `vh-onboarding` | public sign-up (email + password, social completion), `SelfSignupIdpV1` for Keycloak |
-| Licensing | `vh-licensing`, `-sdk` | catalog, license, plan change |
-| Product Admin | `vh-product-admin` | admin-resource registry; every gear implements `AdminResourcesV1` |
+| Done | Gear | Crates | Contract highlights |
+|------|------|--------|---------------------|
+| [ ] | Election Manager | `vh-elections`, `-sdk` | CRUD, schedule/open/close/release, eligibility snapshot, `get_for_voting`, `is_in_snapshot` |
+| [ ] | Ballot Box | `vh-ballot-box`, `-sdk` | `cast`, `my_participations`, `counts`, `sealed_ballots` (Results Engine only) |
+| [ ] | Results Engine | `vh-results`, `-sdk` | turnout, results, reconciliation status, dashboards, exports |
+| [ ] | Notification Manager | `vh-notifications`, `-sdk` | webhooks CRUD/test, deliveries, messages |
+| [ ] | Voting methods | `vh-method-single`, `vh-method-multiple`, `vh-method-rating` | `VotingMethodV1` + GTS registration |
+| [ ] | Onboarding | `vh-onboarding` | public sign-up (email + password, social completion), `SelfSignupIdpV1` for Keycloak |
+| [ ] | Licensing | `vh-licensing`, `-sdk` | catalog, license, plan change |
+| [ ] | Product Admin | `vh-product-admin` | admin-resource registry; every gear implements `AdminResourcesV1` |
 
 Per gear: toolkit-contract `Api` + REST projection (stubs answering `501` are enough to
 generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
-Also in this phase: the **topic and event-type schema files** (DESIGN §11.1) and the
-election-collection Resource Group type, registered in Types Registry by a stub gear, so
-the mock's fake live stream uses the real event shapes.
+
+- [ ] Topic and event-type schema files (DESIGN §11.1) registered in Types Registry
+- [ ] Election-collection Resource Group type registered in Types Registry
+- [ ] Merged OpenAPI generated, so the mock's fake live stream and MSW handlers use the
+      real shapes
 
 ## Phase 6 — Clickable mock UI with real sign-in, tenants, users and groups
 
 ### 6.1 Frontend foundation (`apps/web-mock`)
 
-React 19, Vite, TypeScript strict, Tailwind CSS, shadcn/ui, React Router, TanStack Query,
-React Hook Form + Zod, Recharts, `oidc-client-ts`; typed client from OpenAPI; MSW for
-VoteHub gears not yet built; per-gear `mock|live` switch; `MOCK` badge.
+- [ ] App scaffold: React 19, Vite, TypeScript strict, Tailwind CSS, shadcn/ui, React
+      Router, TanStack Query, React Hook Form + Zod, Recharts, `oidc-client-ts`
+- [ ] Typed client from OpenAPI; MSW for VoteHub gears not yet built; per-gear
+      `mock|live` switch; `MOCK` badge
+- [ ] App shell: organization switcher, panel switcher by role, user menu
 
 ### 6.2 Real platform wiring
 
-1. Keycloak sign-in (OIDC + PKCE) end to end through the gateway's OIDC AuthN plugin;
-   realm with verify email, forgot password, brute force, VoteHub theme.
-2. `vh-onboarding`: self-registration → confirmation email in Mailpit → first sign-in as
-   tenant admin of a new organization; social login with GitHub/Google (mock OIDC
-   provider in CI).
-3. Account Management: root tenant, universities, faculties; users invited by tenant
-   admins (Keycloak set-password email in Mailpit).
-4. User groups in Resource Group (create, nest, members); roles via RBAC, including roles
-   assigned to groups (or the interim PDP, ADR-0004).
-5. Product admin bootstrap: the pre-provisioned Platform Administrator signs in to
-   `/product`.
-6. `vh-licensing` with the three tiers and the License page.
+- [ ] Keycloak sign-in (OIDC + PKCE) end to end through the gateway's OIDC AuthN plugin;
+      realm with verify email, forgot password, brute force, VoteHub theme
+- [ ] `vh-onboarding`: self-registration → confirmation email in Mailpit → first sign-in
+      as tenant admin of a new organization
+- [ ] Social login with GitHub/Google (mock OIDC provider in CI)
+- [ ] Account Management: root tenant, universities, faculties; users invited by tenant
+      admins (Keycloak set-password email in Mailpit)
+- [ ] User groups in Resource Group (create, nest, members)
+- [ ] Roles via RBAC, including roles assigned to groups (or the interim PDP, ADR-0004)
+- [ ] Product admin bootstrap: the pre-provisioned Platform Administrator signs in to
+      `/product`
+- [ ] `vh-licensing` with the three tiers and the License page
 
 ### 6.3 Panels
 
-| Panel | Real in phase 6 | Mock in phase 6 |
-|-------|-----------------|-----------------|
-| Sign-in / sign-up | Keycloak sign-in, confirmation, reset, social; VoteHub sign-up pages | — |
-| User panel | profile, my tenant and roles | eligible elections, my participations, released results |
-| Voting panel | — | full flow incl. "already voted", "not eligible", "closed" |
-| Vote Admin | users, groups (Resource Group), sub-tenants, role assignments (if RBAC available), license | elections, builder with *Send to groups*, live dashboard (fake stream), close/reconcile/release, webhooks, audit |
-| Product Admin | tenants and users (platform APIs) | VoteHub resources, charts, audit |
+| Done | Panel | Real in phase 6 | Mock in phase 6 |
+|------|-------|-----------------|-----------------|
+| [ ] | Sign-in / sign-up | Keycloak sign-in, confirmation, reset, social; VoteHub sign-up pages | — |
+| [ ] | User panel | profile, my tenant and roles | eligible elections, my participations, released results |
+| [ ] | Voting panel | — | full flow incl. "already voted", "not eligible", "closed" |
+| [ ] | Vote Admin | users, groups (Resource Group), sub-tenants, role assignments (if RBAC available), license | elections, builder with *Send to groups*, live dashboard (fake stream), close/reconcile/release, webhooks, audit |
+| [ ] | Product Admin | tenants and users (platform APIs) | VoteHub resources, charts, audit |
 
-**Done when** the demo scenario can be clicked through end to end (real sign-in and
-tenancy, mocked voting), and Playwright covers the real parts.
+- [ ] The demo scenario can be clicked through end to end (real sign-in and tenancy,
+      mocked voting)
+- [ ] Playwright covers the real parts
 
 ## Phase 7 — Business gears
 
-1. **Voting methods** (single, multiple, rating) with schemas.
-2. **Election Manager** — lifecycle, scheduler, sending to Resource Group groups,
-   eligibility snapshot, per-voter `invited` events, licence checks.
-3. **Ballot Box** — acceptance, uniqueness, open and sealed ballots, outbox.
-4. **Results Engine** — exactly-once turnout/tallies, reconciliation, quorum, release
-   gate, dashboards, **live updates** on `results.live` (coalesced), `live-state` API;
-   switch the SPA from the fake stream to Event Broker SSE.
-5. **Notification Manager** — webhooks via OAGW + CredStore, delivery history, emails.
-6. **Product Admin** — registry and admin contracts in every gear.
+- [ ] **Voting methods** (single, multiple, rating) with schemas
+- [ ] **Election Manager** — lifecycle, scheduler, sending to Resource Group groups,
+      eligibility snapshot, per-voter `invited` events, licence checks
+- [ ] **Ballot Box** — acceptance, uniqueness, open and sealed ballots, outbox
+- [ ] **Results Engine** — exactly-once turnout/tallies, reconciliation, quorum, release
+      gate, dashboards
+- [ ] **Live updates** on `results.live` (coalesced), `live-state` API; SPA switched from
+      the fake stream to Event Broker SSE
+- [ ] **Notification Manager** — webhooks via OAGW + CredStore, delivery history, emails
+- [ ] **Product Admin** — registry and admin contracts in every gear
 
 Each: contract → implementation → migrations → unit and DB tests → e2e → remove MSW
 handlers and `MOCK` badges for that gear.
 
 ## Phase 8 — Integration, demo and hardening
 
-* Scenario e2e (DESIGN §1 steps 1–9) green on the desktop launcher in every PR.
-* Recovery demo scripted (stop/restart Results Engine) and tested.
-* Live-update e2e: a vote reaches the manager's chart within 2 s with no polling;
-  audience rules per event type; secret elections stream turnout only.
-* Sign-up e2e: self-registration, confirmation, reset, social (mock provider).
-* Scenario e2e green on **both** shapes (desktop on every PR, Kubernetes nightly).
-* Helm umbrella chart; nightly run on kind with gears out of process; Event Broker and
-  Flight Control replica failover.
-* 10,000-voter load test; secret-ballot leak tests (API, events, logs, admin).
-* Presenter guide: `docs/DEMO.md` with the script and role logins.
+- [ ] Scenario e2e (DESIGN §1 steps 1–9) green on the desktop launcher in every PR.
+- [ ] Recovery demo scripted (stop/restart Results Engine) and tested.
+- [ ] Live-update e2e: a vote reaches the manager's chart within 2 s with no polling;
+      audience rules per event type; secret elections stream turnout only.
+- [ ] Sign-up e2e: self-registration, confirmation, reset, social (mock provider).
+- [ ] Scenario e2e green on **both** shapes (desktop on every PR, Kubernetes nightly).
+- [ ] Helm umbrella chart; nightly run on kind with gears out of process; Event Broker and
+      Flight Control replica failover.
+- [ ] 10,000-voter load test; secret-ballot leak tests (API, events, logs, admin).
+- [ ] Presenter guide: `docs/DEMO.md` with the script and role logins.
 
 ## Phase 9 — Production frontend (future)
 
-`apps/web`, reusing the client and design tokens; decided in a new ADR.
+- [ ] ADR for the production frontend
+- [ ] `apps/web`, reusing the client and design tokens
 
 ---
 
