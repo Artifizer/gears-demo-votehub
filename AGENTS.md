@@ -35,6 +35,56 @@ which rejects a commit without a sign-off, with a malformed message, or with AI-
 attribution. CI runs the same check on every commit of a pull request
 ([`.github/workflows/commit-rules.yml`](.github/workflows/commit-rules.yml)).
 
+## Build and checks
+
+* Toolchain pinned in `rust-toolchain.toml` (same as gears-rust); edition 2024.
+* `make all` runs what CI runs: `lint` (fmt, clippy with `-D warnings`, `gears-sync`,
+  `gts-check`), `test`, `coverage`, `web-check`, `build`, `e2e`. Run it before asking
+  for review; `make help` lists every target.
+* `make run` starts `votehub-server` with `config/dev.yaml` (SQLite, no Docker);
+  `make demo` starts the desktop launcher (`deploy/compose`).
+* Platform gears come from crates.io (`cf-gears-*`), pinned in `[workspace.dependencies]`.
+  Never point a dependency at the local `.gears-rust` checkout in a commit.
+
+## Gear conventions
+
+VoteHub gears follow gears-rust's gear anatomy and the Platform 1.0 gear criteria
+(gears-rust#5448); DESIGN §3 and §5 give the reasons.
+
+* **Crates**: `gears/<name>/vh-<name>-sdk` (contract traits, models, errors, remote
+  client) and `gears/<name>/vh-<name>` (implementation); voting methods are
+  `gears/methods/vh-method-<name>`. Package names use `vh-`, library names the same in
+  snake case (`vh_elections`). Every crate takes `version`, `edition`, `license` and
+  `[lints] workspace = true` from the workspace.
+* **Layout** of an implementation crate (DESIGN §5): `api/rest/` (REST projection,
+  DTOs), `contract/` (toolkit-contract `Api` implementation), `domain/` (rules and state
+  machines, no HTTP or database types), `infra/storage/` (SeaORM entities, repositories,
+  migrations), `infra/events/` (outbox producers, Event Broker consumers), `config.rs`,
+  `gear.rs`. Dependencies point inwards: `api` and `infra` depend on `domain`, never the
+  reverse.
+* **Contracts first**: other gears and the frontend use only the SDK crate. Every
+  contract is a toolkit-contract `Api` trait with a REST projection, so the same trait
+  works in-process and over gRPC (ADR-0010, ADR-0015).
+* **Dependencies between gears** are declared in the gear's `deps` and resolved through
+  `ClientHub` in `init`; never construct another gear's service directly.
+* **Errors** are canonical (`toolkit_canonical_errors`, RFC 9457 problem details); no
+  ad-hoc error bodies.
+* **Security**: every handler takes the `SecurityContext`; every read and write goes
+  through the secure ORM with a scope from the PDP (`.secure().scope_with(..)`; gear
+  crates set `#![deny(clippy::disallowed_methods)]` to enforce it, see `clippy.toml`).
+  Identity and tenants come only from the resolvers. Every business row carries
+  `owner_tenant_id`.
+* **Events** leave a gear only through the transactional outbox; consumers are
+  idempotent, keyed by event id (ADR-0011, ADR-0012).
+* **Never log, trace, audit or notify ballot choices**; for secret ballots,
+  participation and choices are stored apart (ADR-0006).
+* No `unwrap`/`expect` outside tests, no `unsafe` (`unsafe_code = "forbid"`); lists use
+  OData (`toolkit_odata`).
+* **Registering a gear** in the server: add it to `[workspace.dependencies]`,
+  `apps/votehub-server/Cargo.toml`, `apps/votehub-server/src/registered_gears.rs`, every
+  environment of `Gears.toml`, and the `config/*.yaml` that should start it.
+  `make gears-sync` checks the first four agree.
+
 ## GTS identifiers
 
 Every GTS identifier follows the

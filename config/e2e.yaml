@@ -1,0 +1,92 @@
+# End-to-end tests: `make e2e`. In-memory databases, nothing kept between runs.
+server:
+  home_dir: "~/.votehub/e2e"
+
+database: {}
+
+logging:
+  default:
+    console_level: warn
+
+gears:
+  api-gateway:
+    config:
+      bind_addr: "127.0.0.1:8187"
+      prefix_path: "/cf"
+      enable_docs: true
+      cors_enabled: false
+      # Phase 0: no sign-in yet; requests run as the root tenant. Phase 6 turns this
+      # off and validates Keycloak JWTs with the OIDC AuthN plugin (DESIGN §6.2).
+      auth_disabled: true
+      openapi:
+        title: "VoteHub API"
+        version: "0.1.0"
+        description: "VoteHub: elections and polls for organizations, on Gears Platform 1.0"
+  service-discovery:
+    config: {}
+  grpc-hub:
+    config:
+      listen_addr: "uds:///tmp/votehub-e2e-grpc"
+  types-registry:
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config: {}
+  authn-resolver:
+    config:
+      vendor: "constructorfabric"
+  static-authn-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 100
+      mode: accept_all
+  authz-resolver:
+    config:
+      vendor: "constructorfabric"
+  static-authz-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 100
+  tenant-resolver:
+    config:
+      vendor: "constructorfabric"
+  # Stand-in for the Account Management tenant tree until phase 6 (DESIGN §6.1):
+  # root tenant -> two universities (self-managed: isolation barriers) -> faculties.
+  static-tr-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 100
+      tenants:
+        - id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          name: "VoteHub Platform"
+          status: active
+          type: root
+        - id: "6e6f7274-6862-4000-8000-000000000001"
+          name: "Northbridge University"
+          status: active
+          type: organization
+          self_managed: true
+          parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+        - id: "6e6f7274-6862-4000-8000-000000000002"
+          name: "Faculty of Engineering"
+          status: active
+          type: department
+          parent_id: "6e6f7274-6862-4000-8000-000000000001"
+        - id: "736f7574-6867-4000-8000-000000000001"
+          name: "Southgate University"
+          status: active
+          type: organization
+          self_managed: true
+          parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+        - id: "6e6f7274-6862-4000-8000-000000000003"
+          name: "Faculty of Sciences"
+          status: active
+          type: department
+          parent_id: "6e6f7274-6862-4000-8000-000000000001"
+        - id: "736f7574-6867-4000-8000-000000000002"
+          name: "School of Law"
+          status: active
+          type: department
+          parent_id: "736f7574-6867-4000-8000-000000000001"

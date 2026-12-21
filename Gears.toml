@@ -1,0 +1,81 @@
+# Gears manifest, read by `cargo gears` (https://github.com/constructorfabric/cargo-gears).
+#
+# `apps/votehub-server` is the checked-in embedded server; the `gears` lists below are
+# the same gears it links (`apps/votehub-server/src/registered_gears.rs`), so
+# `cargo gears run --app votehub --env <env>` and `make run ENV=<env>` start the same
+# set. Each environment lists the same gears (TOML has no
+# includes). Keep the versions in step with [workspace.dependencies] in Cargo.toml;
+# `make gears-sync` checks it.
+
+[workspace]
+config-dir = "config"
+generated-dir = ".gears"
+
+[apps.votehub.dev]
+config = "dev.yaml"
+gears = [
+    { source = "remote", name = "api-gateway", package = "cf-gears-api-gateway", version = "0.7.8" },
+    { source = "remote", name = "grpc-hub", package = "cf-gears-grpc-hub", version = "0.5.6" },
+    { source = "remote", name = "service-discovery", package = "cf-gears-service-discovery", version = "0.4.6" },
+    { source = "remote", name = "types-registry", package = "cf-gears-types-registry", version = "0.9.1" },
+    { source = "remote", name = "tenant-resolver", package = "cf-gears-tenant-resolver", version = "0.2.7" },
+    { source = "remote", name = "static-tr-plugin", package = "cf-gears-static-tr-plugin", version = "0.2.5" },
+    { source = "remote", name = "authn-resolver", package = "cf-gears-authn-resolver", version = "0.3.6" },
+    { source = "remote", name = "static-authn-plugin", package = "cf-gears-static-authn-plugin", version = "0.4.5" },
+    { source = "remote", name = "authz-resolver", package = "cf-gears-authz-resolver", version = "0.6.1" },
+    { source = "remote", name = "static-authz-plugin", package = "cf-gears-static-authz-plugin", version = "0.2.5" },
+]
+
+[apps.votehub.dev.lint]
+fmt = false     # make fmt-check
+clippy = false  # make clippy
+
+[apps.votehub.dev.lint.dylint]
+enabled = false # enabled with the first VoteHub gear (phase 5)
+
+[apps.votehub.e2e]
+config = "e2e.yaml"
+gears = [
+    { source = "remote", name = "api-gateway", package = "cf-gears-api-gateway", version = "0.7.8" },
+    { source = "remote", name = "grpc-hub", package = "cf-gears-grpc-hub", version = "0.5.6" },
+    { source = "remote", name = "service-discovery", package = "cf-gears-service-discovery", version = "0.4.6" },
+    { source = "remote", name = "types-registry", package = "cf-gears-types-registry", version = "0.9.1" },
+    { source = "remote", name = "tenant-resolver", package = "cf-gears-tenant-resolver", version = "0.2.7" },
+    { source = "remote", name = "static-tr-plugin", package = "cf-gears-static-tr-plugin", version = "0.2.5" },
+    { source = "remote", name = "authn-resolver", package = "cf-gears-authn-resolver", version = "0.3.6" },
+    { source = "remote", name = "static-authn-plugin", package = "cf-gears-static-authn-plugin", version = "0.4.5" },
+    { source = "remote", name = "authz-resolver", package = "cf-gears-authz-resolver", version = "0.6.1" },
+    { source = "remote", name = "static-authz-plugin", package = "cf-gears-static-authz-plugin", version = "0.2.5" },
+]
+
+[apps.votehub.e2e.lint]
+fmt = false     # make fmt-check
+clippy = false  # make clippy
+
+[apps.votehub.e2e.lint.dylint]
+enabled = false # enabled with the first VoteHub gear (phase 5)
+
+[apps.votehub.docker]
+config = "docker.yaml"
+gears = [
+    { source = "remote", name = "api-gateway", package = "cf-gears-api-gateway", version = "0.7.8" },
+    { source = "remote", name = "grpc-hub", package = "cf-gears-grpc-hub", version = "0.5.6" },
+    { source = "remote", name = "service-discovery", package = "cf-gears-service-discovery", version = "0.4.6" },
+    { source = "remote", name = "types-registry", package = "cf-gears-types-registry", version = "0.9.1" },
+    { source = "remote", name = "tenant-resolver", package = "cf-gears-tenant-resolver", version = "0.2.7" },
+    { source = "remote", name = "static-tr-plugin", package = "cf-gears-static-tr-plugin", version = "0.2.5" },
+    { source = "remote", name = "authn-resolver", package = "cf-gears-authn-resolver", version = "0.3.6" },
+    { source = "remote", name = "static-authn-plugin", package = "cf-gears-static-authn-plugin", version = "0.4.5" },
+    { source = "remote", name = "authz-resolver", package = "cf-gears-authz-resolver", version = "0.6.1" },
+    { source = "remote", name = "static-authz-plugin", package = "cf-gears-static-authz-plugin", version = "0.2.5" },
+]
+
+[apps.votehub.docker.lint]
+fmt = false     # make fmt-check
+clippy = false  # make clippy
+
+[apps.votehub.docker.lint.dylint]
+enabled = false # enabled with the first VoteHub gear (phase 5)
+
+[apps.votehub.docker.build]
+profile = "release"

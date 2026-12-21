@@ -1,0 +1,9 @@
+.git
+.des
+.gears-rust
+.gears
+target
+**/node_modules
+**/dist
+.env
+.env.*

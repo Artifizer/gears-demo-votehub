@@ -37,12 +37,14 @@ Chosen option 1.
 | Item | Mechanism |
 |------|-----------|
 | Catalog, account plan, License API | `vh-licensing` (`config/licensing.yaml`, `account_plans`) |
-| `secret_ballots` feature | License Enforcement grant per account; Election Manager asks License Resolver `is_licensed` when scheduling a secret election |
-| `active_elections` | Quota Enforcement cap per account; Election Manager acquires on schedule, releases on close/unschedule |
-| `voters_per_election` | snapshotted on the election at scheduling; Ballot Box conditional counter |
-| Plan change | `vh-licensing` updates the grant and the cap, emits `license.plan_changed`; Election Manager raises voter limits of scheduled/open elections |
+| `secret_ballots` feature | License Enforcement grant per account; Election Manager asks License Resolver `is_licensed` when scheduling or opening (from draft) a secret election |
+| `active_elections` | Quota Enforcement allocation quota per account; Election Manager debits on schedule or open-from-draft, returns on close/unschedule (allocation charges, not time-bounded leases) |
+| `voters_per_election` | snapshotted on the election at scheduling or opening; Ballot Box conditional counter |
+| Plan change | `vh-licensing` updates the grant and the cap, emits `gts.cf.core.events.event.v1~vh.votehub.licensing.plan_changed.v1~`; Election Manager raises voter limits of scheduled/open elections |
 
-Downgrades are never blocked and never delete or close anything.
+Downgrades are never blocked and never delete or close anything. Quota Enforcement refuses
+a cap below the amount in use, so a downgrade sets the cap to `max(new limit, in use)` and
+lowers it as units return (DESIGN §17 item 9).
 
 ### Consequences
 
@@ -57,4 +59,4 @@ the 26th voter is refused (429); upgrading lets both through.
 
 ## Traceability
 
-PRD §9; DESIGN §10.
+PRD §10 (and decisions D1, D2, D8); DESIGN §10.

@@ -43,6 +43,13 @@ Chosen option 1.
 / `tr-authz-plugin` with a VoteHub policy file that maps the same roles from IdP group
 claims, behind the same PEP calls. Switching to RBAC changes configuration only.
 
+*Phase-3 note:* neither `static-authz-plugin` (config: vendor, priority, batch,
+denied subjects) nor `tr-authz-plugin` (tenant hierarchy and group predicates) has roles
+or a policy file, so they give tenant isolation but not the role matrix. The interim
+therefore needs a small VoteHub authz plugin with a role table from configuration,
+implementing the same plugin contract and retired when RBAC lands; this is narrower than
+option 2 (no own role tables in a database) and is tracked as DESIGN §17 item 1.
+
 ### Consequences
 
 * Good: identical PEP code before and after RBAC lands; the demo shows real platform

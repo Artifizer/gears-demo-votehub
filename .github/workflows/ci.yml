@@ -1,0 +1,104 @@
+name: CI
+
+# Same targets as `make all` (GTS checks run in gts-validation.yml), plus the desktop
+# launcher brought up with `make demo`.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Keep in step with rust-toolchain.toml.
+  RUST_TOOLCHAIN: "1.98.1"
+
+jobs:
+  lint:
+    name: fmt, clippy, gears sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: make fmt-check clippy gears-sync
+
+  test:
+    name: test and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - run: make coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lcov
+          path: target/lcov.info
+
+  e2e:
+    name: build and e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@v2
+      - run: make e2e
+
+  web:
+    name: web-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make web-check
+
+  demo:
+    name: desktop launcher (make demo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the launcher
+        run: make demo
+      - name: OpenAPI UI and spec through the server
+        run: |
+          curl -fsS http://localhost:8087/cf/docs -o /dev/null
+          curl -fsS http://localhost:8087/cf/openapi.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["info"]["title"] == "VoteHub API"'
+          python3 testing/e2e/smoke.py --url http://localhost:8087
+      - name: Keycloak realm and sign-in page
+        run: |
+          for i in $(seq 1 60); do curl -fsS http://localhost:8180/realms/votehub/.well-known/openid-configuration -o /dev/null && break; sleep 2; done
+          curl -fsS http://localhost:8180/realms/votehub/.well-known/openid-configuration | python3 -c 'import json,sys; assert json.load(sys.stdin)["issuer"].endswith("/realms/votehub")'
+          curl -fsS -o /dev/null "http://localhost:8180/realms/votehub/protocol/openid-connect/auth?client_id=votehub-web&response_type=code&scope=openid&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fcallback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+      - name: Mailpit, receiver, OpenBao
+        run: |
+          curl -fsS http://localhost:8025/api/v1/info -o /dev/null
+          curl -fsS -X POST -d '{"ping":true}' http://localhost:8090/ci -o /dev/null
+          curl -fsS http://localhost:8090/requests | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["path"] == "/ci"'
+          curl -fsS http://localhost:8200/v1/sys/health -o /dev/null
+      - name: Logs
+        if: failure()
+        run: docker compose -f deploy/compose/compose.yaml logs --no-color
+      - name: Stop
+        if: always()
+        run: make demo-clean

@@ -9,7 +9,7 @@ date: 2026-12-21
 
 ## Context and Problem Statement
 
-Paid tiers offer secret ballots (the PRD's "anonymous polls"). The issue requires
+Paid tiers offer secret ballots (PRD §4.5, VH-ANO-002). The issue requires
 separating participation records from choices and keeping choices out of notifications,
 logs and audit views, and states that the demo makes **no claim of cryptographic
 anonymity**. One accepted ballot per voter must still hold.
@@ -39,8 +39,8 @@ Chosen option 1.
   dashboards show **turnout only**.
 * After close, the Results Engine pulls sealed ballots through a contract that streams
   them in random order, counts with the method plugins, and reconciles counts.
-* Resubmission is disabled for secret elections.
-* Breakdowns with fewer than *k* = 3 ballots are suppressed.
+* There is no resubmission (PRD D4), so nothing ever needs to find a voter's sealed ballot.
+* Breakdowns with fewer than *k* ballots are suppressed (*k* = 3, a deployment setting; PRD VH-ANO-013).
 * Logs/traces: ballot payloads are never logged; trace attributes are allow-listed; a CI
   test scans logs from the e2e run for choice values.
 
