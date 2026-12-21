@@ -1,0 +1,157 @@
+import { BadgeCheck, Crown, Download, Star, Trophy } from "lucide-react"
+
+import { EmptyState, PageHeader } from "@/components/common/page-header"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
+import { SecrecyBadge } from "@/features/elections/election-meta"
+import { date, number, percent } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { tenantById } from "@/mocks/api"
+import type { Election, ElectionResult, Question, QuestionResult } from "@/mocks/types"
+
+import { useMyResults } from "./queries"
+
+export function ResultsPage() {
+  const results = useMyResults()
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Results"
+        description="Released results of elections you were eligible for. New releases appear here live."
+        mock
+      />
+      {results.isPending ? (
+        <Skeleton className="h-80 rounded-xl" />
+      ) : results.data?.length === 0 ? (
+        <EmptyState icon={<Trophy className="size-5" />} title="No results yet">
+          Results appear once an election manager releases them.
+        </EmptyState>
+      ) : (
+        <div className="space-y-6">
+          {results.data?.map(({ election, result }) => (
+            <ResultCard key={election.id} election={election} result={result} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ResultCard({ election: e, result: r }: { election: Election; result: ElectionResult }) {
+  return (
+    <Card id={e.id} className="scroll-mt-20">
+      <CardHeader>
+        <CardTitle className="text-lg">{e.title}</CardTitle>
+        <CardDescription>
+          {tenantById(e.tenantId)?.name} · released {date(r.releasedAt)}
+        </CardDescription>
+        <CardAction>
+          <Button variant="outline" size="sm">
+            <Download />
+            Export
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-4">
+          <Metric label="Turnout" value={percent(r.turnout, e.eligibleCount, 1)} />
+          <Metric label="Ballots" value={number(r.turnout)} />
+          <Metric label="Eligible" value={number(e.eligibleCount)} />
+          <div>
+            <p className="text-xs text-muted-foreground">Quorum ({e.quorumPercent}%)</p>
+            <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[oklch(0.45_0.12_160)] dark:text-success">
+              <BadgeCheck className="size-4" />
+              {r.quorumReached ? "Reached" : "Not reached"}
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <SecrecyBadge secrecy={e.secrecy} />
+          <Badge variant="outline" className="text-muted-foreground">
+            Totals reconciled
+          </Badge>
+        </div>
+        {e.questions.map((q, i) => {
+          const qr = r.questions.find((x) => x.questionId === q.id)
+          if (!qr) return null
+          return (
+            <div key={q.id} className="space-y-3">
+              {i > 0 && <Separator />}
+              <p className="text-sm font-medium">{q.title}</p>
+              {q.method === "rating" ? <RatingResult question={q} result={qr} /> : <TallyResult question={q} result={qr} />}
+            </div>
+          )
+        })}
+      </CardContent>
+    </Card>
+  )
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="tabular mt-0.5 text-lg font-semibold tracking-tight">{value}</p>
+    </div>
+  )
+}
+
+function TallyResult({ question: q, result }: { question: Question; result: QuestionResult }) {
+  const total = result.tallies.reduce((s, t) => s + t.count, 0)
+  const sorted = [...result.tallies].sort((a, b) => b.count - a.count)
+  const top = sorted[0]?.count ?? 0
+  return (
+    <ul className="space-y-2.5">
+      {sorted.map((t) => {
+        const winner = t.count === top
+        return (
+          <li key={t.optionId} className="space-y-1">
+            <div className="flex items-center justify-between text-sm">
+              <span className={cn("flex items-center gap-1.5", winner && "font-semibold")}>
+                {winner && <Crown className="size-3.5 text-chart-3" />}
+                {q.options.find((o) => o.id === t.optionId)?.label}
+              </span>
+              <span className="tabular text-muted-foreground">
+                {number(t.count)} · <span className="font-medium text-foreground">{percent(t.count, total, 1)}</span>
+              </span>
+            </div>
+            <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn("h-full rounded-full transition-all", winner ? "bg-primary" : "bg-primary/35")}
+                style={{ width: `${(t.count / total) * 100}%` }}
+              />
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function RatingResult({ question: q, result }: { question: Question; result: QuestionResult }) {
+  const scale = q.scale ?? 5
+  const sorted = [...(result.averages ?? [])].sort((a, b) => b.average - a.average)
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {sorted.map((a, i) => (
+        <li key={a.optionId} className={cn("rounded-lg border p-3", i === 0 && "border-primary/40 bg-primary/5")}>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">{q.options.find((o) => o.id === a.optionId)?.label}</span>
+            <span className="tabular flex items-center gap-1 text-sm font-semibold">
+              <Star className="size-3.5 fill-chart-3 text-chart-3" />
+              {a.average.toFixed(1)}
+              <span className="font-normal text-muted-foreground">/ {scale}</span>
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-chart-3" style={{ width: `${(a.average / scale) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
