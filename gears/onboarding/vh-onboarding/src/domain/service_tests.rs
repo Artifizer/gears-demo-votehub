@@ -141,6 +141,12 @@ impl SelfSignupIdpV1 for Recorder {
     async fn send_password_setup_email(&self, _: Uuid) -> Result<(), CanonicalError> {
         self.note("password_email", "")
     }
+    async fn join_organization(&self, _: Uuid, _: Uuid) -> Result<(), CanonicalError> {
+        self.note("join_organization", "")
+    }
+    async fn leave_organization(&self, _: Uuid, _: Uuid) -> Result<(), CanonicalError> {
+        self.note("leave_organization", "")
+    }
     async fn mark_verified(&self, _: Uuid) -> Result<(), CanonicalError> {
         self.note("mark_verified", "")
     }
@@ -283,8 +289,34 @@ async fn a_social_signup_binds_the_signed_in_user() {
     let accepted = service.complete_social(&social("valid")).await.unwrap();
     assert_eq!(accepted.status, SignupStatus::Active);
     assert!(platform.calls()[0].contains(&NEW_USER.to_string()));
-    assert!(!platform.names().contains(&"create_user".to_owned()));
+    let names = platform.names();
+    assert!(names.contains(&"join_organization".to_owned()), "{names:?}");
+    assert!(!names.contains(&"create_user".to_owned()), "{names:?}");
     assert!(service.complete_social(&social("forged")).await.is_err());
+}
+
+#[tokio::test]
+async fn a_failed_social_signup_frees_the_user_for_another_try() {
+    for (step, undone) in [
+        ("create_tenant", vec!["leave_organization"]),
+        (
+            "join_organization",
+            vec!["leave_organization", "delete_tenant"],
+        ),
+        ("license", vec!["leave_organization", "delete_tenant"]),
+    ] {
+        let platform = Arc::new(Recorder {
+            fail: Some(step),
+            ..Recorder::default()
+        });
+        let result = service(&platform, config())
+            .complete_social(&social("valid"))
+            .await;
+        assert!(result.is_err(), "{step}");
+        let names = platform.names();
+        let tail = &names[names.len() - undone.len()..];
+        assert_eq!(tail, undone, "{step}: {names:?}");
+    }
 }
 
 #[tokio::test]

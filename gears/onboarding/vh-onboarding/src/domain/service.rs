@@ -102,8 +102,8 @@ impl SignupService {
         self.limit(&email)?;
 
         let ctx = self.service_context()?;
-        let organization = self
-            .create_organization(&ctx, &signup.organization, None)
+        let organization = Uuid::new_v4();
+        self.create_organization(&ctx, organization, &signup.organization, None)
             .await?;
         let (first_name, last_name) = split_name(&signup.name);
         let user = NewUser {
@@ -171,10 +171,26 @@ impl SignupService {
         self.limit(&identity.email.to_lowercase())?;
 
         let ctx = self.service_context()?;
-        let organization = self
-            .create_organization(&ctx, &signup.organization, Some(identity.user_id))
-            .await?;
-        let result = self.equip(&ctx, organization, identity.user_id).await;
+        let organization = Uuid::new_v4();
+        let founder = Some(identity.user_id);
+        if let Err(err) = self
+            .create_organization(&ctx, organization, &signup.organization, founder)
+            .await
+        {
+            // The user may be bound to it all the same.
+            self.undo_binding(organization, identity.user_id).await;
+            return Err(err);
+        }
+        let result = async {
+            self.idp
+                .join_organization(identity.user_id, organization)
+                .await?;
+            self.equip(&ctx, organization, identity.user_id).await
+        }
+        .await;
+        if result.is_err() {
+            self.undo_binding(organization, identity.user_id).await;
+        }
         self.finish(&ctx, organization, result, SignupStatus::Active)
             .await
     }
@@ -252,10 +268,10 @@ impl SignupService {
     async fn create_organization(
         &self,
         ctx: &SecurityContext,
+        id: Uuid,
         name: &str,
         admin_user_id: Option<Uuid>,
-    ) -> Result<Uuid, CanonicalError> {
-        let id = Uuid::new_v4();
+    ) -> Result<(), CanonicalError> {
         self.platform
             .create_tenant(
                 ctx,
@@ -267,8 +283,7 @@ impl SignupService {
                     admin_user_id,
                 },
             )
-            .await?;
-        Ok(id)
+            .await
     }
 
     /// The founder's roles and the organization's licence.
@@ -300,6 +315,13 @@ impl SignupService {
             self.platform.assign_role(ctx, assignment).await?;
         }
         Ok(())
+    }
+
+    /// Without it the user would belong to a deleted organization and could never sign up.
+    async fn undo_binding(&self, tenant_id: Uuid, user_id: Uuid) {
+        if let Err(err) = self.idp.leave_organization(user_id, tenant_id).await {
+            tracing::error!(%tenant_id, %user_id, error = %err, "could not free the user of a failed sign-up");
+        }
     }
 
     async fn undo_user(&self, ctx: &SecurityContext, tenant_id: Uuid, user_id: Uuid) {

@@ -51,6 +51,14 @@ pub struct KeycloakConfig {
     /// Where an email link leads after its action; may be `${VARIABLE}`.
     #[expand_vars]
     pub web_url: String,
+    /// The group above the groups of the tenants, as `tenant_facade.tenant_group_root` of
+    /// the Keycloak plugin.
+    #[serde(default = "default_tenant_group_root")]
+    pub tenant_group_root: String,
+}
+
+fn default_tenant_group_root() -> String {
+    "/tenants".to_owned()
 }
 
 impl std::fmt::Debug for KeycloakConfig {
@@ -62,6 +70,7 @@ impl std::fmt::Debug for KeycloakConfig {
             .field("client_secret", &"<redacted>")
             .field("web_client_id", &self.web_client_id)
             .field("web_url", &self.web_url)
+            .field("tenant_group_root", &self.tenant_group_root)
             .finish()
     }
 }

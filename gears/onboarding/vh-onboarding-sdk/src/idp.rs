@@ -31,6 +31,26 @@ pub trait SelfSignupIdpV1: Send + Sync {
     /// `ServiceUnavailable`.
     async fn send_password_setup_email(&self, user_id: Uuid) -> Result<(), CanonicalError>;
 
+    /// Lists a user whom Account Management bound to a new organization among its users.
+    /// AM's Keycloak plugin sets the user's tenant but leaves out the membership its own
+    /// user list reads.
+    ///
+    /// # Errors
+    /// `ServiceUnavailable`.
+    async fn join_organization(&self, user_id: Uuid, tenant_id: Uuid)
+    -> Result<(), CanonicalError>;
+
+    /// Takes the user out of an organization whose sign-up failed, so that they can sign
+    /// up again. A user of another organization, or of none, is left as they are.
+    ///
+    /// # Errors
+    /// `ServiceUnavailable`.
+    async fn leave_organization(
+        &self,
+        user_id: Uuid,
+        tenant_id: Uuid,
+    ) -> Result<(), CanonicalError>;
+
     /// Marks the address as confirmed and the account as ready to sign in (demo data).
     ///
     /// # Errors

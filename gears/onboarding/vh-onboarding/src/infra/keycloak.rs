@@ -6,7 +6,8 @@ use std::collections::HashMap;
 
 use async_trait::async_trait;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde::de::DeserializeOwned;
+use serde_json::{Map, Value, json};
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_http::{HttpClient, HttpResponse};
 use uuid::Uuid;
@@ -30,6 +31,11 @@ struct Refusal {
 #[derive(Deserialize)]
 struct Token {
     access_token: String,
+}
+
+#[derive(Deserialize)]
+struct Group {
+    id: Uuid,
 }
 
 #[derive(Deserialize)]
@@ -99,7 +105,11 @@ impl KeycloakSelfSignup {
         Ok(token.access_token)
     }
 
-    async fn user(&self, token: &str, user_id: Uuid) -> Result<UserRepresentation, CanonicalError> {
+    async fn user<T: DeserializeOwned>(
+        &self,
+        token: &str,
+        user_id: Uuid,
+    ) -> Result<T, CanonicalError> {
         let response = self
             .http
             .get(&self.user_url(user_id))
@@ -112,6 +122,30 @@ impl KeycloakSelfSignup {
             .json()
             .await
             .map_err(|err| unavailable("user lookup", &err))
+    }
+
+    /// Changes a user; `change` says whether there is anything to store. Keycloak's update
+    /// drops attributes left out of the body, so the whole user is sent back.
+    async fn update_user(
+        &self,
+        user_id: Uuid,
+        change: impl FnOnce(&mut Map<String, Value>) -> bool + Send,
+    ) -> Result<(), CanonicalError> {
+        let token = self.admin_token().await?;
+        let mut user: Map<String, Value> = self.user(&token, user_id).await?;
+        if !change(&mut user) {
+            return Ok(());
+        }
+        let response = self
+            .http
+            .put(&self.user_url(user_id))
+            .bearer_auth(&token)
+            .json(&user)
+            .map_err(|err| unavailable("user update", &err))?
+            .send()
+            .await
+            .map_err(|err| unavailable("user update", &err))?;
+        accepted("user update", response).await.map(drop)
     }
 
     /// Mails a link that runs `actions`, then leads back to the web app.
@@ -158,7 +192,7 @@ impl SelfSignupIdpV1 for KeycloakSelfSignup {
             .map_err(|err| unavailable("userinfo", &err))?;
         // The stored user, not the token's claims: a tenant bound since the token was
         // issued must count.
-        let user = self.user(&self.admin_token().await?, info.sub).await?;
+        let user: UserRepresentation = self.user(&self.admin_token().await?, info.sub).await?;
         let tenant_id = match user.attributes.get("tenant_id").and_then(|v| v.first()) {
             None => None,
             Some(text) => Some(Uuid::parse_str(text).map_err(|err| {
@@ -184,36 +218,65 @@ impl SelfSignupIdpV1 for KeycloakSelfSignup {
             .await
     }
 
-    async fn mark_verified(&self, user_id: Uuid) -> Result<(), CanonicalError> {
+    async fn join_organization(
+        &self,
+        user_id: Uuid,
+        tenant_id: Uuid,
+    ) -> Result<(), CanonicalError> {
         let token = self.admin_token().await?;
-        let url = self.user_url(user_id);
-        // Keycloak's update drops attributes left out of the body: send the user back.
+        let url = format!(
+            "{}/admin/realms/{}/group-by-path/{}/{tenant_id}",
+            self.config.base_url,
+            self.config.realm,
+            self.config.tenant_group_root.trim_matches('/'),
+        );
         let response = self
             .http
             .get(&url)
             .bearer_auth(&token)
             .send()
             .await
-            .map_err(|err| unavailable("user lookup", &err))?;
-        let mut user: Value = accepted("user lookup", response)
+            .map_err(|err| unavailable("group lookup", &err))?;
+        let group: Group = accepted("group lookup", response)
             .await?
             .json()
             .await
-            .map_err(|err| unavailable("user lookup", &err))?;
-        if let Some(user) = user.as_object_mut() {
-            user.insert("emailVerified".to_owned(), json!(true));
-            user.insert("requiredActions".to_owned(), json!([]));
-        }
+            .map_err(|err| unavailable("group lookup", &err))?;
         let response = self
             .http
-            .put(&url)
+            .put(&format!("{}/groups/{}", self.user_url(user_id), group.id))
             .bearer_auth(&token)
-            .json(&user)
-            .map_err(|err| unavailable("user update", &err))?
             .send()
             .await
-            .map_err(|err| unavailable("user update", &err))?;
-        accepted("user update", response).await.map(drop)
+            .map_err(|err| unavailable("group membership", &err))?;
+        accepted("group membership", response).await.map(drop)
+    }
+
+    async fn leave_organization(
+        &self,
+        user_id: Uuid,
+        tenant_id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        self.update_user(user_id, |user| {
+            let Some(attributes) = user.get_mut("attributes").and_then(Value::as_object_mut) else {
+                return false;
+            };
+            if attributes.get("tenant_id") != Some(&json!([tenant_id])) {
+                return false;
+            }
+            attributes.remove("tenant_id");
+            true
+        })
+        .await
+    }
+
+    async fn mark_verified(&self, user_id: Uuid) -> Result<(), CanonicalError> {
+        self.update_user(user_id, |user| {
+            user.insert("emailVerified".to_owned(), json!(true));
+            user.insert("requiredActions".to_owned(), json!([]));
+            true
+        })
+        .await
     }
 }
 
@@ -240,6 +303,14 @@ impl SelfSignupIdpV1 for NoIdentityProvider {
 
     async fn send_password_setup_email(&self, user_id: Uuid) -> Result<(), CanonicalError> {
         tracing::warn!(%user_id, "no identity provider: set-password email not sent");
+        Ok(())
+    }
+
+    async fn join_organization(&self, _: Uuid, _: Uuid) -> Result<(), CanonicalError> {
+        Ok(())
+    }
+
+    async fn leave_organization(&self, _: Uuid, _: Uuid) -> Result<(), CanonicalError> {
         Ok(())
     }
 
