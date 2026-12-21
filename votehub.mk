@@ -162,6 +162,7 @@ demo-e2e:
 e2e: build
 	$(call print_target_banner)
 	python3 testing/e2e/smoke.py --binary $(SERVER_BIN) --config config/e2e.yaml
+	python3 testing/e2e/events.py
 
 ## Export the merged OpenAPI document to docs/api/openapi.json (input of the mock UI)
 openapi: build

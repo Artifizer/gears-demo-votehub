@@ -10,7 +10,8 @@ with --url), then checks that
 * every platform gear with a REST API wired in phase 4 publishes its paths;
 * every VoteHub gear publishes its paths, a stub answers `501` with a problem
   document, and Onboarding serves its sign-up configuration anonymously;
-* sign-in, tenants, users, groups, roles, licences and sign-up work (identity.py).
+* sign-in, tenants, users, groups, roles, licences and sign-up work (identity.py);
+* elections run from draft to closed, by hand and by the clock (elections.py).
 
 The browser suite (apps/web-mock/e2e) covers the same through the web UI.
 
@@ -28,6 +29,7 @@ import time
 import urllib.error
 import urllib.request
 
+import elections
 import identity
 
 DEFAULT_URL = "http://127.0.0.1:8187"  # api-gateway.bind_addr in config/e2e.yaml
@@ -121,9 +123,9 @@ def checks(base: str) -> list[str]:
 def stubs(base: str) -> list[str]:
     """A gear that is not built yet says so."""
     failures: list[str] = []
-    status, ctype, body = get(f"{base}/cf/elections/v1/elections", "dev-nb.manager")
+    status, ctype, body = get(f"{base}/cf/notifications/v1/webhooks", "dev-nb.admin")
     if status != 501 or "problem+json" not in ctype:
-        failures.append(f"/cf/elections/v1/elections: HTTP {status}, {ctype!r} (want a 501 problem)")
+        failures.append(f"/cf/notifications/v1/webhooks: HTTP {status}, {ctype!r} (want a 501 problem)")
     return failures
 
 
@@ -149,7 +151,7 @@ def main() -> int:
         failures = checks(base)
         if not args.public_only:
             wait_demo_data(base, args.timeout)
-            failures += stubs(base) + identity.checks(base)
+            failures += stubs(base) + identity.checks(base) + elections.checks(base)
     except RuntimeError as err:
         failures = [str(err)]
     finally:

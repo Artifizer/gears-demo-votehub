@@ -1,18 +1,38 @@
-//! The Election Manager gear: registration, wiring and REST routes.
+//! The Election Manager gear: registration, wiring, REST routes and the scheduler.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use authz_resolver_sdk::PolicyEnforcer;
 use axum::Router;
+use chrono::Utc;
+use event_broker_sdk::EventBrokerApi;
+use event_broker_sdk::producer::OutboxProducerHandle;
+use sea_orm_migration::{MigrationTrait, MigratorTrait};
+use tokio::time::MissedTickBehavior;
+use tokio_util::sync::CancellationToken;
 use toolkit::api::OpenApiRegistry;
-use toolkit::{Gear, GearCtx, RestApiCapability};
+use toolkit::client_hub::ClientHub;
+use toolkit::lifecycle::ReadySignal;
+use toolkit::{DatabaseCapability, Gear, GearCtx, RestApiCapability};
 use toolkit_contract::policy::PolicyStack;
+use toolkit_db::{DBProvider, Db, DbError};
+use toolkit_security::SecurityContext;
 use vh_elections_sdk::ElectionsApi;
 
 use crate::config::ElectionsConfig;
 use crate::contract::ElectionsLocalClient;
 use crate::domain::ElectionService;
+use crate::infra::events::BrokerSink;
+use crate::infra::methods::HubMethods;
+use crate::infra::platform::HubPlatform;
+use crate::infra::storage::SqlElectionStore;
+use crate::infra::storage::migrations::Migrator;
+
+/// Attempts to reach Event Broker at the start, half a second apart: a minute.
+const BROKER_ATTEMPTS: u32 = 120;
+const BROKER_RETRY: Duration = Duration::from_millis(500);
 
 /// Election Manager.
 ///
@@ -21,10 +41,14 @@ use crate::domain::ElectionService;
 ///   it over REST (`/cf/elections/v1`).
 /// * registers its `AdminResourcesV1` provider for Product Admin (scoped by its
 ///   provider plugin instance).
-/// * `consumes`: the AuthZ Resolver, asked by the PEP of every method.
+/// * `consumes`: the AuthZ Resolver, asked by the PEP of every method; Access and
+///   Licensing, which are asked who may vote and what the plan allows.
+/// * `lifecycle`: delivers the outbox, and opens and closes elections at their times.
 #[toolkit::gear(
     name = "elections",
-    capabilities = [rest],
+    deps = [event_broker, resource_group, tenant_resolver],
+    capabilities = [db, rest, stateful],
+    lifecycle(entry = "serve", stop_timeout = "10s", await_ready),
     gts_publication(entities = crate::gts::documents),
 )]
 #[toolkit::provides(
@@ -33,30 +57,141 @@ use crate::domain::ElectionService;
     transports = [local, rest],
 )]
 #[toolkit::consumes(contract = authz_resolver_sdk::AuthZResolverApi, from = "authz-resolver")]
+#[toolkit::consumes(contract = vh_access_sdk::AccessApi, from = "access")]
+#[toolkit::consumes(contract = vh_licensing_sdk::LicensingApi, from = "licensing")]
 #[derive(Default)]
-pub struct Elections;
+pub struct Elections {
+    worker: OnceLock<Worker>,
+}
+
+/// What runs next to the API.
+struct Worker {
+    service: Arc<ElectionService>,
+    events: Arc<BrokerSink>,
+    hub: Arc<ClientHub>,
+    db: Db,
+    identity: SecurityContext,
+    config: ElectionsConfig,
+}
+
+impl Worker {
+    fn new(ctx: &GearCtx) -> anyhow::Result<Self> {
+        let events = Arc::new(BrokerSink::default());
+        let config: ElectionsConfig = ctx.config_or_default()?;
+        config.validate()?;
+        let hub = ctx.client_hub();
+        let db = ctx.db_required()?.db();
+        let identity = SecurityContext::builder()
+            .subject_id(config.service_subject_id)
+            .subject_tenant_id(config.root_tenant_id)
+            .build()?;
+        let service = ElectionService::new(
+            PolicyEnforcer::from_hub(Arc::clone(&hub)),
+            Arc::new(SqlElectionStore::new(
+                Arc::new(DBProvider::<DbError>::new(db.clone())),
+                Arc::clone(&events) as _,
+            )),
+            Arc::new(HubPlatform::new(Arc::clone(&hub), identity.clone())),
+            Arc::new(HubMethods(Arc::clone(&hub))),
+        );
+        Ok(Self {
+            service: Arc::new(service),
+            events,
+            hub,
+            db,
+            identity,
+            config,
+        })
+    }
+
+    /// Starts the event outbox, again while Event Broker is still starting.
+    async fn start_events(&self) -> anyhow::Result<OutboxProducerHandle> {
+        let mut attempt = 1;
+        loop {
+            let broker = self.hub.get::<dyn EventBrokerApi>()?;
+            let started = self
+                .events
+                .start(broker, self.db.clone(), self.identity.clone())
+                .await;
+            match started {
+                Ok(handle) => return Ok(handle),
+                Err(err) if attempt < BROKER_ATTEMPTS => {
+                    tracing::debug!(
+                        attempt,
+                        error = format!("{err:#}"),
+                        "event outbox not started yet"
+                    );
+                    attempt += 1;
+                    tokio::time::sleep(BROKER_RETRY).await;
+                }
+                Err(err) => return Err(err.context("event outbox")),
+            }
+        }
+    }
+
+    async fn run_scheduler(&self) {
+        let mut due = tokio::time::interval(self.config.scheduler_interval());
+        let mut limits = tokio::time::interval(self.config.limits_interval());
+        due.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        limits.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        loop {
+            let round = tokio::select! {
+                _ = due.tick() => self.service.run_due(Utc::now()).await,
+                _ = limits.tick() => self.service.refresh_limits(Utc::now()).await,
+            };
+            if let Err(err) = round {
+                tracing::warn!(error = %err, "election scheduler round failed");
+            }
+        }
+    }
+}
 
 impl Elections {
-    /// The local [`ElectionsApi`]: the domain service behind the PEP.
-    #[allow(
-        clippy::unnecessary_wraps,
-        reason = "the signature `#[toolkit::provides]` calls"
-    )]
+    /// The local [`ElectionsApi`]: the service `init` built, behind the PEP.
     fn build_local(
         ctx: &GearCtx,
         _policies: Arc<PolicyStack>,
     ) -> anyhow::Result<Arc<dyn ElectionsApi>> {
-        let enforcer = PolicyEnforcer::from_hub(ctx.client_hub());
-        Ok(Arc::new(ElectionsLocalClient::new(Arc::new(
-            ElectionService::new(enforcer),
-        ))))
+        let service = ctx.client_hub().get::<ElectionService>()?;
+        Ok(Arc::new(ElectionsLocalClient::new(service)))
+    }
+
+    /// Starts the event outbox, then opens and closes elections until the shutdown.
+    /// Without the outbox no transition can be recorded, so the server is ready only
+    /// after it.
+    async fn serve(
+        self: Arc<Self>,
+        cancel: CancellationToken,
+        ready: ReadySignal,
+    ) -> anyhow::Result<()> {
+        let worker = self
+            .worker
+            .get()
+            .ok_or_else(|| anyhow::anyhow!("elections is not initialized"))?;
+        let outbox = tokio::select! {
+            () = cancel.cancelled() => return Ok(()),
+            started = worker.start_events() => started?,
+        };
+        ready.notify();
+        tokio::select! {
+            () = cancel.cancelled() => {}
+            () = worker.run_scheduler() => {}
+        }
+        outbox.stop().await;
+        Ok(())
     }
 }
 
 #[async_trait]
 impl Gear for Elections {
     async fn init(&self, ctx: &GearCtx) -> anyhow::Result<()> {
-        let _config: ElectionsConfig = ctx.config_or_default()?;
+        let worker = Worker::new(ctx)?;
+        ctx.client_hub()
+            .register::<ElectionService>(Arc::clone(&worker.service));
+        anyhow::ensure!(
+            self.worker.set(worker).is_ok(),
+            "elections initialized twice"
+        );
         self.wire_elections_api(ctx).await?;
         vh_gear_support::admin::register_provider(
             ctx,
@@ -66,6 +201,12 @@ impl Gear for Elections {
         );
         tracing::info!("elections initialized");
         Ok(())
+    }
+}
+
+impl DatabaseCapability for Elections {
+    fn migrations(&self) -> Vec<Box<dyn MigrationTrait>> {
+        Migrator::migrations()
     }
 }
 

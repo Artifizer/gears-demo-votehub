@@ -178,7 +178,11 @@ pub struct Election {
 /// A new draft election.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct NewElection {
-    /// Election collection to put the election in (required for an `election_manager`).
+    /// Tenant that owns the election: the organization or one of its faculties; the
+    /// caller's tenant when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_tenant_id: Option<Uuid>,
+    /// Election collection to put the election in, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collection_group_id: Option<Uuid>,
     /// Title.
@@ -204,7 +208,8 @@ pub struct NewElection {
     pub questions: Vec<NewQuestion>,
 }
 
-/// Changes to a draft election; absent fields stay as they are.
+/// Changes to an election; absent fields stay as they are. A scheduled or open election
+/// accepts a new title, description and end time only.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct ElectionPatch {
     /// New title.
@@ -256,6 +261,9 @@ pub struct ElectionSummary {
     pub opens_at: DateTime<Utc>,
     /// End of the voting window.
     pub closes_at: DateTime<Utc>,
+    /// Number of eligible voters, once the snapshot is frozen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eligible_count: Option<u64>,
 }
 
 /// One page of elections.
