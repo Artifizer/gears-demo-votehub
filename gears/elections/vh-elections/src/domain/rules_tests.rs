@@ -120,3 +120,20 @@ fn violations_become_one_error() {
         Err(CanonicalError::FailedPrecondition { .. })
     ));
 }
+
+#[tokio::test]
+async fn the_options_of_all_questions_are_limited_together() {
+    let world = World::new().await;
+    let mut election = world
+        .service
+        .create(&user_context(), council())
+        .await
+        .unwrap();
+    let option = election.questions[0].options[0].clone();
+    election.questions[0].options = vec![option; 100];
+    let question = election.questions[0].clone();
+    election.questions = vec![question.clone(); 10];
+    assert_eq!(shape(&election, &Plugins), []);
+    election.questions.push(question);
+    assert_eq!(shape(&election, &Plugins).len(), 1);
+}

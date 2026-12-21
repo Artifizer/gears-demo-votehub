@@ -5,11 +5,13 @@ use chrono::{DateTime, Utc};
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
 use toolkit_security::AccessScope;
+use uuid::Uuid;
 use vh_elections_sdk::ElectionResourceError;
 use vh_elections_sdk::models::{Election, ElectionStatus, Secrecy};
 
 use super::ports::{Change, Notice, Stored};
 use super::rules;
+use super::scheduler::is_active;
 use super::service::{ElectionService, conflict};
 
 /// Who starts a transition.
@@ -54,7 +56,7 @@ impl ElectionService {
         election.updated_at = now;
         let mut change = Change::of(&stored, election);
         change.notices.push(Notice::Scheduled);
-        self.save(scope, change).await
+        self.start(scope, change).await
     }
 
     /// Scheduled → draft.
@@ -122,7 +124,7 @@ impl ElectionService {
             .chain(voters.iter().copied().map(Notice::Invited))
             .collect();
         change.snapshot = Some(voters);
-        self.save(scope, change).await
+        self.start(scope, change).await
     }
 
     /// Open → closed.
@@ -213,6 +215,29 @@ impl ElectionService {
                 Err(refused)
             }
         }
+    }
+
+    /// Writes a change that makes an election active, for which a unit is taken. When
+    /// someone else changed or deleted the election meanwhile, the unit may be nobody's.
+    async fn start(&self, scope: &AccessScope, change: Change) -> Result<Election, CanonicalError> {
+        let id = change.election.id;
+        let result = self.save(scope, change).await;
+        if matches!(result, Err(CanonicalError::Aborted { .. }))
+            && let Err(err) = self.return_stray_unit(id).await
+        {
+            tracing::error!(election_id = %id, error = %err, "active election not returned");
+        }
+        result
+    }
+
+    /// Returns a unit that no stored election accounts for: the election is deleted, or
+    /// ended without a mark for the scheduler.
+    pub(super) async fn return_stray_unit(&self, id: Uuid) -> Result<(), CanonicalError> {
+        let stored = self.store.find(&AccessScope::allow_all(), id).await?;
+        if stored.is_some_and(|s| s.unit_held || is_active(s.election.status)) {
+            return Ok(());
+        }
+        self.platform.return_unit(id).await
     }
 
     /// Writes a change that ends an active election, then returns its unit.

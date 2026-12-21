@@ -17,6 +17,9 @@ const MAX_DESCRIPTION: usize = 10_000;
 const MAX_LABEL: usize = 500;
 const MAX_QUESTIONS: usize = 50;
 const MAX_OPTIONS: usize = 100;
+/// Options of all questions together. The event of an open ballot carries an answer for
+/// each and must stay under Event Broker's 60 KiB, or the ballot could not be cast.
+const MAX_ALL_OPTIONS: usize = 1_000;
 const MAX_GROUPS: usize = 50;
 
 /// One broken rule.
@@ -164,6 +167,12 @@ pub fn shape(election: &Election, methods: &dyn Methods) -> Vec<Violation> {
         "questions",
         election.questions.len(),
         MAX_QUESTIONS,
+    );
+    too_many(
+        &mut found,
+        "questions",
+        election.questions.iter().map(|q| q.options.len()).sum(),
+        MAX_ALL_OPTIONS,
     );
     for (n, question) in election.questions.iter().enumerate() {
         let field = |name: &str| format!("questions[{n}].{name}");

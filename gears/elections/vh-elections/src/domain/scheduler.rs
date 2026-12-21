@@ -66,19 +66,23 @@ impl ElectionService {
             return Ok(());
         };
         match (work, stored.election.status) {
-            (Work::Open(_), ElectionStatus::Scheduled) => self
+            (Work::Open(at), ElectionStatus::Scheduled) if stored.election.opens_at <= at => self
                 .open(&everything, stored, By::Clock, now)
                 .await
                 .map(drop),
-            (Work::Close(_), ElectionStatus::Open) => self
+            (Work::Close(at), ElectionStatus::Open) if stored.election.closes_at <= at => self
                 .close(&everything, stored, By::Clock, now)
                 .await
                 .map(drop),
-            (Work::ReturnUnit(_), status) if !is_active(status) => {
+            (Work::ReturnUnit(before), status)
+                if stored.unit_held
+                    && !is_active(status)
+                    && stored.election.updated_at < before =>
+            {
                 self.return_unit(&everything, &stored).await;
                 Ok(())
             }
-            // Someone else was faster.
+            // Someone else was faster, or a manager moved the time.
             _ => Ok(()),
         }
     }
@@ -95,6 +99,8 @@ impl ElectionService {
             .platform
             .take_unit(stored.election.owner_tenant_id, id)
             .await?;
+        // It may have ended meanwhile, and its unit been returned before this one was taken.
+        self.return_stray_unit(id).await?;
         let limit = Some(license.limits.voters_per_election);
         if limit <= stored.election.voter_limit {
             return Ok(());
@@ -130,7 +136,7 @@ fn report(election_id: Uuid, result: Result<(), CanonicalError>) {
 }
 
 /// Whether an election of this status counts against `active_elections`.
-fn is_active(status: ElectionStatus) -> bool {
+pub(super) fn is_active(status: ElectionStatus) -> bool {
     matches!(status, ElectionStatus::Scheduled | ElectionStatus::Open)
 }
 

@@ -14,11 +14,12 @@ use toolkit_db::outbox::Wake;
 use toolkit_db::{ConnectOpts, DBProvider, DbError, DbTx, connect_db};
 use uuid::Uuid;
 use vh_elections_sdk::ElectionResourceError;
+use vh_elections_sdk::gts::actions;
 use vh_elections_sdk::models::{
     Election, EligibleGroup, NewElection, NewOption, NewQuestion, Quorum, QuorumKind,
     ResultsVisibility, Secrecy,
 };
-use vh_gear_support::testing::RecordingPdp;
+use vh_gear_support::testing::{RecordingPdp, user_context};
 use vh_licensing_sdk::models::{License, Limits, PlanId, Usage};
 use vh_method_multiple::method::MultipleChoice;
 use vh_method_rating::method::Rating;
@@ -67,6 +68,16 @@ impl EventSink for Recorder {
 pub struct FakePlatform {
     pub limits: Mutex<Limits>,
     pub units: Mutex<BTreeSet<Uuid>>,
+    /// What someone else does the next time a unit is taken.
+    pub on_take: Mutex<Option<Interruption>>,
+    service: Mutex<std::sync::Weak<ElectionService>>,
+}
+
+/// A manager's action in the middle of another one.
+#[derive(Clone, Copy)]
+pub enum Interruption {
+    Close(Uuid),
+    Delete(Uuid),
 }
 
 impl FakePlatform {
@@ -112,6 +123,17 @@ impl Platform for FakePlatform {
     }
 
     async fn take_unit(&self, _: Uuid, election_id: Uuid) -> Result<License, CanonicalError> {
+        let interruption = self.on_take.lock().unwrap().take();
+        let service = self.service.lock().unwrap().upgrade();
+        if let (Some(interruption), Some(service)) = (interruption, service) {
+            let ctx = user_context();
+            match interruption {
+                Interruption::Close(id) => {
+                    service.transition(&ctx, id, actions::CLOSE).await?;
+                }
+                Interruption::Delete(id) => service.delete(&ctx, id).await?,
+            }
+        }
         let limit = self.limits.lock().unwrap().active_elections as usize;
         {
             let mut units = self.units.lock().unwrap();
@@ -193,6 +215,8 @@ impl World {
                 secret_ballots: false,
             }),
             units: Mutex::default(),
+            on_take: Mutex::default(),
+            service: Mutex::default(),
         });
         let store = Arc::new(SqlElectionStore::new(
             Arc::new(DBProvider::<DbError>::new(db)),
@@ -219,6 +243,11 @@ impl World {
             .filter(|(id, _)| *id == election)
             .map(|(_, notice)| *notice)
             .collect()
+    }
+
+    /// Lets the platform act on the service, for [`FakePlatform::on_take`].
+    pub fn interrupt(&self) {
+        *self.platform.service.lock().unwrap() = Arc::downgrade(&self.service);
     }
 
     pub fn units(&self) -> usize {

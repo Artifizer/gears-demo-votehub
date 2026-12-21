@@ -15,7 +15,7 @@ use tenant_resolver_sdk::{
 };
 use toolkit::client_hub::ClientHub;
 use toolkit_canonical_errors::CanonicalError;
-use toolkit_odata::{CursorV1, ODataQuery, parse_filter_string};
+use toolkit_odata::{CursorV1, ODataOrderBy, ODataQuery, OrderKey, SortDir, parse_filter_string};
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 
@@ -106,7 +106,15 @@ impl Directory for PlatformDirectory {
                 ))
                 .map_err(|err| PortError(format!("membership filter: {err}")))?
                 .into_expr();
-                let mut query = ODataQuery::new().with_filter(filter.clone());
+                // By member: Resource Group's own order, the group, loses all but the
+                // first page of one group's members.
+                let mut query =
+                    ODataQuery::new()
+                        .with_filter(filter.clone())
+                        .with_order(ODataOrderBy(vec![OrderKey {
+                            field: "resource_id".to_owned(),
+                            dir: SortDir::Asc,
+                        }]));
                 loop {
                     let links = groups
                         .list_memberships(&ctx, &query)

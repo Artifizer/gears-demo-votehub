@@ -11,7 +11,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from identity import ENGINEERING, NORTH, SOUTH, Api
+from identity import ENGINEERING, NORTH, SOUTH, USER, USER_GROUP, Api
 
 STUDENTS = "67726f75-7000-4000-8000-000000000001"
 STAFF = "67726f75-7000-4000-8000-000000000003"
@@ -144,9 +144,43 @@ def lists(api: Api) -> None:
         api.call("nb.manager", "DELETE", f"{ELECTIONS}/{election_id}")
 
 
+def large_group(api: Api) -> None:
+    """Every member of a group may vote, however many pages the list of them has."""
+    group = api.call("nb.admin", "POST", "/resource-group/v1/groups",
+                     {"type": USER_GROUP, "name": "Lecture hall"}, want=201).get("id")
+    for _ in range(60):
+        api.call("nb.admin", "POST", f"/resource-group/v1/memberships/{group}/{USER}/{uuid.uuid4()}", want=201)
+    api.call("nb.admin", "POST", "/access/v1/role-assignments",
+             {"tenant_id": NORTH, "role": "voter", "principal_kind": "group", "principal_id": group})
+    draft = election("Large", eligible_groups=[{"group_id": group, "include_subgroups": True}])
+    path = f"{ELECTIONS}/{api.call('nb.manager', 'POST', ELECTIONS, draft).get('id')}"
+    api.expect("all are invited", api.call("nb.manager", "POST", f"{path}:open").get("eligible_count"), 60)
+    # What the web UI asks for: the first page names the order, the cursor carries it on.
+    memberships = "/resource-group/v1/memberships"
+    page = api.call("nb.admin", "GET", f"{memberships}?limit=25&%24orderby=resource_id%20asc")
+    found = page.get("items", [])
+    while cursor := page.get("page_info", {}).get("next_cursor"):
+        page = api.call("nb.admin", "GET", f"{memberships}?limit=25&cursor={cursor}")
+        found += page.get("items", [])
+    api.expect("all are listed", len([m for m in found if m["group_id"] == group]), 60)
+    api.call("nb.manager", "POST", f"{path}:close")
+
+
+def voter_list(api: Api) -> None:
+    """Who may see the number of voters does not see who they are."""
+    dean = api.call("nb.eng.admin", "GET", "/access/v1/me").get("user_id")
+    role = api.call("nb.admin", "POST", "/access/v1/role-assignments",
+                    {"tenant_id": NORTH, "role": "observer", "principal_kind": "user", "principal_id": dean})
+    path = f"{ELECTIONS}/{api.call('nb.manager', 'POST', ELECTIONS, election('Whose voters')).get('id')}"
+    api.call("nb.eng.admin", "GET", f"{path}/eligibility")
+    api.call("nb.eng.admin", "GET", f"{path}/eligibility?members=true", want=404)
+    api.call("nb.manager", "DELETE", path)
+    api.call("nb.admin", "DELETE", f"/access/v1/role-assignments/{role.get('id')}")
+
+
 def checks(base: str) -> list[str]:
     api = Api(base)
-    for part in (drafts, lifecycle, clock, limits, lists):
+    for part in (drafts, lifecycle, clock, limits, lists, large_group, voter_list):
         before = len(api.failures)
         part(api)
         api.failures[before:] = [f"{part.__name__}: {text}" for text in api.failures[before:]]

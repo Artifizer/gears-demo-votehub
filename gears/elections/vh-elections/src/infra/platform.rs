@@ -13,7 +13,7 @@ use tenant_resolver_sdk::{
 };
 use toolkit::client_hub::ClientHub;
 use toolkit_canonical_errors::CanonicalError;
-use toolkit_odata::{CursorV1, ODataQuery, parse_filter_string};
+use toolkit_odata::{CursorV1, ODataOrderBy, ODataQuery, OrderKey, SortDir, parse_filter_string};
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_access_sdk::AccessApi;
@@ -116,7 +116,7 @@ impl HubPlatform {
         .into_expr();
         let groups = self.groups()?;
         let mut found = BTreeSet::new();
-        let mut query = ODataQuery::new().with_filter(filter.clone());
+        let mut query = by_member(ODataQuery::new().with_filter(filter.clone()));
         loop {
             let page = groups.list_memberships(&self.identity, &query).await?;
             found.extend(
@@ -132,6 +132,16 @@ impl HubPlatform {
                 .with_cursor(cursor(&next)?);
         }
     }
+}
+
+/// Orders memberships by member. By default Resource Group pages by the group alone, so
+/// within one group everything after the first page is lost. Later pages take the
+/// order from their cursor.
+fn by_member(query: ODataQuery) -> ODataQuery {
+    query.with_order(ODataOrderBy(vec![OrderKey {
+        field: "resource_id".to_owned(),
+        dir: SortDir::Asc,
+    }]))
 }
 
 fn internal(what: &str, err: &dyn std::fmt::Display) -> CanonicalError {

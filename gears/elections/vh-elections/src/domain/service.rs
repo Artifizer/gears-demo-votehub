@@ -256,10 +256,14 @@ impl ElectionService {
         query: EligibilityQuery,
     ) -> Result<Eligibility, CanonicalError> {
         let members = query.members == Some(true);
-        if members {
-            self.authorize(ctx, &ELIGIBILITY, actions::LIST, Some(id))
-                .await?;
-        }
+        let list = if members {
+            Some(
+                self.authorize(ctx, &ELIGIBILITY, actions::LIST, Some(id))
+                    .await?,
+            )
+        } else {
+            None
+        };
         let scope = self
             .authorize(ctx, &ELIGIBILITY, actions::GET, Some(id))
             .await?;
@@ -269,6 +273,10 @@ impl ElectionService {
             .map(|cursor| Uuid::parse_str(cursor).map_err(|_| invalid_cursor()))
             .transpose()?;
         let limit = query.limit.unwrap_or(DEFAULT_VOTERS).clamp(1, MAX_VOTERS);
+        if let Some(list) = list {
+            // Its own scope: a manager of one faculty may only observe the others.
+            self.find(&list, id).await?;
+        }
         let election = self.find(&scope, id).await?.election;
 
         let (eligible_count, mut voters) = if let Some(count) = election.eligible_count {
