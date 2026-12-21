@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft (phase 3); §1 is the input to phase 4, §2 the plan that phase 5 fills in |
+| Status | §1 updated in phase 4 (what the server links); §2 is the plan that phase 5 fills in |
 | Design | [DESIGN §4](../DESIGN.md#4-platform-gears-used), [§5](../DESIGN.md#5-votehub-gears), [§7](../DESIGN.md#7-domain-model-and-storage), [§11](../DESIGN.md#11-events), [§12](../DESIGN.md#12-api-surface), [§17](../DESIGN.md#17-open-design-questions); [ADR-0004](../ADR/0004-authorization-rbac-and-resource-groups.md), [ADR-0005](../ADR/0005-gear-decomposition.md), [ADR-0007](../ADR/0007-licensing-on-platform-gears.md), [ADR-0013](../ADR/0013-voting-methods-as-plugins.md), [ADR-0014](../ADR/0014-notifications-via-oagw-and-credstore.md), [ADR-0015](../ADR/0015-deployment-profiles.md), [ADR-0016](../ADR/0016-live-dashboards-via-event-broker.md), [ADR-0018](../ADR/0018-self-service-sign-up-on-keycloak-and-am.md) |
 | Requirements | VH-DEP-001…003, VH-LIVE-006, and the gear rows of constructorfabric/gears-rust#6713 |
 
@@ -10,104 +10,109 @@
 
 Every platform gear, plugin and ToolKit crate VoteHub uses (DESIGN §4), with its
 crates.io package and the **latest published version** (checked with `cargo info` on
-2026-12-21). "Phase 0" says whether the phase-0 server already links it
-(`Cargo.toml` `[workspace.dependencies]`, `apps/votehub-server/src/registered_gears.rs`,
-`Gears.toml`). "Wired in" is the PLAN phase whose work first needs it. Phase 4 pins each
-version in `Cargo.toml` and `Gears.toml` when it is wired in.
+2026-12-21). "Server" says what phase 4 did with it: **linked** into `votehub-server`
+(`[workspace.dependencies]`, `apps/votehub-server/Cargo.toml`, `registered_gears.rs`,
+every environment of `Gears.toml`, configured in `config/*.yaml`; every linked gear
+starts), **pinned** in `[workspace.dependencies]` only (an SDK or library used from
+phase 5, or a gear kept out for a reason given below), or **no** (not on crates.io).
+"Wired in" is the PLAN phase whose work first needs it working end to end. Gaps found
+while wiring are in [PLATFORM-GAPS.md](../PLATFORM-GAPS.md).
 
 ### 1.1 Edge, discovery, transport, types
 
-| Gear / crate | crates.io package | Latest | Phase 0 | Wired in |
+| Gear / crate | crates.io package | Latest | Server | Wired in |
 |--------------|-------------------|--------|---------|----------|
-| Flight Control (hosts the five gears below out of process) | — (`apps/cf-gears-flight-control` in gears-rust, `publish = false`) | not published | no | 8 (Kubernetes) — gap G3 |
-| API Gateway | `cf-gears-api-gateway` | 0.7.8 | yes (0.7.8) | 0 |
-| Service Discovery | `cf-gears-service-discovery` | 0.4.6 | yes (0.4.6) | 0 |
-| gRPC Hub | `cf-gears-grpc-hub` | 0.5.6 | yes (0.5.6) | 0 |
-| Types Registry | `cf-gears-types-registry` | 0.9.1 | yes (0.9.1) | 0 |
-| Types Registry SDK | `cf-gears-types-registry-sdk` | 0.7.1 | no | 5 (schema registration) |
+| Flight Control (hosts the five gears below out of process) | — (`apps/cf-gears-flight-control` in gears-rust, `publish = false`) | not published | no | 8 (Kubernetes) — [PG-10](../PLATFORM-GAPS.md#pg-10) |
+| API Gateway | `cf-gears-api-gateway` | 0.7.8 | linked (0.7.8) | 0 |
+| Service Discovery | `cf-gears-service-discovery` | 0.4.6 | linked (0.4.6) | 0 |
+| gRPC Hub | `cf-gears-grpc-hub` | 0.5.6 | linked (0.5.6) | 0 |
+| Types Registry | `cf-gears-types-registry` | 0.9.1 | linked (0.9.1) | 0 |
+| Types Registry SDK | `cf-gears-types-registry-sdk` | 0.7.1 | pinned (0.7.1) | 5 (schema registration) |
 
 ### 1.2 Identity and access
 
-| Gear / crate | crates.io package | Latest | Phase 0 | Wired in |
+| Gear / crate | crates.io package | Latest | Server | Wired in |
 |--------------|-------------------|--------|---------|----------|
-| AuthN Resolver | `cf-gears-authn-resolver` | 0.3.6 | yes (0.3.6) | 0 |
-| Static AuthN plugin (phase-0 stand-in) | `cf-gears-static-authn-plugin` | 0.4.5 | yes (0.4.5) | 0; replaced in 6 |
-| OIDC AuthN plugin (Keycloak JWTs) | `cf-gears-oidc-authn-plugin` | 0.6.3 | no | 6 |
-| Account Management | `cf-gears-account-management` | 0.16.1 | no | 6 |
-| Account Management SDK (`vh-onboarding`) | `cf-gears-account-management-sdk` | 0.10.3 | no | 6 |
-| Keycloak IdP plugin (AM) | `cf-gears-keycloak-idp-plugin` | 0.2.10 | no | 6 |
-| Tenant Resolver | `cf-gears-tenant-resolver` | 0.2.7 | yes (0.2.7) | 0 |
-| Static TR plugin (phase-0 stand-in) | `cf-gears-static-tr-plugin` | 0.2.5 | yes (0.2.5) | 0; replaced in 6 |
-| AM-backed TR plugin | — (inside `cf-gears-account-management`, `tr_plugin`, off by default) | with AM 0.16.1 | no | 6 — gap G6 |
-| AuthZ Resolver | `cf-gears-authz-resolver` | 0.6.1 | yes (0.6.1) | 0 |
-| AuthZ Resolver SDK (PEP in every gear) | `cf-gears-authz-resolver-sdk` | 0.8.1 | no | 5 |
-| Static AuthZ plugin (phase-0 stand-in) | `cf-gears-static-authz-plugin` | 0.2.5 | yes (0.2.5) | 0 |
-| TR AuthZ plugin (interim PDP, ADR-0004) | `cf-gears-tr-authz-plugin` | 0.1.31 | no | 6 |
-| RBAC | — (not in gears-rust) | — | no | 6, when released — gap G1 |
-| Resource Group | `cf-gears-resource-group` | 0.7.1 | no | 6 |
-| Resource Group SDK | `cf-gears-resource-group-sdk` | 0.4.2 | no | 6 |
+| AuthN Resolver | `cf-gears-authn-resolver` | 0.3.6 | linked (0.3.6) | 0 |
+| Static AuthN plugin (phase-0 stand-in) | `cf-gears-static-authn-plugin` | 0.4.5 | linked (0.4.5) | 0; replaced in 6 |
+| OIDC AuthN plugin (Keycloak JWTs) | `cf-gears-oidc-authn-plugin` | 0.6.3 | linked (0.6.3) | 6 |
+| Account Management | `cf-gears-account-management` | 0.16.1 | linked (0.16.1) | 6 |
+| Account Management SDK (`vh-onboarding`) | `cf-gears-account-management-sdk` | 0.10.3 | pinned (0.10.3) | 6 |
+| Keycloak IdP plugin (AM) | `cf-gears-keycloak-idp-plugin` | 0.2.10 | linked (0.2.10), `enabled: false` | 6 |
+| Static IdP plugin (echo; AM root bootstrap in `dev`/`e2e`) | `cf-gears-static-idp-plugin` | 0.1.28 | linked (0.1.28) | 4 — [PG-14](../PLATFORM-GAPS.md#pg-14) |
+| Tenant Resolver | `cf-gears-tenant-resolver` | 0.2.7 | linked (0.2.7) | 0 |
+| Static TR plugin (phase-0 stand-in) | `cf-gears-static-tr-plugin` | 0.2.5 | linked (0.2.5) | 0; replaced in 6 |
+| AM-backed TR plugin | — (inside `cf-gears-account-management`, `tr_plugin`, off by default) | with AM 0.16.1 | in AM, off | 6 — [PG-20](../PLATFORM-GAPS.md#pg-20) |
+| AuthZ Resolver | `cf-gears-authz-resolver` | 0.6.1 | linked (0.6.1) | 0 |
+| AuthZ Resolver SDK (PEP in every gear) | `cf-gears-authz-resolver-sdk` | 0.8.1 | pinned (0.8.1) | 5 |
+| Static AuthZ plugin (phase-0 stand-in) | `cf-gears-static-authz-plugin` | 0.2.5 | linked (0.2.5) | 0 |
+| TR AuthZ plugin (interim PDP, ADR-0004) | `cf-gears-tr-authz-plugin` | 0.1.31 | linked (0.1.31) | 6 |
+| RBAC | — (not in gears-rust) | — | no | 6, when released — [PG-02](../PLATFORM-GAPS.md#pg-02) |
+| Resource Group | `cf-gears-resource-group` | 0.7.1 | linked (0.7.1) | 6 |
+| Resource Group SDK | `cf-gears-resource-group-sdk` | 0.4.2 | pinned (0.4.2) | 6 |
 
 ### 1.3 Events, coordination, outbound
 
-| Gear / crate | crates.io package | Latest | Phase 0 | Wired in |
+| Gear / crate | crates.io package | Latest | Server | Wired in |
 |--------------|-------------------|--------|---------|----------|
-| Event Broker | `cf-gears-event-broker` | 0.7.3 | no | 7 |
-| Event Broker SDK (event models, outbox producer, consumers) | `cf-gears-event-broker-sdk` | 0.7.3 | no | 5 (event types in SDK crates), 7 |
-| Event Broker SQLite backend (`dev`, `e2e`) | `cf-gears-sqlite-event-broker-plugin` | 0.2.8 | no | 7 |
-| Event Broker Postgres backend (desktop, Kubernetes) | `cf-gears-postgres-event-broker-plugin` | 0.1.8 | no | 7 |
-| Event Broker memory backend (unit tests) | `cf-gears-memory-event-broker-plugin` | 0.1.8 | no | 7 (tests) |
-| Cluster | `cf-gears-cluster` | 0.4.8 | no | 7 (see note) |
-| Cluster SDK | `cf-gears-cluster-sdk` | 0.3.10 | no | 7 |
-| Standalone cluster plugin (desktop) | `cf-gears-standalone-cluster-plugin` | 0.2.18 | no | 7 |
-| Postgres cluster plugin (Kubernetes) | `cf-postgres-cluster-plugin` | 0.5.9 | no | 8 |
+| Event Broker | `cf-gears-event-broker` | 0.7.3 | linked (0.7.3) | 7 |
+| Event Broker SDK (event models, outbox producer, consumers) | `cf-gears-event-broker-sdk` | 0.7.3 | pinned (0.7.3) | 5 (event types in SDK crates), 7 |
+| Event Broker SQLite backend (`dev`, `e2e`) | `cf-gears-sqlite-event-broker-plugin` | 0.2.8 | inside Event Broker | 7 |
+| Event Broker Postgres backend (desktop, Kubernetes) | `cf-gears-postgres-event-broker-plugin` | 0.1.8 | inside Event Broker | 7 |
+| Event Broker memory backend (unit tests) | `cf-gears-memory-event-broker-plugin` | 0.1.8 | inside Event Broker (`e2e`) | 4 (`e2e`) |
+| Cluster | `cf-gears-cluster` | 0.4.8 | linked (0.4.8) | 7 (see note) |
+| Cluster SDK | `cf-gears-cluster-sdk` | 0.3.10 | pinned (0.3.10) | 7 |
+| Standalone cluster plugin (desktop) | `cf-gears-standalone-cluster-plugin` | 0.2.18 | linked (0.2.18) | 7 |
+| Postgres cluster plugin (Kubernetes) | `cf-postgres-cluster-plugin` | 0.5.9 | inside Cluster | 8 |
 | Kubernetes cluster plugin (alternative) | `cf-k8s-cluster-plugin` | 0.1.12 | no | 8 (if chosen) |
-| CredStore | `cf-gears-credstore` | 0.9.1 | no | 6 (Onboarding service-account secret), 7 (webhooks) |
-| CredStore SDK | `cf-gears-credstore-sdk` | 0.2.28 | no | 6 |
-| Static CredStore plugin (interim backend) | `cf-gears-static-credstore-plugin` | 0.2.25 | no | 6 |
-| Vault / OpenBao CredStore plugin | — (`gears/credstore/v2/plugins/vault-credstore-plugin`, `publish = false`) | not published | no | 7 — gap G2 |
-| OAGW | `cf-gears-oagw` | 0.10.2 | no | 7 |
-| OAGW SDK | `cf-gears-oagw-sdk` | 0.8.1 | no | 7 |
+| CredStore | `cf-gears-credstore` | 0.9.1 | linked (0.9.1) | 6 (Onboarding service-account secret), 7 (webhooks) |
+| CredStore SDK | `cf-gears-credstore-sdk` | 0.2.28 | pinned (0.2.28) | 6 |
+| Static CredStore plugin (interim backend) | `cf-gears-static-credstore-plugin` | 0.2.25 | linked (0.2.25) | 6 |
+| Vault / OpenBao CredStore plugin | — (`gears/credstore/v2/plugins/vault-credstore-plugin`, `publish = false`) | not published | no | 7 — [PG-09](../PLATFORM-GAPS.md#pg-09) |
+| OAGW | `cf-gears-oagw` | 0.10.2 | pinned (0.10.2); not linked: [PG-01](../PLATFORM-GAPS.md#pg-01) | 7 |
+| OAGW SDK | `cf-gears-oagw-sdk` | 0.8.1 | pinned (0.8.1) | 7 |
 
-Note on Cluster: PLAN phase 4 lists Cluster for phase 8, but Event Broker reads
-`cluster-sdk` and needs a co-located cluster gear or a remote one, also in its
-standalone deployment (Event Broker DESIGN "ClusterCapabilities"), and OAGW on a
-database fails `init` without the cluster gear (`gears/system/oagw/oagw/Cargo.toml`,
-feature `cluster`). So Cluster with the standalone plugin is wired in phase 7; phase 8
-adds the Kubernetes provider.
+Note on Cluster: Event Broker reads `cluster-sdk` and needs a co-located cluster gear
+or a remote one, also in its standalone deployment (Event Broker DESIGN
+"ClusterCapabilities"); Quota Enforcement elects its sweepers through it; OAGW on a
+database fails `init` without it (feature `cluster`). Phase 4 links Cluster with the
+standalone plugin and serves the `event-broker` and `quota-enforcement` profiles from it
+([PG-21](../PLATFORM-GAPS.md#pg-21)); phase 8 adds the Kubernetes provider.
 
 ### 1.4 Licensing and quotas
 
-| Gear / crate | crates.io package | Latest | Phase 0 | Wired in |
+| Gear / crate | crates.io package | Latest | Server | Wired in |
 |--------------|-------------------|--------|---------|----------|
-| License Resolver | `cf-gears-license-resolver` | 0.3.3 | no | 6 |
-| License Resolver SDK | `cf-gears-license-resolver-sdk` | 0.3.3 | no | 6 |
-| Static license plugin | `cf-gears-static-license-plugin` | 0.2.3 | no | 6 (if the ADR-0007 fallback is used) |
-| License Enforcement | `cf-gears-license-enforcement` | 0.3.3 | no | 6 |
-| License Enforcement SDK | `cf-gears-license-enforcement-sdk` | 0.3.4 | no | 6 |
-| License Enforcement default evaluator | `cf-gears-le-default-evaluator` | 0.2.3 | no | 6 |
-| Quota Resolver | `cf-gears-quota-resolver` | 0.1.1 | no | 6 |
-| Quota Resolver SDK | `cf-gears-quota-resolver-sdk` | 0.1.1 | no | 6 |
-| Quota Enforcement | `cf-gears-quota-enforcement` | 0.6.3 | no | 6 |
-| Quota Enforcement SDK | `cf-gears-quota-enforcement-sdk` | 0.5.6 | no | 6 |
-| Quota Enforcement storage plugin | `cf-gears-quota-enforcement-storage-plugin` | 0.4.6 | no | 6 |
-| Quota Enforcement engine (most restrictive) | `cf-gears-quota-enforcement-engine-most-restrictive` | 0.1.9 | no | 6 |
+| License Resolver | `cf-gears-license-resolver` | 0.3.3 | linked (0.3.3) | 6 |
+| License Resolver SDK | `cf-gears-license-resolver-sdk` | 0.3.3 | pinned (0.3.3) | 6 |
+| Static license plugin | `cf-gears-static-license-plugin` | 0.2.3 | pinned (0.2.3); not linked: License Enforcement is the License Resolver backend | 6 (if the ADR-0007 fallback is used) |
+| License Enforcement | `cf-gears-license-enforcement` | 0.3.3 | linked (0.3.3) | 6 |
+| License Enforcement SDK | `cf-gears-license-enforcement-sdk` | 0.3.4 | pinned (0.3.4) | 6 |
+| License Enforcement default evaluator | `cf-gears-le-default-evaluator` | 0.2.3 | linked (0.2.3) | 6 |
+| License Enforcement admission plugin (required) | `cf-gears-le-issue-admission-plugin` | 0.1.7 | linked (0.1.7) | 6 |
+| Quota Resolver | `cf-gears-quota-resolver` | 0.1.1 | linked (0.1.1) | 6 |
+| Quota Resolver SDK | `cf-gears-quota-resolver-sdk` | 0.1.1 | pinned (0.1.1) | 6 |
+| Quota Enforcement | `cf-gears-quota-enforcement` | 0.6.3 | linked (0.6.3) | 6 |
+| Quota Enforcement SDK | `cf-gears-quota-enforcement-sdk` | 0.5.6 | pinned (0.5.6) | 6 |
+| Quota Enforcement storage plugin | `cf-gears-quota-enforcement-storage-plugin` | 0.4.6 | linked (0.4.6) | 6 |
+| Quota Enforcement engine (most restrictive) | `cf-gears-quota-enforcement-engine-most-restrictive` | 0.1.9 | linked (0.1.9) | 6 |
 
 Whether these express the three tiers as designed is DESIGN §17 #2 (ADR-0007).
 
 ### 1.5 ToolKit
 
-| Crate | crates.io package | Latest | Phase 0 | Wired in |
+| Crate | crates.io package | Latest | Server | Wired in |
 |-------|-------------------|--------|---------|----------|
-| `toolkit` | `cf-gears-toolkit` | 0.16.1 | yes (0.16.1) | 0 |
-| `toolkit_db` (secure ORM, outbox) | `cf-gears-toolkit-db` | 0.19.2 | yes (0.19.2) | 0 |
-| `toolkit_contract` | `cf-gears-toolkit-contract` | 0.5.4 | no | 5 |
-| `toolkit_transport_grpc` | `cf-gears-toolkit-transport-grpc` | 0.10.1 | no | 5 |
-| `toolkit_security` | `cf-gears-toolkit-security` | 0.17.0 | no | 5 |
-| `toolkit_gts` | `cf-gears-toolkit-gts` | 0.3.2 | no | 5 |
-| `toolkit_odata` | `cf-gears-toolkit-odata` | 0.10.7 | no | 5 |
-| `toolkit_canonical_errors` | `cf-gears-toolkit-canonical-errors` | 0.11.1 | no | 5 |
-| `toolkit_trace_context` | `cf-gears-toolkit-trace-context` | 0.3.2 | no | 5 |
-| test containers (DB tests, DESIGN §15) | — (`libs/test-containers`, `publish = false`) | not published | no | 7 — gap G7 |
+| `toolkit` | `cf-gears-toolkit` | 0.16.1 | linked (0.16.1) | 0 |
+| `toolkit_db` (secure ORM, outbox) | `cf-gears-toolkit-db` | 0.19.2 | linked (0.19.2) | 0 |
+| `toolkit_contract` | `cf-gears-toolkit-contract` | 0.5.4 | pinned (0.5.4) | 5 |
+| `toolkit_transport_grpc` | `cf-gears-toolkit-transport-grpc` | 0.10.1 | pinned (0.10.1) | 5 |
+| `toolkit_security` | `cf-gears-toolkit-security` | 0.17.0 | pinned (0.17.0) | 5 |
+| `toolkit_gts` | `cf-gears-toolkit-gts` | 0.3.2 | pinned (0.3.2) | 5 |
+| `toolkit_odata` | `cf-gears-toolkit-odata` | 0.10.7 | pinned (0.10.7) | 5 |
+| `toolkit_canonical_errors` | `cf-gears-toolkit-canonical-errors` | 0.11.1 | pinned (0.11.1) | 5 |
+| `toolkit_trace_context` | `cf-gears-toolkit-trace-context` | 0.3.2 | pinned (0.3.2) | 5 |
+| test containers (DB tests, DESIGN §15) | — (`libs/test-containers`, `publish = false`) | not published | no | 7 — [PG-26](../PLATFORM-GAPS.md#pg-26) |
 
 ### 1.6 Not a crate
 
@@ -118,18 +123,25 @@ Whether these express the three tiers as designed is DESIGN §17 #2 (ADR-0007).
 
 ### 1.7 Known gaps
 
-| # | Gap | Effect on VoteHub | Upstream |
-|---|-----|-------------------|----------|
-| G1 | RBAC is not in gears-rust yet (authz plugins today: static, tenant-resolver based); AM-owned user groups are in flight | interim PDP with the static or TR AuthZ plugin and a VoteHub policy file; role screens stay `MOCK` (ADR-0004, DESIGN §17 #1) | constructorfabric/gears-rust#4320, constructorfabric/gears-rust#6334, constructorfabric/gears-rust#6331 |
-| G2 | The Vault / OpenBao CredStore plugin is not published on crates.io (only a v2 plugin in the tree, `publish = false`) | static CredStore plugin on the desktop; webhook credential rotation demo blocked (ADR-0014, DESIGN §17 #7) | to be filed against CredStore (related: constructorfabric/gears-rust#5412) |
-| G3 | Flight Control is an application in gears-rust, not a published crate or image | the Kubernetes shape needs an image and a Helm chart (ADR-0015, DESIGN §17 #8) | to be filed against Flight Control |
-| G4 | AM self-service onboarding: AM is invite-only; its IdP contract cannot create a user with a verified email and no password, or link a brokered identity | `vh-onboarding` implements both behind `SelfSignupIdpV1` (ADR-0018, DESIGN §17 #5) | to be filed against Account Management |
-| G5 | Event Broker browser consumers: JOIN filters not enforced, named consumer groups answer `501`, SSE opt-in not built, `410` for terminated subscriptions not answered | SPA filters by `subject`; backend gears use anonymous groups; fallback relay ready ([events-and-live-updates.md](events-and-live-updates.md), ADR-0016, DESIGN §17 #6) | constructorfabric/gears-rust#5978, constructorfabric/gears-rust#5702, constructorfabric/gears-rust#5984, constructorfabric/gears-rust#5977 |
-| G6 | The AM-backed tenant-resolver plugin lives inside the account-management gear and is off by default | works only where AM runs in the same process (desktop); the Kubernetes shape needs the separate crate | constructorfabric/gears-rust#6532 |
-| G7 | `cf-gears-test-containers` is not published | VoteHub's DB tests need their own Postgres container helper or a git dependency (not allowed in commits, AGENTS.md) | to be filed against ToolKit |
+Phase 4 moved the gap list to [PLATFORM-GAPS.md](../PLATFORM-GAPS.md), with an ID,
+severity, the component to change and the upstream issue for each (27 items, PG-01 to
+PG-27). The gaps G1–G7 of phase 3 map to it as follows:
 
-Each gap gets a linked gears-rust issue in phase 4 (PLAN phase 4); the "to be filed"
-rows are filed by the VoteHub maintainers.
+| Phase 3 | Gap | Now |
+|---------|-----|-----|
+| G1 | RBAC and AM-owned user groups | [PG-02](../PLATFORM-GAPS.md#pg-02), [PG-04](../PLATFORM-GAPS.md#pg-04) |
+| G2 | Vault / OpenBao CredStore plugin not published | [PG-09](../PLATFORM-GAPS.md#pg-09) |
+| G3 | Flight Control not published as an image | [PG-10](../PLATFORM-GAPS.md#pg-10) |
+| G4 | AM self-service onboarding | [PG-03](../PLATFORM-GAPS.md#pg-03) |
+| G5 | Event Broker browser and backend consumers | [PG-07](../PLATFORM-GAPS.md#pg-07), [PG-08](../PLATFORM-GAPS.md#pg-08) (also constructorfabric/gears-rust#5984, SSE opt-in) |
+| G6 | AM-backed tenant-resolver plugin inside AM | [PG-20](../PLATFORM-GAPS.md#pg-20) |
+| G7 | `test-containers` not published | [PG-26](../PLATFORM-GAPS.md#pg-26) |
+
+New in phase 4, found while wiring: [PG-01](../PLATFORM-GAPS.md#pg-01) (OAGW and License
+Enforcement cannot share a process, so OAGW is not linked yet),
+[PG-12](../PLATFORM-GAPS.md#pg-12) to [PG-16](../PLATFORM-GAPS.md#pg-16) and
+[PG-21](../PLATFORM-GAPS.md#pg-21) to [PG-24](../PLATFORM-GAPS.md#pg-24), and
+[PG-27](../PLATFORM-GAPS.md#pg-27).
 
 ## 2. VoteHub gears
 
@@ -260,4 +272,4 @@ events only through the outbox; schema files under `schemas/types/` and
   implements the trait, so it belongs in an SDK crate (`vh-product-admin-sdk`).
 * Resource types not yet named in DESIGN §6.3: webhook deliveries, licence, and the
   `sealed_ballots` restriction.
-* Gaps G1–G7 above, and DESIGN §17 #1, #2, #5, #6, #7, #8.
+* [PLATFORM-GAPS.md](../PLATFORM-GAPS.md), and DESIGN §17 #1, #2, #5, #6, #7, #8.

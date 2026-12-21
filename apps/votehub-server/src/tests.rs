@@ -59,6 +59,8 @@ fn list_gears_prints_the_configured_gears() {
     let gears: Vec<&str> = text.lines().collect();
     assert!(gears.contains(&"api-gateway"), "{gears:?}");
     assert!(gears.contains(&"types-registry"), "{gears:?}");
+    assert!(gears.contains(&"event-broker"), "{gears:?}");
+    assert!(gears.contains(&"account-management"), "{gears:?}");
 }
 
 #[test]

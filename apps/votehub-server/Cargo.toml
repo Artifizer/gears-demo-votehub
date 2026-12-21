@@ -33,6 +33,25 @@ authn-resolver = { workspace = true }
 static-authn-plugin = { workspace = true }
 authz-resolver = { workspace = true }
 static-authz-plugin = { workspace = true }
+oidc-authn-plugin = { workspace = true }
+account-management = { workspace = true }
+keycloak-idp-plugin = { workspace = true }
+static-idp-plugin = { workspace = true }
+tr-authz-plugin = { workspace = true }
+resource-group = { workspace = true }
+event-broker = { workspace = true }
+cluster = { workspace = true }
+standalone-cluster-plugin = { workspace = true }
+credstore = { workspace = true }
+static-credstore-plugin = { workspace = true }
+license-resolver = { workspace = true }
+license-enforcement = { workspace = true }
+le-default-evaluator = { workspace = true }
+le-issue-admission-plugin = { workspace = true }
+quota-resolver = { workspace = true }
+quota-enforcement = { workspace = true }
+quota-enforcement-storage-plugin = { workspace = true }
+quota-enforcement-engine-most-restrictive = { workspace = true }
 
 anyhow = { workspace = true }
 clap = { workspace = true }
