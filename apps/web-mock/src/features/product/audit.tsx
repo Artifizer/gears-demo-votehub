@@ -56,8 +56,8 @@ export function ProductAuditPage() {
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead className="pl-6">When</TableHead>
-                <TableHead>Actor</TableHead>
+                <TableHead className="pl-4 md:pl-6">When</TableHead>
+                <TableHead className="hidden md:table-cell">Actor</TableHead>
                 <TableHead>Change</TableHead>
                 <TableHead className="hidden lg:table-cell">Reason</TableHead>
               </TableRow>
@@ -65,13 +65,14 @@ export function ProductAuditPage() {
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="py-3 pl-6 align-top text-sm whitespace-nowrap text-muted-foreground" title={dateTime(r.at)}>
+                  <TableCell className="py-3 pl-4 align-top text-sm text-muted-foreground md:pl-6 md:whitespace-nowrap" title={dateTime(r.at)}>
                     {relativeTime(r.at)}
                   </TableCell>
-                  <TableCell className="align-top">
+                  <TableCell className="hidden align-top md:table-cell">
                     <PersonChip name={personName(r.actorId)} />
                   </TableCell>
                   <TableCell className="space-y-1.5 align-top whitespace-normal">
+                    <p className="text-xs text-muted-foreground md:hidden">{personName(r.actorId)}</p>
                     <p className="text-sm">
                       {r.action} ·{" "}
                       <Link to={`/product/${r.resource}/${r.resourceId}`} className="font-medium hover:underline">
