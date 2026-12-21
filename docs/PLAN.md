@@ -23,7 +23,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 - [ ] 1 — Product requirements: [`docs/PRD.md`](PRD.md) (revision 2: body rewritten, questions decided; maintainer review pending)
 - [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0018 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
 - [x] 3 — Architecture guides: [`docs/arch/`](arch/README.md)
-- [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`
+- [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control and the maintainers' review open)
 - [ ] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, OpenAPI
 - [ ] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-licensing`
 - [ ] 7 — Business gears: Election Manager, Ballot Box, Results Engine, Notification Manager, methods, Product Admin
@@ -158,28 +158,39 @@ and what changes in later phases.
 | [x] | [`licensing.md`](arch/licensing.md) | tiers, `active_elections`, `voters_per_election`, `secret_ballots`, catalog, License/Quota Enforcement projection, plan changes |
 | [x] | [`product-administration.md`](arch/product-administration.md) | root tenant, product roles, admin-resource contract, audit, what is never visible |
 | [x] | [`secret-ballots.md`](arch/secret-ballots.md) | separation guarantee, flows, residual risk, tests |
-| [x] | [`gears.md`](arch/gears.md) | phases 4–5 inventory: platform crates, versions, gaps G1–G7; VoteHub gear contracts (filled in by phase 5) |
+| [x] | [`gears.md`](arch/gears.md) | phases 4–5 inventory: platform crates, versions, gaps (moved to [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md) in phase 4); VoteHub gear contracts (filled in by phase 5) |
 
 ## Phase 4 — Platform gears (crates.io `cf-gears-*`)
 
+"Done" means pinned in `Cargo.toml`, linked into `votehub-server`, listed in every
+environment of `Gears.toml`, configured in `config/{dev,e2e,docker}.yaml`, and started
+by `make e2e` (which checks each gear's REST paths). End-to-end use (Keycloak sign-in,
+events between VoteHub gears) is the phase named in [`gears.md`](arch/gears.md) §1.
+Gaps are in [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md).
+
 | Done | Gear | Use | When |
 |------|------|-----|------|
-| [ ] | Flight Control (api-gateway, service-discovery, grpc-hub, types-registry, authn-resolver) | edge, discovery, transport, GTS, AuthN | MVP |
-| [ ] | OIDC AuthN plugin | Keycloak JWT validation | MVP |
-| [ ] | Account Management + Keycloak IdP plugin, Tenant Resolver | tenants, users, groups | MVP |
-| [ ] | AuthZ Resolver + RBAC, Resource Group | roles; user groups that elections are sent to; election collections | MVP (interim PDP until RBAC ships) |
-| [ ] | Event Broker | election and ballot events; live dashboard updates to browsers (SSE) | MVP |
-| [ ] | Keycloak (container / Helm) | sign-in, email confirmation, forgot password, GitHub/Google brokering | MVP |
-| [ ] | CredStore (OpenBao/Vault), OAGW | webhook credentials and outbound calls | MVP |
-| [ ] | License Resolver / Enforcement, Quota Resolver / Enforcement | tiers | MVP (fallback per ADR-0007) |
-| [ ] | Cluster (+ standalone plugin) | required by Event Broker and OAGW on a database; leader election, failover in Kubernetes | phase 7 (standalone), phase 8 (failover) |
-| [ ] | ToolKit: `toolkit`, `toolkit_contract`, `toolkit_transport_grpc`, `toolkit_security`, `toolkit_db`, `toolkit_gts`, `toolkit_odata`, `toolkit_canonical_errors`, `toolkit_trace_context` | gear framework | MVP |
+| [ ] | Flight Control (api-gateway, service-discovery, grpc-hub, types-registry, authn-resolver) | edge, discovery, transport, GTS, AuthN | MVP — the five gears are linked in-process; Flight Control itself is not published (PG-10) |
+| [x] | OIDC AuthN plugin | Keycloak JWT validation | MVP — linked behind the static plugin until phase 6 (PG-12, PG-13) |
+| [x] | Account Management + Keycloak IdP plugin, Tenant Resolver | tenants, users, groups | MVP — Keycloak IdP plugin `enabled: false` and static IdP plugin for the root bootstrap until phase 6 (PG-14) |
+| [ ] | AuthZ Resolver + RBAC, Resource Group | roles; user groups that elections are sent to; election collections | MVP (interim PDP until RBAC ships) — Resource Group and the TR AuthZ plugin linked; RBAC not available (PG-02) |
+| [x] | Event Broker | election and ballot events; live dashboard updates to browsers (SSE) | MVP — browser consumption gaps PG-07, PG-08 |
+| [x] | Keycloak (container / Helm) | sign-in, email confirmation, forgot password, GitHub/Google brokering | MVP — container in the launcher since phase 0; Helm in phase 8 |
+| [ ] | CredStore (OpenBao/Vault), OAGW | webhook credentials and outbound calls | MVP — CredStore linked with the static plugin (Vault plugin unpublished, PG-09); OAGW pinned, not linked (PG-01) |
+| [x] | License Resolver / Enforcement, Quota Resolver / Enforcement | tiers | MVP — License Enforcement is the License Resolver backend (PG-19) |
+| [x] | Cluster (+ standalone plugin) | required by Event Broker and OAGW on a database; leader election, failover in Kubernetes | linked in phase 4 (standalone); failover in phase 8 (PG-21) |
+| [x] | ToolKit: `toolkit`, `toolkit_contract`, `toolkit_transport_grpc`, `toolkit_security`, `toolkit_db`, `toolkit_gts`, `toolkit_odata`, `toolkit_canonical_errors`, `toolkit_trace_context` | gear framework | MVP — pinned; used from phase 5 |
 
-- [ ] Pin versions in `Cargo.toml` and `Gears.toml`; `cargo gears ls gears` lists them
+- [x] Pin versions in `Cargo.toml` and `Gears.toml`; `cargo gears manifest validate`
+      accepts all three environments (29 entries each). `cargo gears ls gears` lists only
+      cargo-gears' own catalog, which lacks most 1.0 gears (PG-27)
 - [x] Record the list and any gaps in [`docs/arch/gears.md`](arch/gears.md) §1
-- [ ] File each gap without an issue upstream and link it here (gears.md §1.7: Vault
-      CredStore plugin, Flight Control image, AM self-service onboarding, Quota
-      Enforcement cap reductions, Event Broker server image, test-containers)
+- [x] Write every gap with an ID, severity, component and upstream issue:
+      [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (PG-01 to PG-27)
+- [x] Re-validate the gaps; file the ones without an issue as sub-issues of
+      constructorfabric/gears-rust#6713 (#6876–#6887, constructorfabric/cargo-gears#132)
+      and post the summary there
+- [ ] Review the gaps with the gears-rust maintainers
 
 ## Phase 5 — VoteHub gear contracts
 

@@ -6,7 +6,8 @@ with --url), then checks that
 
 * `/cf/readyz` answers 200 (all gears started);
 * `/cf/openapi.json` is an OpenAPI 3 document titled "VoteHub API";
-* `/cf/docs` serves the OpenAPI UI (HTML).
+* `/cf/docs` serves the OpenAPI UI (HTML);
+* every platform gear with a REST API wired in phase 4 publishes its paths.
 
 Playwright suites replace this from phase 6 (PLAN.md); this script stays as the
 fastest "does the server boot" check.
@@ -26,6 +27,22 @@ import urllib.error
 import urllib.request
 
 DEFAULT_URL = "http://127.0.0.1:8187"  # api-gateway.bind_addr in config/e2e.yaml
+
+# First path segment of the REST API of every platform gear that serves one
+# (PLAN phase 4, docs/arch/gears.md §1). A gear that fails to start keeps the server
+# from becoming ready; this catches one that starts without its routes.
+PLATFORM_APIS = (
+    "account-management",
+    "authz-resolver",
+    "credstore",
+    "event-broker",
+    "license-enforcement",
+    "license-resolver",
+    "quota-enforcement",
+    "quota-resolver",
+    "resource-group",
+    "types-registry",
+)
 
 
 def get(url: str) -> tuple[int, str, str]:
@@ -61,6 +78,10 @@ def checks(base: str) -> list[str]:
             failures.append(f"/cf/openapi.json: not OpenAPI 3 (openapi={doc.get('openapi')!r})")
         if doc.get("info", {}).get("title") != "VoteHub API":
             failures.append(f"/cf/openapi.json: title is {doc.get('info', {}).get('title')!r}")
+        served = {path.split("/")[1] for path in doc.get("paths", {}) if path.count("/") > 1}
+        for api in PLATFORM_APIS:
+            if api not in served:
+                failures.append(f"/cf/openapi.json: no paths under /{api}")
     status, ctype, body = get(f"{base}/cf/docs")
     if status != 200 or "text/html" not in ctype:
         failures.append(f"/cf/docs: HTTP {status}, content-type {ctype!r}")

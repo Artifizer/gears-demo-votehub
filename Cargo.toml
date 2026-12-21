@@ -28,6 +28,52 @@ static-authn-plugin = { package = "cf-gears-static-authn-plugin", version = "0.4
 authz-resolver = { package = "cf-gears-authz-resolver", version = "0.6.1" }
 static-authz-plugin = { package = "cf-gears-static-authz-plugin", version = "0.2.5" }
 
+# Identity and access (phase 4; wired to Keycloak in phase 6)
+oidc-authn-plugin = { package = "cf-gears-oidc-authn-plugin", version = "0.6.3" }
+account-management = { package = "cf-gears-account-management", version = "0.16.1" }
+keycloak-idp-plugin = { package = "cf-gears-keycloak-idp-plugin", version = "0.2.10" }
+static-idp-plugin = { package = "cf-gears-static-idp-plugin", version = "0.1.28" }
+tr-authz-plugin = { package = "cf-gears-tr-authz-plugin", version = "0.1.31" }
+resource-group = { package = "cf-gears-resource-group", version = "0.7.1" }
+# Events, coordination, outbound
+event-broker = { package = "cf-gears-event-broker", version = "0.7.3" }
+cluster = { package = "cf-gears-cluster", version = "0.4.8" }
+standalone-cluster-plugin = { package = "cf-gears-standalone-cluster-plugin", version = "0.2.18" }
+credstore = { package = "cf-gears-credstore", version = "0.9.1" }
+static-credstore-plugin = { package = "cf-gears-static-credstore-plugin", version = "0.2.25" }
+oagw = { package = "cf-gears-oagw", version = "0.10.2" }
+# Licensing and quotas (ADR-0007)
+license-resolver = { package = "cf-gears-license-resolver", version = "0.3.3" }
+# Not linked: the ADR-0007 fallback if License Enforcement does not fit.
+static-license-plugin = { package = "cf-gears-static-license-plugin", version = "0.2.3" }
+license-enforcement = { package = "cf-gears-license-enforcement", version = "0.3.3" }
+le-default-evaluator = { package = "cf-gears-le-default-evaluator", version = "0.2.3" }
+le-issue-admission-plugin = { package = "cf-gears-le-issue-admission-plugin", version = "0.1.7" }
+quota-resolver = { package = "cf-gears-quota-resolver", version = "0.1.1" }
+quota-enforcement = { package = "cf-gears-quota-enforcement", version = "0.6.3" }
+quota-enforcement-storage-plugin = { package = "cf-gears-quota-enforcement-storage-plugin", version = "0.4.6" }
+quota-enforcement-engine-most-restrictive = { package = "cf-gears-quota-enforcement-engine-most-restrictive", version = "0.1.9" }
+# SDKs and ToolKit libraries used by VoteHub gears (phase 5 onwards); not gears.
+toolkit-contract = { package = "cf-gears-toolkit-contract", version = "0.5.4" }
+toolkit-transport-grpc = { package = "cf-gears-toolkit-transport-grpc", version = "0.10.1" }
+toolkit-security = { package = "cf-gears-toolkit-security", version = "0.17.0" }
+toolkit-gts = { package = "cf-gears-toolkit-gts", version = "0.3.2" }
+toolkit-odata = { package = "cf-gears-toolkit-odata", version = "0.10.7" }
+toolkit-canonical-errors = { package = "cf-gears-toolkit-canonical-errors", version = "0.11.1" }
+toolkit-trace-context = { package = "cf-gears-toolkit-trace-context", version = "0.3.2" }
+types-registry-sdk = { package = "cf-gears-types-registry-sdk", version = "0.7.1" }
+authz-resolver-sdk = { package = "cf-gears-authz-resolver-sdk", version = "0.8.1" }
+account-management-sdk = { package = "cf-gears-account-management-sdk", version = "0.10.3" }
+resource-group-sdk = { package = "cf-gears-resource-group-sdk", version = "0.4.2" }
+event-broker-sdk = { package = "cf-gears-event-broker-sdk", version = "0.7.3" }
+cluster-sdk = { package = "cf-gears-cluster-sdk", version = "0.3.10" }
+credstore-sdk = { package = "cf-gears-credstore-sdk", version = "0.2.28" }
+oagw-sdk = { package = "cf-gears-oagw-sdk", version = "0.8.1" }
+license-resolver-sdk = { package = "cf-gears-license-resolver-sdk", version = "0.3.3" }
+license-enforcement-sdk = { package = "cf-gears-license-enforcement-sdk", version = "0.3.4" }
+quota-resolver-sdk = { package = "cf-gears-quota-resolver-sdk", version = "0.1.1" }
+quota-enforcement-sdk = { package = "cf-gears-quota-enforcement-sdk", version = "0.5.6" }
+
 # Third party
 anyhow = "1.0"
 clap = { version = "4.5", features = ["derive", "env"] }

@@ -77,6 +77,8 @@ services:
     environment:
       VOTEHUB_CONFIG: /etc/votehub/docker.yaml
       APP__DATABASE__SERVERS__POSTGRES__PASSWORD: ${POSTGRES_PASSWORD:-votehub-local}
+      # Event Broker's Postgres event log (config/docker.yaml).
+      VOTEHUB_EVENT_LOG_DB_URL: postgres://votehub:${POSTGRES_PASSWORD:-votehub-local}@postgres:5432/votehub
     ports:
       - "127.0.0.1:${VOTEHUB_API_PORT:-8087}:8087"
     depends_on:

@@ -18,6 +18,15 @@ gears:
       # Phase 0: no sign-in yet; requests run as the root tenant. Phase 6 turns this
       # off and validates Keycloak JWTs with the OIDC AuthN plugin (DESIGN §6.2).
       auth_disabled: true
+      # Quota Resolver's `POST /quota-resolver/v1/quota-state` names this zone; the
+      # gateway refuses to start without it (documented in Quota Resolver's README).
+      rate_limit_zones:
+        rl_quota_resolver_quota_state:
+          rate_limit: 20/s
+          burst_limit: 40
+          key:
+            type: ip
+          max_keys: 10000
       openapi:
         title: "VoteHub API"
         version: "0.1.0"
@@ -90,3 +99,137 @@ gears:
           status: active
           type: department
           parent_id: "736f7574-6867-4000-8000-000000000001"
+
+  # ---- Platform gears wired in phase 4 (docs/arch/gears.md §1) ----
+  # Identity and access. The OIDC AuthN plugin and the TR AuthZ plugin sit behind the
+  # static plugins (lowest priority wins) until phase 6 swaps the priorities.
+  oidc-authn-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 200
+      # The plugin refuses plain-HTTP issuers (docs/PLATFORM-GAPS.md PG-12): phase 6
+      # puts the launcher's Keycloak behind TLS on this address.
+      jwt:
+        supported_algorithms: ["RS256"]
+        trusted_issuers:
+          - issuer: "https://localhost:8543/realms/votehub"
+        claim_mapping:
+          subject_id: "sub"
+          subject_tenant_id: "tenant_id"
+      # Required by the plugin even though VoteHub has no service-to-service calls
+      # through it yet (docs/PLATFORM-GAPS.md PG-23).
+      s2s_oauth:
+        discovery_url: "https://localhost:8543/realms/votehub"
+        default_subject_type: "gts.cf.core.security.subject_user.v1~"
+  tr-authz-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 200
+  account-management:
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config:
+      root_tenant_type:
+        gts_id: "gts.cf.core.am.tenant_type.v1~cf.core.am.platform.v1~"
+        idp_provisioning: false
+      bootstrap:
+        root_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+        root_name: "VoteHub Platform"
+        strict: true
+      idp:
+        vendor: "constructorfabric"
+        required: true
+  # AM needs an IdP plugin even to bootstrap the root tenant (PG-14). The echo plugin stands
+  # in until phase 6 enables the Keycloak plugin against the launcher (ADR-0018).
+  static-idp-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 100
+  keycloak-idp-plugin:
+    config:
+      enabled: false
+  resource-group:
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config: {}
+  # Events (ADR-0016): one standalone broker in the process; in-memory event log.
+  event-broker:
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config:
+      mode: standalone
+      # The cluster gear in this process serves the `event-broker` profile.
+      process:
+        cluster:
+          mode: remote
+      backends:
+        main:
+          type: "gts.cf.core.events.backend.v1~cf.core.backend.memory.v1~"
+      backend_routing:
+        "gts.cf.core.events.topic.v1~": main
+      topics:
+        "gts.cf.core.events.topic.v1~": {}
+  # Coordination: the standalone cluster provider serves every profile in one process
+  # (PG-21).
+  cluster:
+    config:
+      profiles:
+        event-broker:
+          cache:
+            provider: standalone
+        quota-enforcement:
+          cache:
+            provider: standalone
+  # Credentials (ADR-0014). The static CredStore plugin is the interim backend until the
+  # Vault plugin is published (PG-09). OAGW is not linked yet: it cannot share a process
+  # with License Enforcement (PG-01).
+  credstore:
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config:
+      vendor: "constructorfabric"
+  static-credstore-plugin:
+    config:
+      secrets: []
+  # Licensing and quotas (ADR-0007, docs/arch/licensing.md). License Enforcement is
+  # the License Resolver's backend; vh-licensing issues the grants from phase 6, so
+  # every check is denied until then.
+  license-resolver:
+    config:
+      vendor: "constructorfabric"
+  license-enforcement:
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config:
+      vendor: "constructorfabric"
+      priority: 50
+  quota-resolver:
+    config:
+      vendor: "constructorfabric"
+  quota-enforcement:
+    config:
+      storage_vendor: "constructorfabric"
+  quota-enforcement-storage-plugin:
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config:
+      vendor: "constructorfabric"
+      priority: 100

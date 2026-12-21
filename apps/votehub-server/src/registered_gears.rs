@@ -19,3 +19,33 @@ use static_authn_plugin as _;
 use static_authz_plugin as _;
 use static_tr_plugin as _;
 use tenant_resolver as _;
+
+// Platform: identity and access beyond the phase-0 stand-ins (PLAN phase 4). Account
+// Management and the Keycloak IdP plugin own tenants and users; Resource Group holds
+// user groups and election collections; the TR AuthZ plugin is the interim PDP
+// (ADR-0004) until RBAC ships.
+use account_management as _;
+use keycloak_idp_plugin as _;
+use oidc_authn_plugin as _;
+use resource_group as _;
+use static_idp_plugin as _;
+use tr_authz_plugin as _;
+
+// Platform: events, coordination, outbound calls (ADR-0014, ADR-0016). Cluster with
+// its standalone plugin is required by Event Broker and OAGW on a database.
+use cluster as _;
+use credstore as _;
+use event_broker as _;
+use standalone_cluster_plugin as _;
+use static_credstore_plugin as _;
+
+// Platform: licensing and quotas (ADR-0007). License Enforcement is the License
+// Resolver's backend plugin; the static license plugin stays out (ADR-0007 fallback).
+use le_default_evaluator as _;
+use le_issue_admission_plugin as _;
+use license_enforcement as _;
+use license_resolver as _;
+use quota_enforcement as _;
+use quota_enforcement_engine_most_restrictive as _;
+use quota_enforcement_storage_plugin as _;
+use quota_resolver as _;
