@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft for review |
+| Status | Revision 2: aligned with PRD revision 2 (consistency review done); awaiting maintainer review |
 | Built for | [gears-rust#6713 — Demo application for Platform v1.0](https://github.com/constructorfabric/gears-rust/issues/6713), targeting [gears-rust#5448 — Platform 1.0 scope](https://github.com/constructorfabric/gears-rust/issues/5448) |
-| Requirements | [PRD.md](PRD.md) (see its §0 for how the issue reshapes it) |
+| Requirements | [PRD.md](PRD.md) revision 2 (its §14 records the product decisions this design follows) |
 | Decisions | [ADR/](ADR/README.md) |
 | Plan | [PLAN.md](PLAN.md) — phase 2 |
 
@@ -69,10 +69,10 @@ The four panels of the PRD map onto the issue's three interfaces:
 
 | PRD panel | Issue interface | Main users |
 |-----------|-----------------|------------|
-| Survey (voting) panel | User interface | voters |
-| User panel | User interface | everyone signed in |
-| Tenant admin panel | Vote Admin interface | tenant admins, election managers, observers, auditors |
-| System admin panel | Product admin interface | product administrators (root tenant) |
+| Voting panel (`/vote/:id`) | User interface | voters |
+| User panel (`/me`) | User interface | everyone signed in |
+| Vote Admin panel (`/admin`) | Vote Admin interface | tenant admins, election managers, observers, auditors |
+| Product Admin panel (`/product`) | Product admin interface | product administrators (root tenant) |
 
 ---
 
@@ -154,7 +154,7 @@ gRPC ([ADR-0015](ADR/0015-deployment-profiles.md)).
 | Platform | **AuthZ Resolver** + **RBAC** | roles assigned to users and groups at tenant scope, inherited by sub-tenants; PDP for every VoteHub PEP |
 | Platform | **Resource Group** | **user groups** (AM user-group type) that elections are sent to and roles are assigned to; **election collections** (VoteHub group type) for manager scope (§6.6) |
 | Platform | **Event Broker** | tenant-scoped election and ballot events between gears; **live dashboard updates to browsers over SSE**; consumers resume after restart (§8.5, §11) |
-| Platform | **Cluster** | replica coordination and failover in the distributed shape (leader election for schedulers) |
+| Platform | **Cluster** | needed from phase 7 with its standalone plugin (Event Broker and OAGW on a database require it); replica coordination and failover in the distributed shape (leader election for schedulers) |
 | Platform | **CredStore** (OpenBao / Vault backend) | per-tenant webhook credentials, rotated without config changes |
 | Platform | **OAGW** (outbound API gateway) | authenticated calls to webhook receivers, per-tenant outbound limits |
 | Platform | **License Resolver / License Enforcement**, **Quota Resolver / Quota Enforcement** | plan features (secret ballots) and limits (active elections) — see §10 |
@@ -226,6 +226,11 @@ flowchart TD
 * **Users** are provisioned by AM through the Keycloak IdP plugin and belong to one
   tenant (AM's model). Membership of other units is expressed through **groups** and
   **role assignments at a sub-tenant**, not by moving users.
+* The root tenant id is toolkit-security's default tenant id
+  (`00000000-df51-5b42-9538-d2b56b7ee953`), already used by the phase-0 static tree; in
+  phase 6 AM's `bootstrap.root_id` and the Keycloak IdP plugin's platform tenant id are
+  set to the same value.
+* Universities are **self-managed** (isolation barriers); faculties are managed.
 * Two ways in, both provisioned **through AM** (§6.5): **self-registration** (a new user
   creates a new organization) and **invitation** (a tenant admin adds a user to theirs).
   Keycloak sends the confirmation, set-password and reset emails (captured by the
@@ -234,7 +239,9 @@ flowchart TD
 ### 6.2 Authentication
 
 * The SPA signs in with **OIDC authorization code + PKCE** against Keycloak (one realm
-  per deployment in the demo; the IdP plugin maps tenants to Keycloak organizations).
+  per deployment in the demo; AM's Keycloak IdP plugin keeps each tenant as a group under
+  `/tenants` and binds every user to their tenant with an immutable `tenant_id`
+  attribute — see [arch/authentication.md](arch/authentication.md)).
 * Every API call carries `Authorization: Bearer <JWT>`; the api-gateway asks the AuthN
   Resolver, which uses the **OIDC AuthN plugin** to validate the token and build the
   `SecurityContext` (`subject_id` = user, `subject_tenant_id` = user's tenant).
@@ -266,11 +273,13 @@ Permission = (resource type, action) checked by each gear's PEP. Example policy 
 
 | Resource type (GTS) | Action | Roles |
 |---------------------|--------|-------|
-| `gts.vh.votehub.elections.election.v1~` | `list`, `get` | voter (eligible only), observer, auditor, election_manager, tenant_admin |
+| `gts.vh.votehub.elections.election.v1~` | `list`, `get` | observer, auditor, election_manager, tenant_admin |
+| `gts.vh.votehub.elections.election.v1~` | `list_eligible`, `get_eligible` (adds the snapshot join; the PDP cannot see snapshots) | voter |
 | `gts.vh.votehub.elections.election.v1~` | `create`, `update`, `open`, `close`, `release` | election_manager (collection-scoped), tenant_admin |
 | `gts.vh.votehub.ballot_box.ballot.v1~` | `cast` | voter **and** in snapshot (checked by Ballot Box) |
 | `gts.vh.votehub.results.turnout.v1~` | `get` | election_manager, observer, tenant_admin |
-| `gts.vh.votehub.results.result.v1~` | `get` | released: everyone allowed to see the election; unreleased: election_manager, observer |
+| `gts.vh.votehub.results.result.v1~` | `get` (released) | everyone allowed to see the election |
+| `gts.vh.votehub.results.result.v1~` | `get_unreleased` | election_manager, observer, tenant_admin |
 | `gts.vh.votehub.audit.record.v1~` | `list` | auditor, tenant_admin |
 | `gts.vh.votehub.notifications.webhook.v1~` | `configure` | tenant_admin |
 | `gts.vh.votehub.admin.*` | per action | product_admin, product_support (read) |
@@ -306,7 +315,7 @@ sequenceDiagram
     U->>O: POST /cf/onboarding/v1/signups {email, name, organization, password}
     O->>O: rate limit per IP/email; email not yet registered
     O->>AM: create tenant {type: organization, name} (service account)
-    O->>AM: provision user in tenant {email, name, password, required_actions:[VERIFY_EMAIL]}
+    O->>AM: provision user in tenant {email, name, password} (VERIFY_EMAIL from the plugin's default required actions)
     AM->>KC: create user, bind to tenant
     O->>AM: assign roles tenant_admin, election_manager, voter (RBAC)
     O->>L: provision account on show_of_hands
@@ -324,7 +333,7 @@ sequenceDiagram
 **Forgot password**: Keycloak's own flow on the sign-in page (email with a reset link,
 token lifetime from the realm). No VoteHub code.
 
-**Invitation**: a tenant admin calls AM to provision the user in their tenant with
+**Invitation** (who triggers Keycloak's set-password email is still to confirm, §17 item 5): a tenant admin calls AM to provision the user in their tenant with
 required actions *Verify email* + *Update password*; Keycloak emails the link; Notification
 Manager adds a VoteHub-branded welcome message.
 
@@ -378,7 +387,7 @@ Group, Event Broker, CredStore, …).
 
 | Table | Key columns |
 |-------|-------------|
-| `elections` | id, owner_tenant_id, collection_group_id, title, description, status, secrecy (`open` / `secret`), opens_at, closes_at, quorum (`none` / `percent` / `count` + value), results_visibility (`after_release` / `live`), allow_resubmission (default false), voter_limit (snapshot from plan), released_at, released_by |
+| `elections` | id, owner_tenant_id, collection_group_id, title, description, status, secrecy (`open` / `secret`), opens_at, closes_at, quorum (`none` / `percent` / `count` + value), results_visibility (`after_release` / `live`), voter_limit (snapshot from plan at schedule/open; raised on upgrade), released_at, released_by |
 | `questions` | id, election_id, position, method_type (GTS id of a voting method), title, method_config_json (validated by the method's schema) |
 | `options` | id, question_id, position, label |
 | `eligible_groups` | election_id, group_id (Resource Group), include_subgroups |
@@ -392,7 +401,7 @@ State machine:
 | `draft` / `scheduled` | open (time or manager) | `open` | **freeze eligibility snapshot** from groups; freeze definition; emit `election.opened {eligible_count}` |
 | `open` | close (time or manager) | `closed` | emit `election.closed`; Results Engine reconciles |
 | `closed` | release (manager, after reconciliation succeeded) | `released` | emit `election.released` → visible to voters, webhook sent |
-| `scheduled` | unschedule | `draft` | — |
+| `scheduled` | unschedule | `draft` | emit `election.unscheduled` (frees the active slot) |
 
 Scheduler: one worker per gear, leader-elected through Cluster in the distributed shape;
 transitions with `SELECT … FOR UPDATE SKIP LOCKED`.
@@ -412,7 +421,7 @@ transitions with `SELECT … FOR UPDATE SKIP LOCKED`.
 | Table | Key columns |
 |-------|-------------|
 | `processed_events` | consumer, event_id — written in the same transaction as the counter update (exactly-once effect) |
-| `turnout` | election_id, accepted, by_hour buckets |
+| `turnout` | election_id, accepted, by_hour buckets, seq (monotonic per election, carried by live updates) |
 | `tallies` | election_id, question_id, option_key, count (open elections, live) |
 | `results` | election_id, tallies_json, accepted_total, eligible_total, quorum_met, reconciled_at, reconciliation_status, released_at |
 
@@ -515,7 +524,7 @@ delivery uses the new value.
 
 ### 8.5 Live dashboards through Event Broker
 
-([ADR-0016](ADR/0016-live-dashboards-via-event-broker.md); PRD VH-LIVE-001…005.)
+([ADR-0016](ADR/0016-live-dashboards-via-event-broker.md); PRD VH-LIVE-001…006.)
 
 ```mermaid
 sequenceDiagram
@@ -523,21 +532,24 @@ sequenceDiagram
     participant EB as Event Broker
     participant RE as Results Engine
     participant UI as Dashboard (SPA)
-    UI->>RE: GET /cf/results/v1/elections/{id}/live-state  (figures + as_of_seq)
+    UI->>RE: GET /cf/results/v1/elections/{id}/live-state  (figures + seq)
     UI->>EB: POST /v1/subscriptions {anonymous group, interests:[{topic: results.live, types:[turnout_updated, tally_updated], ownership_filter: entire_tenant, filter: CEL subject == id}]}
     UI->>EB: GET /v1/events:sse?subscription=…  (fetch stream, Bearer JWT)
     BB->>EB: ballot.accepted (outbox)
     EB->>RE: ballot_box.accepted (consumer group results.engine)
     RE->>RE: processed_events + counters (one tx); seq++
     RE->>EB: turnout_updated / tally_updated {election, seq, figures} (outbox, coalesced ≤ 4/s per election)
-    EB-->>UI: SSE event → apply if seq > as_of_seq → chart redraws
+    EB-->>UI: SSE event → apply if seq > loaded seq → chart redraws
 ```
 
 * **What is streamed**: aggregated figures only — turnout (total, by hour, % of
   eligible, quorum progress) and, for non-secret elections, per-option counts. Never a
   ballot, never a voter (VH-LIVE-004).
-* **Who receives what** is decided by the PDP at JOIN and per event, through the event
-  types' consume permissions:
+* **Who receives what** is decided by the PDP at JOIN, at stream open and on a TTL
+  refresh; Event Broker then decides each event from that cached scope, by tenant and
+  event type, through the event types' consume permissions. It cannot narrow to an
+  election's snapshot or a manager's collections, so per-election narrowing is
+  client-side until JOIN filters land (§17 item 6):
 
   | Event type (suffix after `gts.cf.core.events.event.v1~`) | Consumers |
   |------------|-----------|
@@ -569,10 +581,10 @@ sequenceDiagram
   no shared key, and sealed ballots have random ids, no voter column, no timestamps;
 * acceptance events for secret elections carry no choices and no voter id beyond what
   turnout needs; choices reach the Results Engine only after close, in random order;
-* choices never appear in notifications, logs, traces (`toolkit_trace_context` attributes
-  are allow-listed), audit views or admin resources;
-* results with fewer than *k* (default 3) ballots per breakdown are suppressed;
-* resubmission is disabled for secret elections (no way to find "your" sealed ballot).
+* choices never appear in notifications, logs, traces (VoteHub's tracing layer allow-lists span
+  attributes; `toolkit_trace_context` itself only propagates context), audit views or admin resources;
+* results with fewer than *k* ballots per breakdown are suppressed (*k* = 3, a deployment setting, PRD VH-ANO-013);
+* there is no resubmission at all (PRD D4); for secret ballots it would be impossible anyway, since nothing finds "your" sealed ballot.
 
 Residual risk, stated in the demo: a database superuser with access to storage internals
 (row order, WAL) could attempt correlation. Mitigation ideas (mixing pool) are listed in
@@ -588,7 +600,7 @@ The three tiers from the PRD apply per account (top-level tenant):
 |---|---|---|---|
 | Voters per election | 25 | 200 | 10,000 |
 | Active elections (scheduled or open) | 1 | 2 | 10 |
-| Secret ballots (PRD: anonymous polls) | — | ✓ | ✓ |
+| Secret ballots | — | ✓ | ✓ |
 
 ([ADR-0007](ADR/0007-licensing-on-platform-gears.md).)
 
@@ -597,12 +609,19 @@ The three tiers from the PRD apply per account (top-level tenant):
   * a **License Enforcement** grant for feature `gts.cf.core.lic.res.v1~vh.votehub.elections.secret_ballots.v1~`
     (checked through License Resolver `is_licensed` when an election is scheduled as
     secret),
-  * a **Quota Enforcement** cap for `active_elections` (Election Manager acquires on
-    schedule/open, releases on close).
-* `voters_per_election` is snapshotted onto the election at scheduling (`voter_limit`)
-  and enforced atomically by Ballot Box (§8.1); a plan upgrade raises the limit of the
-  account's scheduled and open elections.
+  * a **Quota Enforcement** allocation quota for `active_elections`: Election Manager
+    *debits* one unit on schedule or open-from-draft and *returns* it on close or
+    unschedule (allocation charges, not time-bounded leases — elections stay open for
+    days). Quota Enforcement refuses to lower a cap below the amount in use, so a
+    downgrade sets the cap to `max(new limit, in use)` and lowers it as units return
+    (§17 item 9; [arch/licensing.md](arch/licensing.md)).
+* `voters_per_election` is snapshotted onto the election at scheduling or opening
+  (`voter_limit`) and enforced atomically by Ballot Box (§8.1); a plan upgrade raises the
+  limit of the account's scheduled and open elections (Election Manager consumes
+  `plan_changed`); a downgrade never lowers it (PRD D2, VH-LIC-006).
 * Downgrades never delete or close anything.
+* `secret_ballots` is checked through License Resolver `is_licensed` on schedule and on
+  open-from-draft.
 
 ---
 
@@ -618,16 +637,16 @@ its registered schema; consumers commit offsets and are idempotent by event id.
 Topics are instances of `gts.cf.core.events.topic.v1~`; event types are derived schemas
 of `gts.cf.core.events.event.v1~`, each bound to one topic with its allowed subject types
 and `data` schema. VoteHub ships them as files in
-`gears/<gear>/<gear>/schemas/` (one JSON per type or instance, the same layout as
-gears-rust's task engine) and registers them in **Types Registry** at gear start;
+`gears/<name>/vh-<name>/schemas/{types,instances}/` (one JSON per type or instance, like
+the `types/` and `instances/` split of gears-rust's task engine schemas) and registers them in **Types Registry** at gear start;
 Event Broker reads the registered topics at its start. Event types are immutable: a
 change means a new `.v2~`.
 
 | Topic (instance id) | Retention | Event types (`gts.cf.core.events.event.v1~…`) | Subject type | Producer | Consumers |
 |---------------------|-----------|-----------------------------------------------|--------------|----------|-----------|
-| `gts.cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1` | 90 d | `vh.votehub.elections.scheduled.v1~`, `vh.votehub.elections.opened.v1~` (eligible_count), `vh.votehub.elections.closed.v1~`, `vh.votehub.elections.released.v1~` (result summary) | `gts.vh.votehub.elections.election.v1~` | Election Manager | Results Engine, Notification Manager, Product Admin stats |
+| `gts.cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1` | 90 d | `vh.votehub.elections.scheduled.v1~`, `vh.votehub.elections.opened.v1~` (eligible_count), `vh.votehub.elections.unscheduled.v1~`, `vh.votehub.elections.closed.v1~`, `vh.votehub.elections.released.v1~` (result summary) | `gts.vh.votehub.elections.election.v1~` | Election Manager | Results Engine, Notification Manager, Product Admin (overview statistics) |
 | `gts.cf.core.events.topic.v1~vh.votehub.elections.invitations.v1` | 30 d | `vh.votehub.elections.invited.v1~` (`subject_owner` = voter) | `gts.vh.votehub.elections.election.v1~` | Election Manager | Notification Manager, user SPA (`only_mine`) |
-| `gts.cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1` | until reconciled + 30 d | `vh.votehub.ballot_box.accepted.v1~` (non-secret: choices; secret: none) | `gts.vh.votehub.elections.election.v1~` | Ballot Box | Results Engine |
+| `gts.cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1` | 30 d (topic retention is one fixed duration; reconciliation reads Ballot Box, not the topic) | `vh.votehub.ballot_box.accepted.v1~` (non-secret: choices; secret: none) | `gts.vh.votehub.elections.election.v1~` | Ballot Box | Results Engine |
 | `gts.cf.core.events.topic.v1~vh.votehub.results.live.v1` | 1 d | `vh.votehub.results.turnout_updated.v1~`, `vh.votehub.results.tally_updated.v1~`, `vh.votehub.results.public_tally_updated.v1~` | `gts.vh.votehub.elections.election.v1~` | Results Engine | dashboards (SPA) |
 | `gts.cf.core.events.topic.v1~vh.votehub.results.outcomes.v1` | 90 d | `vh.votehub.results.reconciled.v1~`, `vh.votehub.results.released_to_voter.v1~` (`subject_owner` = voter) | `gts.vh.votehub.elections.election.v1~` | Results Engine | Election Manager (release gate), Notification Manager, user SPA |
 | `gts.cf.core.events.topic.v1~vh.votehub.licensing.plans.v1` | 90 d | `vh.votehub.licensing.plan_changed.v1~` | `gts.cf.core.am.tenant.v1~` | Licensing | Election Manager |
@@ -642,6 +661,7 @@ are RBAC rules (§6.3), which is how the live-update audiences in §8.5 are enfo
 |----------------------|------|--------|
 | `gts.cf.core.events.consumer_group.v1~vh.votehub.results.engine.v1` | Results Engine | ballots, elections.lifecycle |
 | `gts.cf.core.events.consumer_group.v1~vh.votehub.notifications.dispatcher.v1` | Notification Manager | elections.lifecycle, elections.invitations, results |
+| `gts.cf.core.events.consumer_group.v1~vh.votehub.admin.statistics.v1` | Product Admin | elections.lifecycle |
 | `gts.cf.core.events.consumer_group.v1~vh.votehub.elections.manager.v1` | Election Manager | results (reconciled), licensing |
 | anonymous, per browser tab | SPA | results.live, elections.invitations, results |
 
@@ -656,9 +676,9 @@ Base `/cf/<gear>/v1`; JSON; RFC 9457 errors; OData lists; custom actions as
 |------|-----------|
 | elections | `GET/POST /elections`, `GET/PATCH/DELETE /elections/{id}`, `POST /elections/{id}:schedule`, `:open`, `:close`, `:release`, `:unschedule`; `GET /elections/{id}/eligibility` (count; list for managers); `GET /me/elections` (eligible, open) |
 | ballot-box | `GET /elections/{id}/ballot-form`; `POST /elections/{id}/ballots`; `GET /me/participations` |
-| results | `GET /elections/{id}/live-state` (figures + `seq`, the starting point for live updates); `GET /elections/{id}/turnout`; `GET /elections/{id}/results`; `GET /overview`; `POST /elections/{id}/exports` |
+| results | `GET /elections/{id}/live-state` (figures + `seq`, the starting point for live updates); `GET /elections/{id}/live` (fallback SSE relay, ADR-0016); `GET /elections/{id}/turnout`; `GET /elections/{id}/results`; `GET /overview`; `POST /elections/{id}/exports` |
 | onboarding (public) | `POST /signups` (email + password); `POST /signups/social` (brokered token + organization name); `GET /config` (self-registration on/off, enabled social providers) |
-| event broker (platform, used by the SPA) | `POST /v1/subscriptions`, `GET /v1/events:sse?subscription=…`, `DELETE /v1/subscriptions/{id}` |
+| event broker (platform, used by the SPA; base `/cf/event-broker/v1`) | `POST /consumer-groups` (anonymous), `POST /subscriptions`, `POST /subscriptions/{id}:seek` (`latest`), `GET /events:sse?subscription=…`, `DELETE /subscriptions/{id}` — see [arch/events-and-live-updates.md](arch/events-and-live-updates.md) |
 | notifications | `GET/POST/PATCH/DELETE /webhooks`; `POST /webhooks/{id}:test`; `GET /deliveries`; `GET /messages` |
 | licensing | `GET /catalog`; `GET/PUT /license` |
 | product-admin | `GET /resources` (registry); `GET /resources/{type}?q=`; `GET/PATCH /resources/{type}/{id}`; `GET /overview`; `GET /audit` |
@@ -724,7 +744,7 @@ only VoteHub route that creates users, because it runs before the caller has a t
 | Level | Covers | Tooling |
 |-------|--------|---------|
 | Unit | state machine, method plugins (validation, counting), reconciliation math, PEP calls | `cargo test`, 90% coverage gate (C7) |
-| DB behaviour | unique participation under concurrency, conditional counters, outbox, processed-events idempotency, scheduler with `SKIP LOCKED` | `cf-gears-test-containers` (Postgres) |
+| DB behaviour | unique participation under concurrency, conditional counters, outbox, processed-events idempotency, scheduler with `SKIP LOCKED` | Postgres in containers (`cf-gears-test-containers` is not published yet: §17 item 14) |
 | Contract | every SDK contract in-process and over gRPC (C3) | toolkit-contract test harness |
 | API e2e | the demo scenario steps 1–9 as tests; tenant isolation on every endpoint; "admin role alone cannot vote"; secret ballots never exposed (API, events, logs, admin) | Playwright API |
 | UI e2e | panels by role; mock badges | Playwright |
@@ -739,7 +759,13 @@ only VoteHub route that creates users, because it runs before the caller has a t
 | #6713 key features: organizations & groups, scoped roles, registered voters only, lifecycle, voting methods, one ballot, live turnout & controlled results, recovery & integrations | §6, §7.1, §8.1, §5 (methods), §7.2, §8.2, §8.3–8.4 |
 | #6713 gears usage table | §4, §5 |
 | #5448 criteria C2, C3, C4, C7, C8a | §3, §5, §14, §15 |
-| PRD tiers and four panels | §10, §13 |
+| PRD VH-DEMO-* (scenario, seed, presenter guide) | §1, §14, §15 |
+| PRD VH-ELE-*, VH-QST-*, VH-AUD-*, VH-VOT-* (lifecycle, methods, eligibility, one ballot, quorum) | §5, §7.1, §7.2, §8.1 |
+| PRD VH-ANO-* (secret ballots) | §9 |
+| PRD VH-RES-* (reconciliation, release, exactly once) | §8.2, §8.3 |
+| PRD VH-ROLE-*, VH-AZ-*, VH-COL-* (roles, isolation, collections) | §6.3, §6.6 |
+| PRD VH-INT-* (webhooks) | §7.4, §8.4 |
+| PRD VH-LIC-* and four panels | §10, §13 |
 | PRD VH-LIVE-* (live charts, Event Broker, GTS topics) | §8.5, §11, §13 |
 | PRD VH-GRP-* (Resource Group groups, send to groups) | §6.6, §7.1 |
 | PRD VH-AUTH-* (self-registration, confirmation, reset, social, invitations) | §6.2, §6.5 |
@@ -747,20 +773,24 @@ only VoteHub route that creates users, because it runs before the caller has a t
 
 ## 17. Open design questions
 
-1. RBAC and AM-owned groups land during 1.0 — confirm the interim PDP plan with their
-   owners (ADR-0004).
-2. Can License Enforcement and Quota Enforcement express the tiers as designed, or does
-   `vh-licensing` need its own counters for the demo? (ADR-0007)
-3. Keycloak realm layout: one realm with organizations vs. realm per top-level tenant —
-   follow whatever the Keycloak IdP plugin supports.
-4. Should resubmission (change vote before close) stay for open elections, or follow the
-   issue strictly (one accepted ballot, no changes)? Current default: off.
-5. **Self-service onboarding in AM**: AM is invite-only and its IdP contract cannot create
-   a user with an already-verified email and no password, or link a brokered (social)
-   identity. VoteHub implements both in `vh-onboarding` behind `SelfSignupIdpV1`;
-   propose them upstream to the Account Management / Keycloak IdP plugin owners
-   (ADR-0018).
-6. **Browser consumers of Event Broker**: JOIN filters (gears-rust#5978) and per-tab
-   anonymous groups at dashboard scale (hundreds of open tabs) — confirm with the Event
-   Broker owners; fallback is a Results Engine SSE relay with the same event shapes
-   (ADR-0016).
+Each question has an owner who drives it to a decision. "VoteHub maintainers" are the
+maintainers of this repository; upstream owners are the maintainers of the named
+gears-rust gear, reached through the linked issues. A resolved question stays listed
+with its decision.
+
+| # | Question | Owner | Upstream | Needed by | Status |
+|---|----------|-------|----------|-----------|--------|
+| 1 | RBAC and AM-owned groups land during 1.0: confirm the interim PDP plan (ADR-0004) and the switch-over criteria. RBAC is not in gears-rust yet, and today's authz plugins (static, tenant-resolver based) give tenant isolation but no role matrix, so the interim needs a small VoteHub PDP plugin with a role table from configuration (see ADR-0004's phase-3 note). | VoteHub maintainers, with the RBAC and Account Management owners | gears-rust#4320, #6334, #6331 | phase 6 (role assignments) | open |
+| 2 | Can License Enforcement and Quota Enforcement express the tiers as designed, or does `vh-licensing` keep its own counters for the demo? (ADR-0007) | VoteHub maintainers, with the License / Quota Enforcement owners | gears-rust#5448 (licensing rows) | phase 6 (`vh-licensing`) | open |
+| 3 | Keycloak realm layout: one realm with organizations vs. realm per top-level tenant. | Account Management owners (Keycloak IdP plugin) | AM Keycloak IdP plugin | phase 6 (sign-in) | **decided for the demo**: one realm (`votehub`), as the phase-0 launcher imports; follow the IdP plugin if it requires otherwise |
+| 4 | Resubmission (change vote before close) for open elections? | Product (PRD) | — | — | **resolved**: no resubmission (PRD D4); `allow_resubmission` removed from §7.1 |
+| 5 | **Self-service onboarding in AM**: AM is invite-only and its IdP contract cannot create a user with an already-verified email and no password, or link a brokered (social) identity; it also has no hook that sends Keycloak's set-password (execute-actions) email for invitations. VoteHub implements both in `vh-onboarding` behind `SelfSignupIdpV1` (ADR-0018). | VoteHub maintainers file the proposal; Account Management owners decide | to be filed against Account Management | phase 6 (sign-up) | open |
+| 6 | **Event Broker consumers**: JOIN filters and per-tab anonymous groups at dashboard scale (hundreds of open tabs); named consumer groups answer `501` today, which also blocks the backend groups of §11.2 (interim: anonymous groups whose ids each gear stores). Without JOIN filters, `public_tally_updated` reaches every voter of the tenant and turnout reaches managers of other collections (client-side filtering only); the fallback Results Engine SSE relay enforces both (ADR-0016). | Event Broker owners; VoteHub maintainers own the fallback | gears-rust#5978, #5702 | phase 7 (live updates) | open |
+| 7 | The Vault / OpenBao CredStore plugin is in gears-rust but not published on crates.io; the desktop launcher needs it for webhook credentials (ADR-0014). | CredStore owners | to be filed against CredStore | phase 7 (Notification Manager) | open; interim: static CredStore plugin on the desktop |
+| 8 | Flight Control is an application in gears-rust, not a published crate or image; the Kubernetes shape needs an image and a Helm chart (ADR-0015). | Flight Control owners | to be filed against Flight Control | phase 8 (Helm) | open |
+| 9 | Quota Enforcement refuses a cap below the amount in use (`CAP_BELOW_CONSUMED`), which conflicts with "downgrades are never blocked" (PRD VH-LIC-008). Interim: cap = max(new limit, in use), lowered as units return; ask upstream for a cap that only blocks new debits. | VoteHub maintainers file; Quota Enforcement owners decide | to be filed against Quota Enforcement | phase 6 (`vh-licensing`) | open; workaround in arch/licensing.md |
+| 10 | How the context tenant (acting in a faculty) travels from the SPA to the PEP: header or path parameter. `SecurityContext` has no context-tenant field; the PEP sets `context_tenant_id` on the authz request. | VoteHub maintainers, with the API Gateway / AuthZ Resolver owners | — | phase 6 (organization switcher) | open |
+| 11 | Barrier crossing for product roles: the PEP chooses the barrier mode in the request, so the policy must refuse `ignore` for everyone except product roles on `gts.vh.votehub.admin.*` (ADR-0003). | VoteHub maintainers, with the AuthZ Resolver / RBAC owners | gears-rust#4320 | phase 6 (Product Admin) | open |
+| 12 | `only_mine` matches only events whose `subject_tenant` is the caller's own tenant, so an `invited` event for a faculty election does not reach a voter whose home tenant is the university. Proposal: personal events (`invited`, `released_to_voter`) use the recipient's tenant as `subject_tenant`. | VoteHub maintainers, with the Event Broker owners | — | phase 7 (live updates) | open |
+| 13 | Event Broker's server image for the Kubernetes shape (`event-broker-server` is not published). | Event Broker owners | to be filed against Event Broker | phase 8 (Helm) | open |
+| 14 | `cf-gears-test-containers` is not published; VoteHub's DB-behaviour tests need it or the plain `testcontainers` crate. | VoteHub maintainers; ToolKit owners for publishing | to be filed against gears-rust | phase 7 (DB tests) | open |

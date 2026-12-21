@@ -71,4 +71,4 @@ and new-user paths.
 
 ## Traceability
 
-PRD §0.1 VH-AUTH-*; DESIGN §6.2, §6.5, §17 (5). Amends ADR-0002.
+PRD §6.1 VH-AUTH-*; DESIGN §6.2, §6.5, §17 (5). Amends ADR-0002.

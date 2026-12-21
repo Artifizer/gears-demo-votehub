@@ -11,7 +11,7 @@ date: 2026-12-21
 
 The issue: "Start with single choice, multiple choice and rating. Each in-process plugin
 defines ballot validation, counting rules and schemas for the voting form and results."
-The PRD lists more types later (NPS, ranking, free text).
+The PRD lists more methods for later (ranking, free text; PRD §4.2).
 
 ## Decision Drivers
 

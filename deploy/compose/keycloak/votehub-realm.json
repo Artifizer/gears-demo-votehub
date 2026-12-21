@@ -17,6 +17,9 @@
   "maxDeltaTimeSeconds": 43200,
   "sslRequired": "external",
   "accessTokenLifespan": 300,
+  "passwordPolicy": "length(12) and notUsername and notEmail",
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",

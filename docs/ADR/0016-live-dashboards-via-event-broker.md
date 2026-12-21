@@ -41,7 +41,8 @@ Chosen option 1.
   consumer group with an interest on that topic (types, `entire_tenant`, CEL filter on
   `subject`), and reads `events:sse` with a fetch stream carrying the bearer token.
 * Who may consume which type is an RBAC permission on the event type; Event Broker asks
-  the PDP at JOIN and per event.
+  the PDP at JOIN, at stream open and on a TTL refresh, and decides each event from that
+  cached scope (tenant and event type).
 * All VoteHub topics and event types are GTS types/instances shipped as schema files and
   registered in Types Registry at gear start (DESIGN §11.1).
 * Personal live notifications (new election sent to me, results released to me) use
@@ -69,4 +70,4 @@ its registered GTS schema.
 
 ## Traceability
 
-PRD §0.1 VH-LIVE-*; DESIGN §8.5, §11, §13.
+PRD §8 VH-LIVE-*; DESIGN §8.5, §11, §13.

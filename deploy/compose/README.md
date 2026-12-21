@@ -28,7 +28,7 @@ realm is never used outside it). Tenant ids match the static tenant tree in
 | `platform.admin` | platform.admin@votehub.example | VoteHub (root) | `product_admin` |
 | `nb.admin` | admin@northbridge.example | Northbridge University | `tenant_admin` |
 | `nb.manager` | manager@northbridge.example | Northbridge University | `election_manager` |
-| `nb.voter1`–`nb.voter3` | voter1–voter3@northbridge.example | Northbridge Faculty of Engineering | `voter` |
+| `nb.voter1`–`nb.voter3` | voter1–voter3@northbridge.example | Faculty of Engineering (Northbridge) | `voter` |
 | `sg.admin` | admin@southgate.example | Southgate University | `tenant_admin` |
 
 ## Phase-0 limits

@@ -66,28 +66,40 @@ gears:
     config:
       vendor: "constructorfabric"
   # Stand-in for the Account Management tenant tree until phase 6 (DESIGN §6.1):
-  # root tenant -> two universities -> faculties.
+  # root tenant -> two universities (self-managed: isolation barriers) -> faculties.
   static-tr-plugin:
     config:
       vendor: "constructorfabric"
       priority: 100
       tenants:
         - id: "00000000-df51-5b42-9538-d2b56b7ee953"
-          name: "VoteHub (root)"
+          name: "VoteHub Platform"
           status: active
           type: root
         - id: "6e6f7274-6862-4000-8000-000000000001"
           name: "Northbridge University"
           status: active
-          type: university
+          type: organization
+          self_managed: true
           parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
         - id: "6e6f7274-6862-4000-8000-000000000002"
-          name: "Northbridge Faculty of Engineering"
+          name: "Faculty of Engineering"
           status: active
-          type: faculty
+          type: department
           parent_id: "6e6f7274-6862-4000-8000-000000000001"
         - id: "736f7574-6867-4000-8000-000000000001"
           name: "Southgate University"
           status: active
-          type: university
+          type: organization
+          self_managed: true
           parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+        - id: "6e6f7274-6862-4000-8000-000000000003"
+          name: "Faculty of Sciences"
+          status: active
+          type: department
+          parent_id: "6e6f7274-6862-4000-8000-000000000001"
+        - id: "736f7574-6867-4000-8000-000000000002"
+          name: "School of Law"
+          status: active
+          type: department
+          parent_id: "736f7574-6867-4000-8000-000000000001"

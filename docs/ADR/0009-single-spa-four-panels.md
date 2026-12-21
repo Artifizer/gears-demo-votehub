@@ -9,7 +9,7 @@ date: 2026-12-21
 
 ## Context and Problem Statement
 
-The PRD defines four panels (voting, user, tenant admin, system admin); the issue names
+The PRD defines four panels (voting, user, Vote Admin, Product Admin); the issue names
 three interfaces (user, Vote Admin, Product admin). Separate apps or one?
 
 ## Decision Drivers
