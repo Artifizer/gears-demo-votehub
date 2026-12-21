@@ -1,0 +1,32 @@
+# Clippy configuration (thresholds as in gears-rust). Workspace lints are in Cargo.toml.
+avoid-breaking-exported-api = false
+check-inconsistent-struct-field-initializers = true
+lint-commented-code = true
+
+# Product and platform names that are not code.
+doc-valid-idents = ["VoteHub", "OpenAPI", "PostgreSQL", "SQLite", "OpenBao", "Keycloak", ".."]
+
+# Secure ORM: queries run only through the scoped wrappers (toolkit-db). Enable in a
+# gear crate root with `#![deny(clippy::disallowed_methods)]`.
+disallowed-methods = [
+    { path = "sea_orm::Select::all", reason = "Use SecureSelect::all() after .secure().scope_with()", allow-invalid = true },
+    { path = "sea_orm::Select::one", reason = "Use SecureSelect::one() after .secure().scope_with()", allow-invalid = true },
+    { path = "sea_orm::Select::count", reason = "Use SecureSelect::count() after .secure().scope_with()", allow-invalid = true },
+    { path = "sea_orm::UpdateMany::exec", reason = "Use SecureUpdateMany::exec() after .secure().scope_with()", allow-invalid = true },
+    { path = "sea_orm::DeleteMany::exec", reason = "Use SecureDeleteMany::exec() after .secure().scope_with()", allow-invalid = true },
+]
+disallowed-types = [
+    { path = "std::collections::LinkedList", reason = "Use Vec instead" },
+]
+
+type-complexity-threshold = 190
+cognitive-complexity-threshold = 20
+too-many-lines-threshold = 200
+single-char-binding-names-threshold = 4
+large-error-threshold = 128
+stack-size-threshold = 512000
+max-struct-bools = 2
+
+allow-expect-in-tests = true
+allow-unwrap-in-tests = true
+allow-panic-in-tests = true

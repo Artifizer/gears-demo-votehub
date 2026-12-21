@@ -1,0 +1,88 @@
+# Desktop launcher (`make demo`, deploy/compose): PostgreSQL from the compose file
+# (ADR-0008). Secrets come from the environment, never from this file:
+# APP__DATABASE__SERVERS__POSTGRES__PASSWORD is set by compose.
+server:
+  home_dir: "~/.votehub/docker"
+
+database:
+  servers:
+    postgres:
+      engine: "postgres"
+      host: "postgres"
+      port: 5432
+      user: "votehub"
+      pool:
+        max_conns: 10
+
+logging:
+  default:
+    console_level: info
+
+gears:
+  api-gateway:
+    config:
+      bind_addr: "0.0.0.0:8087"
+      prefix_path: "/cf"
+      enable_docs: true
+      cors_enabled: true
+      # Phase 0: no sign-in yet; requests run as the root tenant. Phase 6 turns this
+      # off and validates Keycloak JWTs with the OIDC AuthN plugin (DESIGN §6.2).
+      auth_disabled: true
+      openapi:
+        title: "VoteHub API"
+        version: "0.1.0"
+        description: "VoteHub: elections and polls for organizations, on Gears Platform 1.0"
+  service-discovery:
+    config: {}
+  grpc-hub:
+    config:
+      listen_addr: "127.0.0.1:50051"
+  types-registry:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config: {}
+  authn-resolver:
+    config:
+      vendor: "constructorfabric"
+  static-authn-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 100
+      mode: accept_all
+  authz-resolver:
+    config:
+      vendor: "constructorfabric"
+  static-authz-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 100
+  tenant-resolver:
+    config:
+      vendor: "constructorfabric"
+  # Stand-in for the Account Management tenant tree until phase 6 (DESIGN §6.1):
+  # root tenant -> two universities -> faculties.
+  static-tr-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 100
+      tenants:
+        - id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          name: "VoteHub (root)"
+          status: active
+          type: root
+        - id: "6e6f7274-6862-4000-8000-000000000001"
+          name: "Northbridge University"
+          status: active
+          type: university
+          parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+        - id: "6e6f7274-6862-4000-8000-000000000002"
+          name: "Northbridge Faculty of Engineering"
+          status: active
+          type: faculty
+          parent_id: "6e6f7274-6862-4000-8000-000000000001"
+        - id: "736f7574-6867-4000-8000-000000000001"
+          name: "Southgate University"
+          status: active
+          type: university
+          parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"

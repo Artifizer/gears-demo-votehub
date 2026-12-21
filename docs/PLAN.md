@@ -101,13 +101,16 @@ Tasks:
       `tools/scripts/check_commit_msg.py`, `.github/workflows/commit-rules.yml`
 - [x] GTS validation: `make gts-check` = gears-rust's `gts-validator --strict` +
       `tools/scripts/check_gts_ids.py`; `.github/workflows/gts-validation.yml`
-- [ ] `AGENTS.md`: gear conventions (toolkit-contract `Api` + REST projection, canonical
+- [x] `AGENTS.md`: gear conventions (toolkit-contract `Api` + REST projection, canonical
       errors, secure ORM, ClientHub, outbox) and crate naming (`vh-*`)
-- [ ] Cargo workspace (edition 2024, pinned toolchain, strict clippy, `unsafe_code = forbid`)
-- [ ] `Gears.toml` with `dev`, `e2e`, `docker` environments; `apps/votehub-server` in sync
+- [x] Cargo workspace (edition 2024, pinned toolchain, strict clippy, `unsafe_code = forbid`)
+- [x] `Gears.toml` with `dev`, `e2e`, `docker` environments; `apps/votehub-server` in sync
+      (`make gears-sync`)
 - [ ] `make demo` brings up the desktop launcher: Postgres, Keycloak realm with demo
       users, OpenBao in dev mode, Mailpit, a small HTTP receiver that displays webhooks
-- [ ] Makefile targets and CI: `lint`, `test`, `coverage`, `web-check`, `build`, `e2e`, `all`
+      (`deploy/compose` written; tick when the CI `demo` job is green)
+- [x] Makefile targets and CI: `lint`, `test`, `coverage`, `web-check`, `build`, `e2e`, `all`
+      (`.github/workflows/ci.yml`; `web-check` is a no-op until `apps/web-mock` exists)
 
 **Done when** `make all` is green on a server with platform gears only, and `make demo`
 serves the OpenAPI UI at `/cf/docs` and a Keycloak sign-in page.

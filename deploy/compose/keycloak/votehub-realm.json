@@ -1,0 +1,245 @@
+{
+  "realm": "votehub",
+  "displayName": "VoteHub",
+  "enabled": true,
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": true,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "rememberMe": true,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "sslRequired": "external",
+  "accessTokenLifespan": 300,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@votehub.example",
+    "fromDisplayName": "VoteHub",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "clients": [
+    {
+      "clientId": "votehub-web",
+      "name": "VoteHub web app",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:8080/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "tenant_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "tenant_id",
+            "claim.name": "tenant_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "platform.admin",
+      "email": "platform.admin@votehub.example",
+      "firstName": "Platform",
+      "lastName": "Administrator",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_id": [
+          "00000000-df51-5b42-9538-d2b56b7ee953"
+        ],
+        "demo_role": [
+          "product_admin"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "votehub-demo",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nb.admin",
+      "email": "admin@northbridge.example",
+      "firstName": "Nora",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_id": [
+          "6e6f7274-6862-4000-8000-000000000001"
+        ],
+        "demo_role": [
+          "tenant_admin"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "votehub-demo",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nb.manager",
+      "email": "manager@northbridge.example",
+      "firstName": "Milan",
+      "lastName": "Manager",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_id": [
+          "6e6f7274-6862-4000-8000-000000000001"
+        ],
+        "demo_role": [
+          "election_manager"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "votehub-demo",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nb.voter1",
+      "email": "voter1@northbridge.example",
+      "firstName": "Vera",
+      "lastName": "Voter",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_id": [
+          "6e6f7274-6862-4000-8000-000000000002"
+        ],
+        "demo_role": [
+          "voter"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "votehub-demo",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nb.voter2",
+      "email": "voter2@northbridge.example",
+      "firstName": "Victor",
+      "lastName": "Voter",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_id": [
+          "6e6f7274-6862-4000-8000-000000000002"
+        ],
+        "demo_role": [
+          "voter"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "votehub-demo",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "nb.voter3",
+      "email": "voter3@northbridge.example",
+      "firstName": "Valentina",
+      "lastName": "Voter",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_id": [
+          "6e6f7274-6862-4000-8000-000000000002"
+        ],
+        "demo_role": [
+          "voter"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "votehub-demo",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "sg.admin",
+      "email": "admin@southgate.example",
+      "firstName": "Sam",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_id": [
+          "736f7574-6867-4000-8000-000000000001"
+        ],
+        "demo_role": [
+          "tenant_admin"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "votehub-demo",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"tenant_id\", \"displayName\": \"Tenant\", \"validations\": {\"length\": {\"max\": 64}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"demo_role\", \"displayName\": \"Demo role\", \"validations\": {\"length\": {\"max\": 64}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  }
+}
