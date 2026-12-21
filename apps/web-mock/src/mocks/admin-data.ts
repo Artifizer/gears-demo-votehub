@@ -1,6 +1,6 @@
 // Seed data for the Vote Admin panel: plans, collections, the user directory, webhooks
-// and audit records. Users, groups, faculties, roles and the licence become real
-// platform data in plan phase 6.2; the rest stays mocked until phase 7.
+// and audit records. In live mode users, groups, faculties, roles and the plan are
+// real platform data (src/api); the rest stays mocked until phase 7.
 
 import { users } from "./data"
 import { ELECTION_EVENT, type ElectionEventName } from "./gts"

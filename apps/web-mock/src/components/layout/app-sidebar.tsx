@@ -3,6 +3,8 @@ import { useTheme } from "@/lib/theme"
 import { NavLink, useLocation, useNavigate } from "react-router"
 
 import { NAV, PANEL_ICONS } from "@/app/nav"
+import { isMock } from "@/api/mode"
+import { signOut } from "@/auth/auth"
 import { LogoMark } from "@/components/brand/logo"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -216,7 +218,7 @@ function UserMenu() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuSub>
+              {PERSONAS.length > 0 && <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="gap-2">
                   <UserCog className="size-4" />
                   Demo persona
@@ -249,7 +251,7 @@ function UserMenu() {
                     })}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
-              </DropdownMenuSub>
+              </DropdownMenuSub>}
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="gap-2">
                   {theme === "dark" ? <Moon className="size-4" /> : theme === "light" ? <Sun className="size-4" /> : <Monitor className="size-4" />}
@@ -265,7 +267,7 @@ function UserMenu() {
               </DropdownMenuSub>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="gap-2" disabled>
+            <DropdownMenuItem className="gap-2" disabled={isMock("access")} onSelect={() => void signOut()}>
               <LogOut className="size-4" />
               Sign out
             </DropdownMenuItem>

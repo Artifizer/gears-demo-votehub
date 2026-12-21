@@ -21,7 +21,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { number } from "@/lib/format"
-import { adminApi, type ElectionAction } from "@/mocks/admin-api"
+import { adminApi } from "@/api/admin"
+import { type ElectionAction } from "@/mocks/admin-api"
 import type { Election } from "@/mocks/types"
 
 import { useAdminContext, useAdminMutation } from "../common"

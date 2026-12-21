@@ -24,6 +24,11 @@ import { OrganizationPage } from "@/features/me/organization"
 import { ProfilePage } from "@/features/me/profile"
 import { ResultsPage } from "@/features/me/results"
 import { VotePage } from "@/features/vote/vote-page"
+import { AuthCallbackPage } from "@/features/auth/callback"
+import { RequireSession } from "@/features/auth/require-session"
+import { SignInPage } from "@/features/auth/sign-in"
+import { SignUpPage } from "@/features/auth/sign-up"
+import { NewOrganizationPage } from "@/features/auth/new-organization"
 import { homePath, useSession } from "@/lib/session"
 
 function Home() {
@@ -31,49 +36,58 @@ function Home() {
 }
 
 export const router = createBrowserRouter([
-  { path: "/", element: <Home /> },
+  { path: "/sign-in", element: <SignInPage /> },
+  { path: "/sign-up", element: <SignUpPage /> },
+  { path: "/sign-up/organization", element: <NewOrganizationPage /> },
+  { path: "/auth/callback", element: <AuthCallbackPage /> },
   {
-    path: "/me",
-    element: <AppShell panel="me" />,
+    element: <RequireSession />,
     children: [
-      { index: true, element: <ForYouPage /> },
-      { path: "votes", element: <MyVotesPage /> },
-      { path: "results", element: <ResultsPage /> },
-      { path: "organization", element: <OrganizationPage /> },
-      { path: "profile", element: <ProfilePage /> },
+      { path: "/", element: <Home /> },
+      {
+        path: "/me",
+        element: <AppShell panel="me" />,
+        children: [
+          { index: true, element: <ForYouPage /> },
+          { path: "votes", element: <MyVotesPage /> },
+          { path: "results", element: <ResultsPage /> },
+          { path: "organization", element: <OrganizationPage /> },
+          { path: "profile", element: <ProfilePage /> },
+        ],
+      },
+      { path: "/vote/:electionId", element: <VotePage /> },
+      {
+        path: "/admin",
+        element: <AppShell panel="admin" />,
+        children: [
+          { index: true, element: <AdminOverviewPage /> },
+          { path: "elections", element: <ElectionsListPage /> },
+          { path: "elections/new", element: <RequireRole roles={["tenant_admin", "election_manager"]}><ElectionBuilderPage /></RequireRole> },
+          { path: "elections/:electionId", element: <ElectionDetailPage /> },
+          { path: "elections/:electionId/edit", element: <RequireRole roles={["tenant_admin", "election_manager"]}><ElectionBuilderPage /></RequireRole> },
+          { path: "collections", element: <RequireRole roles={["tenant_admin"]}><CollectionsPage /></RequireRole> },
+          { path: "users", element: <RequireRole roles={["tenant_admin"]}><UsersPage /></RequireRole> },
+          { path: "groups", element: <RequireRole roles={["tenant_admin"]}><GroupsPage /></RequireRole> },
+          { path: "faculties", element: <RequireRole roles={["tenant_admin"]}><FacultiesPage /></RequireRole> },
+          { path: "roles", element: <RequireRole roles={["tenant_admin"]}><RolesPage /></RequireRole> },
+          { path: "license", element: <RequireRole roles={["tenant_admin"]}><LicensePage /></RequireRole> },
+          { path: "webhooks", element: <RequireRole roles={["tenant_admin", "auditor"]}><WebhooksPage /></RequireRole> },
+          { path: "audit", element: <RequireRole roles={["tenant_admin", "auditor"]}><AuditPage /></RequireRole> },
+          { path: "*", element: <Navigate to="/admin" replace /> },
+        ],
+      },
+      {
+        path: "/product",
+        element: <AppShell panel="product" />,
+        children: [
+          { index: true, element: <ProductOverviewPage /> },
+          { path: "audit", element: <ProductAuditPage /> },
+          { path: ":resource", element: <ResourceListPage /> },
+          { path: ":resource/:id", element: <ResourceDetailPage /> },
+          { path: "*", element: <Navigate to="/product" replace /> },
+        ],
+      },
+      { path: "*", element: <Home /> },
     ],
   },
-  { path: "/vote/:electionId", element: <VotePage /> },
-  {
-    path: "/admin",
-    element: <AppShell panel="admin" />,
-    children: [
-      { index: true, element: <AdminOverviewPage /> },
-      { path: "elections", element: <ElectionsListPage /> },
-      { path: "elections/new", element: <RequireRole roles={["tenant_admin", "election_manager"]}><ElectionBuilderPage /></RequireRole> },
-      { path: "elections/:electionId", element: <ElectionDetailPage /> },
-      { path: "elections/:electionId/edit", element: <RequireRole roles={["tenant_admin", "election_manager"]}><ElectionBuilderPage /></RequireRole> },
-      { path: "collections", element: <RequireRole roles={["tenant_admin"]}><CollectionsPage /></RequireRole> },
-      { path: "users", element: <RequireRole roles={["tenant_admin"]}><UsersPage /></RequireRole> },
-      { path: "groups", element: <RequireRole roles={["tenant_admin"]}><GroupsPage /></RequireRole> },
-      { path: "faculties", element: <RequireRole roles={["tenant_admin"]}><FacultiesPage /></RequireRole> },
-      { path: "roles", element: <RequireRole roles={["tenant_admin"]}><RolesPage /></RequireRole> },
-      { path: "license", element: <RequireRole roles={["tenant_admin"]}><LicensePage /></RequireRole> },
-      { path: "webhooks", element: <RequireRole roles={["tenant_admin", "auditor"]}><WebhooksPage /></RequireRole> },
-      { path: "audit", element: <RequireRole roles={["tenant_admin", "auditor"]}><AuditPage /></RequireRole> },
-      { path: "*", element: <Navigate to="/admin" replace /> },
-    ],
-  },
-  {
-    path: "/product",
-    element: <AppShell panel="product" />,
-    children: [
-      { index: true, element: <ProductOverviewPage /> },
-      { path: "audit", element: <ProductAuditPage /> },
-      { path: ":resource", element: <ResourceListPage /> },
-      { path: ":resource/:id", element: <ResourceDetailPage /> },
-      { path: "*", element: <Navigate to="/product" replace /> },
-    ],
-  },
-  { path: "*", element: <Home /> },
 ])

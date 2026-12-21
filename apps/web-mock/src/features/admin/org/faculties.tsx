@@ -12,7 +12,9 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSession } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { accountOf, adminApi } from "@/mocks/admin-api"
+import { adminApi } from "@/api/admin"
+import { isMock } from "@/api/mode"
+import { accountOf } from "@/mocks/admin-api"
 
 import { useAdminContext, useAdminMutation } from "../common"
 
@@ -31,7 +33,7 @@ export function FacultiesPage() {
       <PageHeader
         title="Faculties"
         description="Faculties are sub-tenants of the university. Roles granted at the university apply in every faculty."
-        mock
+        mock={isMock("account-management")}
         actions={
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>

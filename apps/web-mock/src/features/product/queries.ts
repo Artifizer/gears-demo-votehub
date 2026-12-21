@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { useSession } from "@/lib/session"
-import { productApi, type ResourceKey } from "@/mocks/product-api"
+import { productApi } from "@/api/product"
+import { type ResourceKey } from "@/mocks/product-api"
 
 export const useResourceList = (resource: ResourceKey) =>
   useQuery({ queryKey: ["product", resource], queryFn: () => productApi.list(resource) })

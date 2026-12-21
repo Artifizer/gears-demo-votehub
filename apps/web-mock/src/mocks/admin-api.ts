@@ -1,6 +1,6 @@
 // In-memory mock of the APIs behind the Vote Admin panel: Election Manager, Results
-// Engine, Notification Manager and Licensing (VoteHub gears, phase 7), and Account
-// Management, Resource Group and RBAC (platform, wired in phase 6.2).
+// Engine and Notification Manager (phase 7). Users, groups, faculties, roles and the
+// plan come from the server unless their gear is mocked (src/api/admin.ts).
 
 import {
   audit,
@@ -96,14 +96,30 @@ export type ElectionInput = Pick<
   "title" | "description" | "tenantId" | "collection" | "opensAt" | "closesAt" | "secrecy" | "resultsVisibility" | "questions" | "groupIds" | "quorumPercent"
 >
 
+/** A group member; `direct` is false when the membership comes from a nested group. */
+export type GroupMember = DirectoryUser & { direct: boolean }
+
+export interface AssignmentRow {
+  /** Present when the assignment can be removed. */
+  id?: string
+  kind: "user" | "group"
+  principalId: string
+  principal: string
+  role: Role
+  tenantId: string
+  collections?: string[]
+}
+
 export const adminApi = {
   elections: (orgId: string, userId: string) => {
     const user = users.find((u) => u.id === userId)
     const roles = user?.roles.map((r) => r.role) ?? []
     const scoped = user?.roles.flatMap((r) => r.collections ?? []) ?? []
+    // Real role assignments carry no collections until phase 7: the manager sees them all.
+    const unscoped = user?.roles.some((r) => r.role === "election_manager" && !r.collections)
     const ids = subtree(orgId)
     return respond(
-      elections.filter((e) => ids.includes(e.tenantId) && (canSeeAll(roles) || scoped.includes(e.collection))),
+      elections.filter((e) => ids.includes(e.tenantId) && (canSeeAll(roles) || unscoped || scoped.includes(e.collection))),
     )
   },
 
@@ -214,8 +230,33 @@ export const adminApi = {
     }
   },
 
+  removeUser: async (actorId: string, id: string) => {
+    await latency()
+    const index = directory.findIndex((d) => d.id === id)
+    if (index < 0) return
+    const [gone] = directory.splice(index, 1)
+    record(actorId, gone.tenantId, "Removed user", gone.name)
+  },
+
   groups: (orgId: string) => respond(groups.filter((g) => subtree(accountOf(orgId)?.id ?? orgId).includes(g.tenantId))),
-  groupMembers: (groupId: string) => respond(directory.filter((u) => u.groupIds.includes(groupId))),
+  groupMembers: (groupId: string): Promise<GroupMember[]> =>
+    respond(directory.filter((u) => u.groupIds.includes(groupId)).map((u) => ({ ...u, direct: true }))),
+  addMember: async (groupId: string, userId: string) => {
+    await latency()
+    const u = directory.find((d) => d.id === userId)
+    const g = groups.find((x) => x.id === groupId)
+    if (!u || !g || u.groupIds.includes(groupId)) return
+    u.groupIds.push(groupId)
+    g.memberCount += 1
+  },
+  removeMember: async (groupId: string, userId: string) => {
+    await latency()
+    const u = directory.find((d) => d.id === userId)
+    const g = groups.find((x) => x.id === groupId)
+    if (!u || !g) return
+    u.groupIds = u.groupIds.filter((id) => id !== groupId)
+    g.memberCount -= 1
+  },
   createGroup: async (userId: string, g: Omit<Group, "id" | "memberCount">) => {
     await latency()
     groups.push({ ...g, id: `g-${Date.now()}`, memberCount: 0 })
@@ -239,7 +280,7 @@ export const adminApi = {
     record(userId, parentId, "Created faculty", name)
   },
 
-  roleAssignments: (orgId: string) => {
+  roleAssignments: (orgId: string): Promise<AssignmentRow[]> => {
     const ids = subtree(accountOf(orgId)?.id ?? orgId)
     const direct = directory
       .filter((u) => ids.includes(u.tenantId))
@@ -264,6 +305,11 @@ export const adminApi = {
     if (a.kind === "group") groupRoles.push({ groupId: a.principalId, role: a.role, tenantId: a.tenantId })
     else directory.find((u) => u.id === a.principalId)?.roles.push(a.role)
     record(actorId, a.tenantId, "Assigned role", a.principalId, a.role)
+  },
+
+  revokeRole: async (id: string): Promise<void> => {
+    await latency()
+    throw new ApiError(404, `Role assignment ${id} not found`)
   },
 
   license: (orgId: string) => {

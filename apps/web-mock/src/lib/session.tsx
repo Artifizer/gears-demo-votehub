@@ -1,10 +1,12 @@
-// Mock session: who is signed in and which organization they act in. Plan phase 6.2
-// replaces the persona picker with Keycloak sign-in (oidc-client-ts); roles then come
-// from the token and the platform's RBAC, and the panels stay as they are.
+// The session: who is signed in, the organization they act in and the panels their roles
+// open. Identity comes from Keycloak (src/auth), tenants and roles from the Access API.
+// `npm run dev:mock` replaces both with personas of the mock seed.
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
 
-import { tenantById, userById } from "@/mocks/api"
+import { isMock } from "@/api/mode"
+import { subtree } from "@/mocks/admin-api"
+import { tenantById, tenantPath, userById } from "@/mocks/api"
 import { users } from "@/mocks/data"
 import type { Role, Tenant, User } from "@/mocks/types"
 
@@ -26,6 +28,7 @@ export const PANELS: Record<PanelId, Panel> = {
 
 const ADMIN_ROLES: Role[] = ["tenant_admin", "election_manager", "observer", "auditor"]
 const PRODUCT_ROLES: Role[] = ["product_admin", "product_support"]
+const isProductRole = (role: Role) => PRODUCT_ROLES.includes(role)
 
 export const ROLE_LABELS: Record<Role, string> = {
   voter: "Voter",
@@ -37,11 +40,12 @@ export const ROLE_LABELS: Record<Role, string> = {
   product_support: "Product support",
 }
 
-/** Demo personas offered by the sign-in stand-in. */
-export const PERSONAS = users.map((u) => u.id)
+/** Personas to switch between when identity is mocked. */
+export const PERSONAS = isMock("access") ? users.map((u) => u.id) : []
 
 interface SessionValue {
   user: User
+  /** Roles in effect at the organization the user acts in. */
   roles: Role[]
   /** Organizations the user can act in (their tenant and tenants where they hold roles). */
   organizations: Tenant[]
@@ -57,26 +61,46 @@ const SessionContext = createContext<SessionValue | null>(null)
 
 const STORAGE_KEY = "votehub.mock.user"
 
-export function SessionProvider({ children }: { children: ReactNode }) {
+/** Roles at a tenant: granted there or at a tenant above it. */
+function rolesAt(user: User, tenantId: string): Role[] {
+  const path = tenantPath(tenantId).map((t) => t.id)
+  return [...new Set(user.roles.filter((r) => path.includes(r.tenantId)).map((r) => r.role))]
+}
+
+/** A session of a mock persona. */
+export function MockSessionProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState(() => localStorage.getItem(STORAGE_KEY) ?? "u-maya")
   const user = userById(userId) ?? users[0]
+  const switchUser = (id: string) => {
+    localStorage.setItem(STORAGE_KEY, id)
+    setUserId(id)
+  }
+  return (
+    <SessionProvider key={user.id} user={user} switchUser={switchUser}>
+      {children}
+    </SessionProvider>
+  )
+}
+
+export function SessionProvider({ user, switchUser = () => {}, children }: { user: User; switchUser?: (id: string) => void; children: ReactNode }) {
   const [orgId, setOrgId] = useState<string>(user.tenantId)
 
   const value = useMemo<SessionValue>(() => {
-    const roles = [...new Set(user.roles.map((r) => r.role))]
-    const orgIds = [...new Set([user.tenantId, ...user.roles.map((r) => r.tenantId)])]
+    // With real roles every tenant of the tree the user belongs to can be acted in.
+    const orgIds = [...new Set([user.tenantId, ...user.roles.flatMap((r) => (isMock("access") || isProductRole(r.role) ? [r.tenantId] : subtree(r.tenantId)))])]
     const organizations = orgIds.flatMap((id) => tenantById(id) ?? [])
     const organization = tenantById(orgId) ?? organizations[0]
+    const roles = isMock("access") ? [...new Set(user.roles.map((r) => r.role))] : rolesAt(user, organization.id)
     const can = (panel: PanelId) => {
       switch (panel) {
         case "me":
-          return !roles.every((r) => PRODUCT_ROLES.includes(r))
+          return !roles.length || !roles.every(isProductRole)
         case "vote":
           return roles.includes("voter")
         case "admin":
           return roles.some((r) => ADMIN_ROLES.includes(r))
         case "product":
-          return roles.some((r) => PRODUCT_ROLES.includes(r))
+          return roles.some(isProductRole)
       }
     }
     const panels = (["me", "admin", "product"] as const).filter(can).map((p) => PANELS[p])
@@ -86,17 +110,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       organizations,
       organization,
       setOrganization: setOrgId,
-      switchUser: (id: string) => {
-        const next = userById(id)
-        if (!next) return
-        localStorage.setItem(STORAGE_KEY, id)
-        setUserId(id)
-        setOrgId(next.tenantId)
-      },
+      switchUser,
       panels,
       can,
     }
-  }, [user, orgId])
+  }, [user, orgId, switchUser])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

@@ -121,6 +121,7 @@ function userRow(id: string): Row | undefined {
   return {
     id: base.id,
     name: base.name,
+    username: base.email.split("@")[0],
     email: base.email,
     tenant: tenantById(base.tenantId)?.name,
     tenantId: base.tenantId,

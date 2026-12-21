@@ -59,7 +59,7 @@ export function ResourceDetailPage() {
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-heading text-2xl font-semibold tracking-tight">{String(row[def.titleKey])}</h1>
-              <MockBadge />
+              {def.mock && <MockBadge />}
             </div>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
               <span>{def.label}</span>
@@ -98,7 +98,7 @@ export function ResourceDetailPage() {
             <CardHeader>
               <CardTitle>Details</CardTitle>
               <CardDescription>
-                From the {def.gear} admin-resource schema.
+                {def.mock ? `From the ${def.gear} admin-resource schema.` : `Read from ${def.gear}.`}
                 {hasEditable && " Fields marked editable can be changed with a reason."}
               </CardDescription>
             </CardHeader>
@@ -126,7 +126,7 @@ export function ResourceDetailPage() {
         </div>
         <aside className="space-y-6">
           <Summary def={def} row={row} />
-          <HistoryCard def={def} id={row.id} />
+          {def.mock && <HistoryCard def={def} id={row.id} />}
         </aside>
       </div>
     </div>
@@ -187,7 +187,7 @@ function Summary({ def, row }: { def: ResourceDef; row: Row }) {
       </Card>
     )
   }
-  if (def.key === "tenants" && row.kind === "university") {
+  if (def.key === "tenants" && row.kind === "university" && def.mock) {
     return (
       <Card>
         <CardHeader>
@@ -219,7 +219,7 @@ function Related({ def, row }: { def: ResourceDef; row: Row }) {
           <RelatedLink key={t.id} to={`/product/tenants/${t.id}`} title={t.name} sub={t.id} />
         ))}
       </RelatedCard>
-      <RelatedCard title="Elections" icon={<Vote />} empty="No elections in this demo seed">
+      <RelatedCard title="Elections" mock icon={<Vote />} empty="No elections in this demo seed">
         {own.slice(0, 6).map((e) => (
           <RelatedLink
             key={e.id}
@@ -234,7 +234,7 @@ function Related({ def, row }: { def: ResourceDef; row: Row }) {
   )
 }
 
-function RelatedCard({ title, icon, empty, children }: { title: string; icon: ReactNode; empty: string; children: ReactNode[] }) {
+function RelatedCard({ title, icon, empty, mock, children }: { title: string; mock?: boolean; icon: ReactNode; empty: string; children: ReactNode[] }) {
   return (
     <Card>
       <CardHeader>
@@ -244,6 +244,7 @@ function RelatedCard({ title, icon, empty, children }: { title: string; icon: Re
           <Badge variant="secondary" className="tabular">
             {children.length}
           </Badge>
+          {mock && <MockBadge />}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-1">

@@ -18,7 +18,9 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Skeleton } from "@/components/ui/skeleton"
 import { number } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { adminApi } from "@/mocks/admin-api"
+import { adminApi } from "@/api/admin"
+import { isMock } from "@/api/mode"
+import { MockBadge } from "@/components/common/mock-badge"
 import type { Plan } from "@/mocks/admin-data"
 
 import { Meter, useAdminContext, useAdminMutation } from "../common"
@@ -30,8 +32,11 @@ export function LicensePage() {
   const license = useLicense()
   const [target, setTarget] = useState<Plan>()
   const change = useAdminMutation(
-    (p: Plan) => adminApi.changePlan(user.id, license.data?.account?.id ?? "", p.id),
-    (_r) => `Plan changed to ${target?.name}`,
+    async (p: Plan) => {
+      await adminApi.changePlan(user.id, license.data?.account?.id ?? "", p.id)
+      return p.name
+    },
+    (name) => `Plan changed to ${name}`,
   )
 
   if (license.isPending || !license.data) return <Skeleton className="h-[480px] rounded-xl" />
@@ -45,7 +50,7 @@ export function LicensePage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="License & usage" description={`The plan of ${account?.name} applies to all its faculties.`} mock />
+      <PageHeader title="License & usage" description={`The plan of ${account?.name} applies to all its faculties.`} mock={isMock("licensing")} />
 
       <Card className="overflow-hidden">
         <div className="grid gap-6 p-6 md:grid-cols-[1fr_2fr]">
@@ -59,6 +64,9 @@ export function LicensePage() {
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
+            <p className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase sm:col-span-2">
+              Usage <MockBadge />
+            </p>
             {meters.map((m) => (
               <div key={m.label} className="space-y-2 rounded-xl border p-4">
                 <p className="text-sm text-muted-foreground">{m.label}</p>
@@ -90,7 +98,7 @@ export function LicensePage() {
             const current = p.id === plan.id
             const up = rank(p) > rank(plan)
             return (
-              <Card key={p.id} className={cn("relative", current && "border-primary ring-1 ring-primary")}>
+              <Card key={p.id} className={cn("relative overflow-visible", current && "border-primary ring-1 ring-primary")}>
                 {p.id === "town_hall" && (
                   <Badge className="absolute -top-2.5 left-6 gap-1">
                     <Sparkles className="size-3" /> Most popular

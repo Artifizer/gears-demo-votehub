@@ -1,5 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
-import { Plus, ShieldCheck, User, UsersRound } from "lucide-react"
+import { Plus, ShieldCheck, Trash2, User, UsersRound } from "lucide-react"
 import { useState } from "react"
 
 import { PageHeader } from "@/components/common/page-header"
@@ -13,20 +12,21 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ROLE_LABELS } from "@/lib/session"
-import { adminApi, subtree } from "@/mocks/admin-api"
+import { adminApi } from "@/api/admin"
+import { isLive, isMock } from "@/api/mode"
+import { subtree, type AssignmentRow } from "@/mocks/admin-api"
 import { tenantById } from "@/mocks/api"
 import { tenants } from "@/mocks/data"
 import type { Role } from "@/mocks/types"
 
 import { useAdminContext, useAdminMutation } from "../common"
-import { useDirectory, useGroups } from "../queries"
+import { useDirectory, useGroups, useRoleAssignments } from "../queries"
 
 const TENANT_ROLES: Role[] = ["voter", "election_manager", "tenant_admin", "observer", "auditor"]
 
 /** Role assignments to users and groups at a tenant (VH-TA-007), on the platform's RBAC. */
 export function RolesPage() {
-  const { org } = useAdminContext()
-  const assignments = useQuery({ queryKey: ["admin", "roles", org.id], queryFn: () => adminApi.roleAssignments(org.id) })
+  const assignments = useRoleAssignments()
   const [filter, setFilter] = useState<"all" | "group" | "user">("all")
   const rows = (assignments.data ?? []).filter((a) => filter === "all" || a.kind === filter)
 
@@ -35,7 +35,7 @@ export function RolesPage() {
       <PageHeader
         title="Role assignments"
         description="Roles granted at a tenant are inherited by its faculties. Assigning a role to a group gives it to every member."
-        mock
+        mock={isMock("access")}
         actions={<AssignRole />}
       />
       <ToggleGroup type="single" value={filter} onValueChange={(v) => v && setFilter(v as typeof filter)} variant="outline" size="sm">
@@ -58,11 +58,12 @@ export function RolesPage() {
                 <TableHead>Role</TableHead>
                 <TableHead>At</TableHead>
                 <TableHead className="hidden md:table-cell">Scope</TableHead>
+                {isLive("access") && <TableHead className="w-12" />}
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((a, i) => (
-                <TableRow key={`${a.principalId}-${a.role}-${i}`}>
+                <TableRow key={a.id ?? `${a.principalId}-${a.role}-${i}`}>
                   <TableCell className="py-3 pl-6">
                     <span className="flex items-center gap-2 font-medium">
                       {a.kind === "group" ? <UsersRound className="size-4 text-muted-foreground" /> : <User className="size-4 text-muted-foreground" />}
@@ -79,6 +80,11 @@ export function RolesPage() {
                   <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
                     {a.collections?.length ? a.collections.join(", ") : a.role === "election_manager" ? "All collections" : "Tenant and faculties"}
                   </TableCell>
+                  {isLive("access") && (
+                    <TableCell className="pr-4">
+                      <RevokeRole assignment={a} />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -86,6 +92,19 @@ export function RolesPage() {
         </Card>
       )}
     </div>
+  )
+}
+
+function RevokeRole({ assignment: a }: { assignment: AssignmentRow }) {
+  const { user } = useAdminContext()
+  const label = `${ROLE_LABELS[a.role]} from ${a.principal}`
+  const revoke = useAdminMutation((id: string) => adminApi.revokeRole(id), `Removed ${label}`)
+  // Removing one's own admin role would lock this page for good.
+  const own = a.principalId === user.id && a.role === "tenant_admin"
+  return (
+    <Button variant="ghost" size="icon-sm" aria-label={`Remove ${label}`} disabled={!a.id || own || revoke.isPending} onClick={() => a.id && revoke.mutate(a.id)}>
+      <Trash2 />
+    </Button>
   )
 }
 

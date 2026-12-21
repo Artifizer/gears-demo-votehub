@@ -95,6 +95,11 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
       - uses: Swatinem/rust-cache@v2
       - run: make e2e
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes playwright@$(node -p 'require("./apps/web-mock/package-lock.json").packages["node_modules/@playwright/test"].version') install --with-deps chromium
+      - run: make web-e2e
 
   web:
     name: web-check
@@ -134,6 +139,13 @@ jobs:
           curl -fsS -X POST -d '{"ping":true}' http://localhost:8074/ci -o /dev/null
           curl -fsS http://localhost:8074/requests | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["path"] == "/ci"'
           curl -fsS http://localhost:8073/v1/sys/health -o /dev/null
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sign-in, sign-up, mails and social login in a browser
+        run: |
+          npx --yes playwright@$(node -p 'require("./apps/web-mock/package-lock.json").packages["node_modules/@playwright/test"].version') install --with-deps chromium
+          make demo-e2e
       - name: Logs
         if: failure()
         run: docker compose -f deploy/compose/compose.yaml logs --no-color
