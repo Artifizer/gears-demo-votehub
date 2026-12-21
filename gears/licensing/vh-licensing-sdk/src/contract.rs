@@ -14,14 +14,14 @@ pub trait LicensingApi: Send + Sync {
     /// The plan catalog. PEP: catalog `get`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_catalog(&self, ctx: SecurityContext) -> Result<Catalog, CanonicalError>;
 
     /// The licence of the caller's account. PEP: license `get`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_license(&self, ctx: SecurityContext) -> Result<License, CanonicalError>;
 
@@ -29,7 +29,7 @@ pub trait LicensingApi: Send + Sync {
     /// (VH-LIC-008). PEP: license `update`.
     ///
     /// # Errors
-    /// `PermissionDenied` (only the account's top-level admins), `Unimplemented`.
+    /// `PermissionDenied` (only the account's top-level admins).
     #[idempotency(IdempotentWrite)]
     async fn change_plan(
         &self,
@@ -37,11 +37,11 @@ pub trait LicensingApi: Send + Sync {
         change: PlanChange,
     ) -> Result<License, CanonicalError>;
 
-    /// Gives a new account the default plan, for Onboarding (internal). PEP: license
-    /// `update` on the new account.
+    /// Gives a new account the default plan, for Onboarding (internal). An account that
+    /// holds a plan keeps it. PEP: license `update` on the new account.
     ///
     /// # Errors
-    /// `AlreadyExists`, `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn provision_account(
         &self,

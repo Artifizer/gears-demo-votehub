@@ -1,8 +1,9 @@
 //! Licensing gear (DESIGN §5, §7.6).
 //!
-//! Phase 5 ships the contract ([`vh_licensing_sdk::LicensingApi`]), its REST routes under
-//! `/cf/licensing/v1`, the GTS types the gear owns and the PEP call of every method; each
-//! method then answers `501 Unimplemented` until phase 7 implements it.
+//! Serves [`vh_licensing_sdk::LicensingApi`] under `/cf/licensing/v1`: the plan catalog
+//! (configuration), the plan each account holds and the self-service plan change.
+//! Phase 7 projects the plans onto License Enforcement and Quota Enforcement and
+//! counts usage.
 #![deny(clippy::disallowed_methods)]
 
 pub mod api;

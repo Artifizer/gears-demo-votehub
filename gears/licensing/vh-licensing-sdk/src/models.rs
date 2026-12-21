@@ -73,8 +73,10 @@ pub struct License {
     pub overridden: Vec<String>,
     /// Current usage.
     pub usage: Usage,
-    /// When the plan last changed.
-    pub changed_at: DateTime<Utc>,
+    /// When the plan was last assigned; absent while the account is on the default plan
+    /// without an assignment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changed_at: Option<DateTime<Utc>>,
 }
 
 /// A plan switch (self-service, no payment).
