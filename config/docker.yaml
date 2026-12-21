@@ -21,7 +21,7 @@ logging:
 gears:
   api-gateway:
     config:
-      bind_addr: "0.0.0.0:8087"
+      bind_addr: "0.0.0.0:8077"
       prefix_path: "/cf"
       enable_docs: true
       cors_enabled: true

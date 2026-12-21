@@ -3,8 +3,15 @@
 
 # Keep in step with rust-toolchain.toml.
 FROM rust:1.98.1-trixie AS build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends cmake protobuf-compiler libprotobuf-dev \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
-COPY rust-toolchain.toml Cargo.toml Cargo.lock ./
+# Install the toolchain and components from rust-toolchain.toml in a layer of their
+# own, so they are downloaded again only when that file changes.
+COPY rust-toolchain.toml ./
+RUN rustup toolchain install && rustup show active-toolchain
+COPY Cargo.toml Cargo.lock ./
 COPY apps ./apps
 COPY libs ./libs
 COPY gears ./gears
@@ -22,8 +29,8 @@ COPY --from=build /votehub-server /usr/local/bin/votehub-server
 COPY config /etc/votehub
 USER votehub
 ENV VOTEHUB_CONFIG=/etc/votehub/docker.yaml
-EXPOSE 8087
+EXPOSE 8077
 HEALTHCHECK --interval=5s --timeout=3s --start-period=20s --retries=12 \
-  CMD curl -fsS http://127.0.0.1:8087/cf/readyz || exit 1
+  CMD curl -fsS http://127.0.0.1:8077/cf/readyz || exit 1
 ENTRYPOINT ["/usr/local/bin/votehub-server"]
 CMD ["run"]

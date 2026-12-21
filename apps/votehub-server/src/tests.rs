@@ -9,7 +9,7 @@ fn port_override_keeps_the_host() {
     let mut config = AppConfig::default();
     config.gears.insert(
         "api-gateway".to_owned(),
-        serde_json::json!({ "config": { "bind_addr": "0.0.0.0:8087" } }),
+        serde_json::json!({ "config": { "bind_addr": "0.0.0.0:8077" } }),
     );
     apply_port_override(&mut config, 9000).unwrap();
     assert_eq!(bind_addr(&config), Some("0.0.0.0:9000"));
@@ -27,7 +27,7 @@ fn port_override_rejects_an_empty_host() {
     let mut config = AppConfig::default();
     config.gears.insert(
         "api-gateway".to_owned(),
-        serde_json::json!({ "config": { "bind_addr": ":8087" } }),
+        serde_json::json!({ "config": { "bind_addr": ":8077" } }),
     );
     assert!(apply_port_override(&mut config, 9002).is_err());
 }

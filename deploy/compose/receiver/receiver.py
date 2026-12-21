@@ -7,7 +7,7 @@
 * `GET /`: an HTML page listing the received requests, newest first (refreshes itself).
 * `GET /requests`: the same list as JSON. `DELETE /requests`: clears it.
 
-Keeps the last MAX_REQUESTS requests in memory. Listens on 0.0.0.0:$PORT (default 8090).
+Keeps the last MAX_REQUESTS requests in memory. Listens on 0.0.0.0:$PORT (default 8074).
 """
 from __future__ import annotations
 
@@ -107,6 +107,6 @@ def page(items: list[dict]) -> str:
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", "8090"))
+    port = int(os.environ.get("PORT", "8074"))
     print(f"webhook receiver on :{port}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()  # noqa: S104

@@ -42,15 +42,15 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "http://localhost:5173/*",
-        "http://localhost:8080/*"
+        "http://localhost:8078/*"
       ],
       "webOrigins": [
         "http://localhost:5173",
-        "http://localhost:8080"
+        "http://localhost:8078"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:8080/*"
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:8078/*"
       },
       "protocolMappers": [
         {

@@ -114,22 +114,26 @@ jobs:
       - uses: actions/checkout@v4
       - name: Start the launcher
         run: make demo
+      - name: Web UI (index and a client-side route)
+        run: |
+          curl -fsS http://localhost:8078/ | grep -q '<div id="root"'
+          curl -fsS http://localhost:8078/some/client/route | grep -q '<div id="root"'
       - name: OpenAPI UI and spec through the server
         run: |
-          curl -fsS http://localhost:8087/cf/docs -o /dev/null
-          curl -fsS http://localhost:8087/cf/openapi.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["info"]["title"] == "VoteHub API"'
-          python3 testing/e2e/smoke.py --url http://localhost:8087
+          curl -fsS http://localhost:8077/cf/docs -o /dev/null
+          curl -fsS http://localhost:8077/cf/openapi.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["info"]["title"] == "VoteHub API"'
+          python3 testing/e2e/smoke.py --url http://localhost:8077
       - name: Keycloak realm and sign-in page
         run: |
-          for i in $(seq 1 60); do curl -fsS http://localhost:8180/realms/votehub/.well-known/openid-configuration -o /dev/null && break; sleep 2; done
-          curl -fsS http://localhost:8180/realms/votehub/.well-known/openid-configuration | python3 -c 'import json,sys; assert json.load(sys.stdin)["issuer"].endswith("/realms/votehub")'
-          curl -fsS -o /dev/null "http://localhost:8180/realms/votehub/protocol/openid-connect/auth?client_id=votehub-web&response_type=code&scope=openid&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fcallback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+          for i in $(seq 1 60); do curl -fsS http://localhost:8076/realms/votehub/.well-known/openid-configuration -o /dev/null && break; sleep 2; done
+          curl -fsS http://localhost:8076/realms/votehub/.well-known/openid-configuration | python3 -c 'import json,sys; assert json.load(sys.stdin)["issuer"].endswith("/realms/votehub")'
+          curl -fsS -o /dev/null "http://localhost:8076/realms/votehub/protocol/openid-connect/auth?client_id=votehub-web&response_type=code&scope=openid&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fcallback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
       - name: Mailpit, receiver, OpenBao
         run: |
-          curl -fsS http://localhost:8025/api/v1/info -o /dev/null
-          curl -fsS -X POST -d '{"ping":true}' http://localhost:8090/ci -o /dev/null
-          curl -fsS http://localhost:8090/requests | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["path"] == "/ci"'
-          curl -fsS http://localhost:8200/v1/sys/health -o /dev/null
+          curl -fsS http://localhost:8075/api/v1/info -o /dev/null
+          curl -fsS -X POST -d '{"ping":true}' http://localhost:8074/ci -o /dev/null
+          curl -fsS http://localhost:8074/requests | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["path"] == "/ci"'
+          curl -fsS http://localhost:8073/v1/sys/health -o /dev/null
       - name: Logs
         if: failure()
         run: docker compose -f deploy/compose/compose.yaml logs --no-color

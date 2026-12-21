@@ -1,16 +1,17 @@
 # Desktop launcher
 
-`make demo` (from the repository root) builds `votehub-server` and starts, all bound
-to `127.0.0.1`:
+`make demo` (from the repository root) builds `votehub-server` and the web UI and
+starts, all bound to `127.0.0.1`:
 
 | Service | URL | Notes |
 |---------|-----|-------|
-| VoteHub API (OpenAPI UI) | <http://localhost:8087/cf/docs> | `votehub-server` with `config/docker.yaml` |
-| Keycloak | <http://localhost:8180/realms/votehub/account> | realm `votehub`, imported from `keycloak/votehub-realm.json` |
-| Keycloak admin console | <http://localhost:8180/admin> | `admin` / `KEYCLOAK_ADMIN_PASSWORD` |
-| Mailpit | <http://localhost:8025> | every mail Keycloak sends |
-| Webhook receiver | <http://localhost:8090> | `receiver/receiver.py`; paths ending in `/fail` answer 500 |
-| OpenBao (dev mode) | <http://localhost:8200> | root token `OPENBAO_DEV_ROOT_TOKEN` |
+| **VoteHub web UI** | <http://localhost:8078> | `apps/web-mock`, served by nginx; mock data in the browser, no API calls yet |
+| VoteHub API (OpenAPI UI) | <http://localhost:8077/cf/docs> | `votehub-server` with `config/docker.yaml` |
+| Keycloak | <http://localhost:8076/realms/votehub/account> | realm `votehub`, imported from `keycloak/votehub-realm.json` |
+| Keycloak admin console | <http://localhost:8076/admin> | `admin` / `KEYCLOAK_ADMIN_PASSWORD` |
+| Mailpit | <http://localhost:8075> | every mail Keycloak sends |
+| Webhook receiver | <http://localhost:8074> | `receiver/receiver.py`; paths ending in `/fail` answer 500 |
+| OpenBao (dev mode) | <http://localhost:8073> | root token `OPENBAO_DEV_ROOT_TOKEN` |
 | PostgreSQL | inside the compose network only | databases `votehub`, `keycloak` |
 
 `make demo-down` stops it and keeps the data; `make demo-clean` deletes the data too;
@@ -38,4 +39,5 @@ realm is never used outside it). Tenant ids match the static tenant tree in
 * Keycloak's own registration form is off by design (DESIGN §6.2); VoteHub sign-up
   pages arrive with `vh-onboarding`. GitHub/Google brokering and the VoteHub theme are
   phase 6 too.
-* No web container yet: `apps/web-mock` arrives in phase 6.
+* The web UI is `apps/web-mock`: it runs on in-browser mock data and does not call
+  `votehub-server` or sign in with Keycloak yet (phase 6).

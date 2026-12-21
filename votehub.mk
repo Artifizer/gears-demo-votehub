@@ -167,16 +167,17 @@ all: ci coverage web-check build e2e
 
 .PHONY: demo demo-down demo-logs demo-clean
 
-# Start the desktop launcher: Postgres, Keycloak, OpenBao, Mailpit, receiver, server
+# Start the desktop launcher: web UI, server, Postgres, Keycloak, OpenBao, Mailpit, receiver
 demo:
 	$(COMPOSE) up -d --build --wait
 	@echo ""
-	@echo "  VoteHub API docs    http://localhost:8087/cf/docs"
-	@echo "  Keycloak sign-in    http://localhost:8180/realms/votehub/account"
-	@echo "  Keycloak admin      http://localhost:8180/admin  (admin / see deploy/compose/.env)"
-	@echo "  Mailpit             http://localhost:8025"
-	@echo "  Webhook receiver    http://localhost:8090"
-	@echo "  OpenBao             http://localhost:8200"
+	@echo "  VoteHub web UI      http://localhost:8078"
+	@echo "  VoteHub API docs    http://localhost:8077/cf/docs"
+	@echo "  Keycloak sign-in    http://localhost:8076/realms/votehub/account"
+	@echo "  Keycloak admin      http://localhost:8076/admin  (admin / see deploy/compose/.env)"
+	@echo "  Mailpit             http://localhost:8075"
+	@echo "  Webhook receiver    http://localhost:8074"
+	@echo "  OpenBao             http://localhost:8073"
 	@echo ""
 
 ## Stop the desktop launcher (keeps data)

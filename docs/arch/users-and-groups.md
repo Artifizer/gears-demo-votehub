@@ -156,7 +156,7 @@ keycloak-idp-plugin:
     security_context:
       platform_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"   # default is …0001
     keycloak:
-      base_url: "http://keycloak:8180"
+      base_url: "http://keycloak:8076"
       # bootstrap_admin / realm_admin clients and secrets: from the environment
     tenant_facade:
       tenant_group_root: "/tenants"

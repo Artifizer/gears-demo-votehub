@@ -272,7 +272,7 @@ constructorfabric/gears-rust#6713; the summary there is
   `allow_insecure_http_for_tests()`, behind the `test-util` Cargo feature. Startup fails
   with "`s2s_oauth.discovery_url` must use https".
 * **Why VoteHub needs it.** The desktop launcher runs Keycloak on
-  `http://localhost:8180`, and CI uses a mock OIDC provider; both are local and offline
+  `http://localhost:8076`, and CI uses a mock OIDC provider; both are local and offline
   (VH-DEP-001). Building production gears with a test feature is not acceptable.
 * **Component to change.** OIDC AuthN plugin: an explicit, logged configuration opt-in
   for HTTP limited to loopback / private hosts (as OAGW's `allow_http_upstream` does).
