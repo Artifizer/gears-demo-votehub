@@ -46,7 +46,10 @@ export function ForYouPage() {
       <div data-slot="stats" className="grid grid-cols-3 gap-2 sm:gap-4">
         <Stat icon={<Inbox />} label="Waiting for your vote" value={loading ? undefined : open.length} tone="primary" />
         <Stat icon={<CheckCheck />} label="Votes cast" value={participations.data?.length} />
-        <Stat icon={<Trophy />} label="Results released" value={results.data?.length} />
+        {/* Results are mocked until the Results Engine is built: no invented number here. */}
+        {isMock("elections") && (
+          <Stat icon={<Trophy />} label="Results released" value={results.data?.length} />
+        )}
       </div>
 
       <section className="space-y-3">
