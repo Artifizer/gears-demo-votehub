@@ -215,14 +215,20 @@ gears:
       projection_retry: { initial: "1s", max: "60s" }
 ```
 
-## 5. State after phase 6 vs. target
+## 5. Current state vs. target
 
-| Aspect | Now | Target (phase 7) |
+| Aspect | Now | Target |
 |--------|-----|------------------|
 | `vh-licensing` | catalog in the gear's configuration (`gears.licensing.config.catalog`; the three tiers are the default), plan per account in `vh_licensing_account_plans`, License API | overrides, `plan_changed` event |
 | License / Quota gears | linked, no grants and no caps, so every check is denied | plans projected onto them |
-| Checks | none | schedule/open/cast as in §3.2 |
-| License page | plan, catalog and plan change are live; usage is `MOCK` | live |
+| Active elections | `vh-licensing` counts them itself: `POST /active-elections` adds the election if the plan has room, in one conditional update (`429` otherwise); `DELETE` gives it back. Both are idempotent by election id | Quota Enforcement (§3.2) |
+| Secret ballots | read from the account's plan; scheduling answers `400` with `SECRET_BALLOTS_NOT_LICENSED` | License Resolver, `403` |
+| Upgrade | Election Manager reads the licence of its scheduled and open elections every minute and raises `voter_limit`; it never lowers it | consumer of `plan_changed` (§3.4) |
+| `voter_limit` on cast | stored on the election, not enforced | Ballot Box |
+| License page | plan, catalog, plan change, active elections and largest electorate are live; ballots cast is `MOCK` | live |
+
+Election Manager notes in its row that it is about to take a unit before it asks for one. If
+a server stops between the two steps, the scheduler finds the note and returns the unit.
 
 The account is the caller's organization: a faculty administrator reads the university's
 licence and cannot change it.

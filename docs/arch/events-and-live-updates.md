@@ -177,6 +177,15 @@ sequenceDiagram
 On `elections.closed`, Results Engine waits until it has consumed the `ballots` topic up
 to the close before reconciling (DESIGN §8.2).
 
+### 4.3 Publishing now
+
+Election Manager is the first producer. Its outbox delivers `elections.lifecycle` and
+`elections.invitations` as the gear's service identity. The broker asks the PDP twice per
+event: may this identity publish in the event's tenant, and may it publish this event type.
+An event refused by the PDP goes to the outbox's dead letters
+(`toolkit_outbox_dead_letters`) and is not retried, while the request that caused it has
+already succeeded. `testing/e2e/events.py` therefore checks both stores.
+
 ## 5. Live updates to browsers
 
 ### 5.1 Coalesced live topic

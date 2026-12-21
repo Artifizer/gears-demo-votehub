@@ -189,14 +189,15 @@ Election collection type, registered by `vh-elections`:
 `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` with a membership schema that
 admits `gts.vh.votehub.elections.election.v1~`.
 
-## State after phase 6
+## Current state
 
 | Aspect | Now | Later |
 |--------|-----|-------|
 | Users | created through AM: demo data, sign-up, invitation | same |
 | Groups | Resource Group, managed in Vote Admin | AM-owned groups (PG-04) |
 | Roles | Access gear (interim PDP) | RBAC |
-| Eligibility, collections | mock | phase 7 |
+| Eligibility | live: Election Manager freezes the members who hold `voter` at opening | same |
+| Election collections | the type is registered and elections can name a group; no screen creates one | managers scoped to collections |
 
 ## Testing
 

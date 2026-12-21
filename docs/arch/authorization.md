@@ -163,7 +163,7 @@ Resource types are VoteHub GTS types (vendor `vh`, package `votehub`, namespace 
 | `GET /elections`, `GET /elections/{id}` | `gts.vh.votehub.elections.election.v1~` | `list`, `get` | Admin, Manager, Obs., Aud. |
 | `GET /me/elections`, voting-panel intro | `gts.vh.votehub.elections.election.v1~` | `list_eligible`, `get_eligible` | `voter` (Election Manager joins the snapshot) |
 | `POST /elections` | `gts.vh.votehub.elections.election.v1~` | `create` | Admin, Manager (target collection) |
-| `PATCH`, `DELETE /elections/{id}` (draft only) | `gts.vh.votehub.elections.election.v1~` | `update`, `delete` | Admin, Manager |
+| `PATCH`, `DELETE /elections/{id}` (a scheduled or open election takes a new title, description and end time only) | `gts.vh.votehub.elections.election.v1~` | `update`, `delete` | Admin, Manager |
 | `:schedule`, `:unschedule`, `:open`, `:close`, `:release` | `gts.vh.votehub.elections.election.v1~` | `schedule`, `unschedule`, `open`, `close`, `release` | Admin, Manager |
 | `GET /elections/{id}/eligibility` | `gts.vh.votehub.elections.eligibility.v1~` | `get` (count) / `list` (members) | count: Admin, Manager, Obs.; list: Admin, Manager |
 | `GET /elections/{id}/ballot-form` | `gts.vh.votehub.ballot_box.ballot_form.v1~` | `get` | `voter`, Admin, Manager (preview) |
@@ -232,6 +232,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-61646d696e00"   # platform.admin
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: product_admin
+        - subject_id: "00000000-7668-5b42-9538-656c65637469"   # Election Manager itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: election_service
 ```
 
 ## 6. Interim state vs. target
@@ -257,7 +260,12 @@ gears:
 Its own API serves Vote Admin: `GET /cf/access/v1/me` (roles per tenant with the tenant's
 type, and the caller's groups), `GET/POST /role-assignments` and
 `DELETE /role-assignments/{id}`. A `platform_operator` grantee, assignable only by
-configuration, is the identity Onboarding provisions with. The PEP code of other gears does
+configuration, is the identity Onboarding provisions with. `election_service`, configured the
+same way, is Election Manager's own identity: it reads groups, memberships, role holders and
+the licence of every organization, takes active-election units and publishes election events,
+and nothing else. For an event type the PDP takes the event's tenant from `owner_tenant_id`,
+which must be within the publisher's reach: the broker sends the publisher's own tenant as
+the context. The PEP code of other gears does
 not change when RBAC replaces the plugin; the role screens then move to RBAC's API.
 
 ## 7. Testing

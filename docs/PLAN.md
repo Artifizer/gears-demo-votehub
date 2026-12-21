@@ -272,9 +272,14 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 
 ## Phase 7 — Business gears
 
-- [ ] **Voting methods** (single, multiple, rating) with schemas
-- [ ] **Election Manager** — lifecycle, scheduler, sending to Resource Group groups,
-      eligibility snapshot, per-voter `invited` events, licence checks
+- [x] **Voting methods** (single, multiple, rating) with schemas
+- [x] **Election Manager** — lifecycle, scheduler, sending to Resource Group groups,
+      eligibility snapshot, per-voter `invited` events, licence checks; its screens in
+      Vote Admin and the user panel are live
+  - [ ] release after reconciliation: refused until the Results Engine exists
+  - [ ] election collections and managers scoped to them
+        ([authorization.md](arch/authorization.md#6-interim-state-vs-target))
+  - [ ] demo elections in `config/demo-data.json`, once ballots can be cast
 - [ ] **Ballot Box** — acceptance, uniqueness, open and sealed ballots, outbox
 - [ ] **Results Engine** — exactly-once turnout/tallies, reconciliation, quorum, release
       gate, dashboards
@@ -283,8 +288,10 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 - [ ] **Notification Manager** — webhooks via OAGW + CredStore, delivery history, emails
 - [ ] **Product Admin** — registry and admin contracts in every gear
 
-Each: contract → implementation → migrations → unit and DB tests → e2e → remove MSW
-handlers and `MOCK` badges for that gear.
+Each: contract → implementation → migrations → unit and DB tests → e2e → remove the
+mock (`apps/web-mock/src/mocks`) and `MOCK` badges for that gear. The gears are built in the
+order above and their screens connected one by one, so the MSW handlers of phase 6.1 are not
+needed any more.
 
 ## Phase 8 — Integration, demo and hardening
 

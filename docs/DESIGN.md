@@ -403,8 +403,11 @@ State machine:
 | `closed` | release (manager, after reconciliation succeeded) | `released` | emit `election.released` → visible to voters, webhook sent |
 | `scheduled` | unschedule | `draft` | emit `election.unscheduled` (frees the active slot) |
 
-Scheduler: one worker per gear, leader-elected through Cluster in the distributed shape;
-transitions with `SELECT … FOR UPDATE SKIP LOCKED`.
+Scheduler: one worker per server. Every write names the revision it read
+(`UPDATE … WHERE revision = …`), so of two servers, or a server and a manager, exactly one
+makes a transition; the other sees a conflict and moves on. No leader election is needed.
+The clock opens an election even when nobody in its groups may vote; a manager who tries the
+same is told so.
 
 ### 7.2 Ballot Box (`vh_ballot_box`)
 
@@ -617,8 +620,8 @@ The three tiers from the PRD apply per account (top-level tenant):
     (§17 item 9; [arch/licensing.md](arch/licensing.md)).
 * `voters_per_election` is snapshotted onto the election at scheduling or opening
   (`voter_limit`) and enforced atomically by Ballot Box (§8.1); a plan upgrade raises the
-  limit of the account's scheduled and open elections (Election Manager consumes
-  `plan_changed`); a downgrade never lowers it (PRD D2, VH-LIC-006).
+  limit of the account's scheduled and open elections (Election Manager reads the licence
+  again every minute); a downgrade never lowers it (PRD D2, VH-LIC-006).
 * Downgrades never delete or close anything.
 * `secret_ballots` is checked through License Resolver `is_licensed` on schedule and on
   open-from-draft.
@@ -737,7 +740,7 @@ only VoteHub route that creates users, because it runs before the caller has a t
 |---------|---------|------------|
 | Processes | `votehub-server` (all gears in-process) | Flight Control pod; IAM, Event Broker, CredStore, OAGW pods; one pod per VoteHub gear |
 | Launcher | `make demo` / `docker compose up`: Postgres, Keycloak (realm import with seed users), OpenBao, Mailpit + HTTP receiver, server, web | Helm umbrella chart `votehub` depending on platform charts |
-| Seed | Onboarding loads `config/demo-data.json` (universities, users, groups, roles, plans) at the first start; elections follow in phase 7 | same setting |
+| Seed | Onboarding loads `config/demo-data.json` (universities, users, groups, roles, plans) at the first start; elections follow once ballots can be cast | same setting |
 | Event Broker | standalone topology (in-process cluster provider, Postgres storage backend) | cluster topology: ≥ 2 ingest, ≥ 2 delivery, 1 dispatcher; shared durable backend; Cluster provider |
 | Keycloak | container with realm import (VoteHub theme, verify email, forgot password, brute force, GitHub/Google IdPs off unless client ids set, a second realm as demo social provider); SMTP → Mailpit | Keycloak Helm chart (or customer's Keycloak); SMTP relay |
 | Offline | images pulled once; no external calls (CDNs); social login is the one feature that needs the internet | — |
@@ -750,7 +753,7 @@ only VoteHub route that creates users, because it runs before the caller has a t
 | Level | Covers | Tooling |
 |-------|--------|---------|
 | Unit | state machine, method plugins (validation, counting), reconciliation math, PEP calls | `cargo test`, 90% coverage gate (C7) |
-| DB behaviour | unique participation under concurrency, conditional counters, outbox, processed-events idempotency, scheduler with `SKIP LOCKED` | Postgres in containers (`cf-gears-test-containers` is not published yet: §17 item 14) |
+| DB behaviour | unique participation under concurrency, conditional counters, outbox, processed-events idempotency, one winner per transition | Postgres in containers (`cf-gears-test-containers` is not published yet: §17 item 14) |
 | Contract | every SDK contract in-process and over gRPC (C3) | toolkit-contract test harness |
 | API e2e | the demo scenario steps 1–9 as tests; tenant isolation on every endpoint; "admin role alone cannot vote"; secret ballots never exposed (API, events, logs, admin) | Playwright API |
 | UI e2e | panels by role; mock badges | Playwright |
