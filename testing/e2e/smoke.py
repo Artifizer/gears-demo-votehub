@@ -109,9 +109,6 @@ def checks(base: str) -> list[str]:
         for api in PLATFORM_APIS + VOTEHUB_APIS:
             if api not in served:
                 failures.append(f"/cf/openapi.json: no paths under /{api}")
-    status, ctype, body = get(f"{base}/cf/elections/v1/elections", "dev-nb.manager")
-    if status != 501 or "problem+json" not in ctype:
-        failures.append(f"/cf/elections/v1/elections: HTTP {status}, {ctype!r} (want a 501 problem)")
     status, _, body = get(f"{base}/cf/onboarding/v1/config")
     if status != 200 or "self_registration" not in body:
         failures.append(f"/cf/onboarding/v1/config: HTTP {status}")
@@ -121,11 +118,22 @@ def checks(base: str) -> list[str]:
     return failures
 
 
+def stubs(base: str) -> list[str]:
+    """A gear that is not built yet says so."""
+    failures: list[str] = []
+    status, ctype, body = get(f"{base}/cf/elections/v1/elections", "dev-nb.manager")
+    if status != 501 or "problem+json" not in ctype:
+        failures.append(f"/cf/elections/v1/elections: HTTP {status}, {ctype!r} (want a 501 problem)")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--binary", default="target/debug/votehub-server")
     parser.add_argument("--config", default="config/e2e.yaml")
     parser.add_argument("--url", help="check a running server instead of starting one")
+    parser.add_argument("--public-only", action="store_true",
+                        help="only what needs no sign-in: the launcher takes Keycloak's tokens alone")
     parser.add_argument("--timeout", type=float, default=60)
     args = parser.parse_args()
 
@@ -138,8 +146,10 @@ def main() -> int:
         )
     try:
         wait_ready(base, args.timeout, proc)
-        wait_demo_data(base, args.timeout)
-        failures = checks(base) + identity.checks(base)
+        failures = checks(base)
+        if not args.public_only:
+            wait_demo_data(base, args.timeout)
+            failures += stubs(base) + identity.checks(base)
     except RuntimeError as err:
         failures = [str(err)]
     finally:

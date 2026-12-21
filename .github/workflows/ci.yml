@@ -132,7 +132,7 @@ jobs:
         run: |
           curl -fsS http://localhost:8077/cf/docs -o /dev/null
           curl -fsS http://localhost:8077/cf/openapi.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["info"]["title"] == "VoteHub API"'
-          python3 testing/e2e/smoke.py --url http://localhost:8077
+          python3 testing/e2e/smoke.py --url http://localhost:8077 --public-only
       - name: Keycloak realm and sign-in page
         run: |
           for i in $(seq 1 60); do curl -fsS http://localhost:8076/realms/votehub/.well-known/openid-configuration -o /dev/null && break; sleep 2; done
