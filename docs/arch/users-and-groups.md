@@ -24,8 +24,8 @@ truth behind AM's IdP contract); groups and memberships are RG's. VoteHub stores
 | Concept | Owner | Identifier / type | Notes |
 |---------|-------|-------------------|-------|
 | User | AM, through the Keycloak IdP plugin | `gts.cf.core.am.user.v1~`; id = Keycloak user id | belongs to **one** tenant (VH-ORG-008) |
-| User group | RG, AM's type | `gts.cf.core.rg.group.v2~cf.core.am.user_group.v1~` | tenant-scoped, nestable, members are users |
-| Election collection | RG, VoteHub's type | `gts.cf.core.rg.group.v2~vh.votehub.elections.collection.v1~` | members are `gts.vh.votehub.elections.election.v1~` |
+| User group | RG, AM's type | `gts.cf.core.rg.group.v1~cf.core.am.user_group.v1~` | tenant-scoped, nestable, members are users |
+| Election collection | RG, VoteHub's type | `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` | members are `gts.vh.votehub.elections.election.v1~` |
 | Role assignment | RBAC (interim PDP until it ships) | role × (user or group) × tenant [× collection] | inherited by managed sub-tenants |
 | Eligibility snapshot | `vh-elections` (`vh_elections.eligibility_snapshot`) | (election_id, user_id), unique | frozen at opening; turnout denominator |
 
@@ -174,7 +174,7 @@ vh-onboarding:
 ```
 
 Election collection type, registered by `vh-elections`:
-`gts.cf.core.rg.group.v2~vh.votehub.elections.collection.v1~` with a membership schema that
+`gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` with a membership schema that
 admits `gts.vh.votehub.elections.election.v1~`.
 
 ## Phase-0 state vs. target

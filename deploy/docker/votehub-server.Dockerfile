@@ -6,6 +6,8 @@ FROM rust:1.98.1-trixie AS build
 WORKDIR /src
 COPY rust-toolchain.toml Cargo.toml Cargo.lock ./
 COPY apps ./apps
+COPY libs ./libs
+COPY gears ./gears
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --locked --release -p votehub-server \

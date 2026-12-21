@@ -1,0 +1,12 @@
+{
+  "id": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.admin.resource_provider.v1~vh.votehub.notifications.admin_provider.v1",
+  "vendor": "vh",
+  "priority": 0,
+  "properties": {
+    "gear": "notifications",
+    "resource_types": [
+      "gts.vh.votehub.admin.webhook_endpoint.v1~",
+      "gts.vh.votehub.admin.delivery.v1~"
+    ]
+  }
+}

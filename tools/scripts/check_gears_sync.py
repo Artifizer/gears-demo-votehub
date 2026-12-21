@@ -10,7 +10,9 @@ every gear listed in Gears.toml this checks that
 * apps/votehub-server/Cargo.toml depends on it;
 * apps/votehub-server/src/registered_gears.rs links it (`use <crate> as _;`);
 
-and that registered_gears.rs links nothing that Gears.toml leaves out.
+For a VoteHub gear (`source = "local"`, phase 5) the crate is `package`: it must be a
+workspace member with a `[workspace.dependencies]` path entry, a dependency of the
+server and linked. registered_gears.rs must link nothing that Gears.toml leaves out.
 
 Python 3.9 has no tomllib: the files are read with patterns that fit their layout.
 
@@ -26,6 +28,10 @@ GEAR = re.compile(
     r'\{\s*source\s*=\s*"remote"\s*,\s*name\s*=\s*"([^"]+)"\s*,'
     r'\s*package\s*=\s*"([^"]+)"\s*,\s*version\s*=\s*"([^"]+)"\s*\}'
 )
+LOCAL = re.compile(
+    r'\{\s*source\s*=\s*"local"\s*,\s*name\s*=\s*"([^"]+)"\s*,\s*package\s*=\s*"([^"]+)"\s*\}'
+)
+WS_PATH = re.compile(r'^([a-z0-9_-]+)\s*=\s*\{\s*path\s*=\s*"([^"]+)"', re.M)
 ENV = re.compile(r"^\[apps\.votehub\.([a-z0-9_-]+)\]\s*$", re.M)
 WS_DEP = re.compile(
     r'^([a-z0-9_-]+)\s*=\s*\{\s*package\s*=\s*"([^"]+)"\s*,\s*version\s*=\s*"([^"]+)"',
@@ -42,11 +48,15 @@ def section(text: str, header: str) -> str:
 
 
 def env_gears(manifest: str) -> dict[str, set[tuple[str, str, str]]]:
+    """Gears per environment: (name, package, version); version is "local" for VoteHub gears."""
     envs: dict[str, set[tuple[str, str, str]]] = {}
     marks = list(ENV.finditer(manifest))
     for i, mark in enumerate(marks):
         end = marks[i + 1].start() if i + 1 < len(marks) else len(manifest)
-        envs[mark.group(1)] = set(GEAR.findall(manifest[mark.end() : end]))
+        body = manifest[mark.end() : end]
+        gears = set(GEAR.findall(body))
+        gears |= {(name, package, "local") for name, package in LOCAL.findall(body)}
+        envs[mark.group(1)] = gears
     return envs
 
 
@@ -70,8 +80,23 @@ def main() -> int:
 
     ws_deps = {key: (pkg, ver) for key, pkg, ver in WS_DEP.findall(section(cargo, "[workspace.dependencies]"))}
     server_deps = set(SERVER_DEP.findall(section(server, "[dependencies]")))
+    ws_paths = dict(WS_PATH.findall(section(cargo, "[workspace.dependencies]")))
+    members = set(re.findall(r'^\s*"([^"]+)",', section(cargo, "[workspace]"), re.M))
     names = set()
     for name, package, version in sorted(reference):
+        if version == "local":
+            crate = package.replace("-", "_")
+            names.add(crate)
+            if ws_paths.get(package) not in members:
+                errors.append(
+                    f"Cargo.toml: {package} needs a [workspace.dependencies] path entry that is "
+                    f"a workspace member (path {ws_paths.get(package)!r})"
+                )
+            if package not in server_deps:
+                errors.append(f"apps/votehub-server/Cargo.toml: no dependency on {package}")
+            if crate not in linked:
+                errors.append(f"registered_gears.rs: {package} is not linked (use {crate} as _;)")
+            continue
         names.add(name.replace("-", "_"))
         if ws_deps.get(name) != (package, version):
             errors.append(

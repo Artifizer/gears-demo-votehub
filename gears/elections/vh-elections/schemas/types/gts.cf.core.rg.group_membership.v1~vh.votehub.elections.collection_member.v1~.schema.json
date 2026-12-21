@@ -1,0 +1,23 @@
+{
+  "$id": "gts://gts.cf.core.rg.group_membership.v1~vh.votehub.elections.collection_member.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.rg.group_membership.v1~"
+    },
+    {
+      "type": "object",
+      "required": [
+        "resource_type"
+      ],
+      "properties": {
+        "resource_type": {
+          "type": "string",
+          "x-gts-type-ref": "gts.vh.votehub.elections.election.v1~"
+        }
+      }
+    }
+  ],
+  "description": "Allowed resource types for VoteHub election collections: elections",
+  "type": "object"
+}

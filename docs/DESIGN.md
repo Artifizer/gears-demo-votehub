@@ -360,8 +360,8 @@ into AM's Keycloak plugin later.
 
 | Group kind | Resource Group type (registered in Types Registry) | Members | Used for |
 |------------|----------------------------------------------------|---------|----------|
-| User group | `gts.cf.core.rg.group.v2~cf.core.am.user_group.v1~` (AM's) | users (`gts.cf.core.am.user.v1~`) | election audiences, role assignment to groups |
-| Election collection | `gts.cf.core.rg.group.v2~vh.votehub.elections.collection.v1~` (VoteHub's) | elections (`gts.vh.votehub.elections.election.v1~`) | election manager scope |
+| User group | `gts.cf.core.rg.group.v1~cf.core.am.user_group.v1~` (AM's) | users (`gts.cf.core.am.user.v1~`) | election audiences, role assignment to groups |
+| Election collection | `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` (VoteHub's) | elections (`gts.vh.votehub.elections.election.v1~`) | election manager scope |
 
 * The Vote Admin panel manages user groups through the Resource Group API directly
   (create, nest, add/remove members); VoteHub stores no group data.

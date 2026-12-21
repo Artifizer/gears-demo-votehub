@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.ballot_box.ballot_cast.v1",
+  "resource_type": "gts.vh.votehub.ballot_box.ballot.v1~",
+  "action": "cast",
+  "display_name": "Cast a ballot"
+}

@@ -55,7 +55,26 @@ gears:
     database:
       server: "local"
       file: "types_registry.db"
-    config: {}
+    config:
+      # VoteHub's GTS documents (vendor `vh`), published by its gears before any
+      # `init` (docs/arch/gears.md §2). Vendor `cf` is admitted without an entry.
+      registration_policy:
+        "gts.vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.events.topic.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.events.event.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.rg.group.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.rg.group_membership.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.lic.res.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.toolkit.authz.permission.v1~vh.votehub.*":
+          allowed_vendors: [vh]
   authn-resolver:
     config:
       vendor: "constructorfabric"
@@ -235,3 +254,37 @@ gears:
     config:
       vendor: "constructorfabric"
       priority: 100
+
+  # ---- VoteHub gears (phase 5, docs/arch/gears.md §2) ----
+  # Contracts and REST routes; every operation asks the PDP, then answers 501 until
+  # phase 7 implements it.
+  elections:
+    # Election Manager: elections, lifecycle, eligibility snapshot
+    config: {}
+  ballot-box:
+    # Ballot Box: ballots, one per voter
+    config: {}
+  results:
+    # Results Engine: turnout, tallies, reconciliation
+    config: {}
+  notifications:
+    # Notification Manager: webhooks, deliveries, messages
+    config: {}
+  method-single:
+    # Voting method plugin: single choice
+    config: {}
+  method-multiple:
+    # Voting method plugin: multiple choice
+    config: {}
+  method-rating:
+    # Voting method plugin: rating
+    config: {}
+  onboarding:
+    # Onboarding: public self-service sign-up
+    config: {}
+  licensing:
+    # Licensing: plan catalog and account plans
+    config: {}
+  product-admin:
+    # Product Admin: admin-resource registry, audit
+    config: {}

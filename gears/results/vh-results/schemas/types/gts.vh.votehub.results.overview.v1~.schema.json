@@ -1,0 +1,20 @@
+{
+  "$id": "gts://gts.vh.votehub.results.overview.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Overview of a tenant's elections for dashboards.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

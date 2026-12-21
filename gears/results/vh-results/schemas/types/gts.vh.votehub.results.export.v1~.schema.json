@@ -1,0 +1,24 @@
+{
+  "$id": "gts://gts.vh.votehub.results.export.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "An export of an election's results.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "election_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

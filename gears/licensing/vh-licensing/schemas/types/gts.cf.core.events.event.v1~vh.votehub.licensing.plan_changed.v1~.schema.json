@@ -1,0 +1,57 @@
+{
+  "$id": "gts://gts.cf.core.events.event.v1~vh.votehub.licensing.plan_changed.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "An account's plan changed; Election Manager raises voter limits.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.events.event.v1~"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "plan_id": {
+              "type": "string",
+              "enum": [
+                "show_of_hands",
+                "town_hall",
+                "referendum"
+              ]
+            },
+            "previous_plan_id": {
+              "type": "string",
+              "enum": [
+                "show_of_hands",
+                "town_hall",
+                "referendum"
+              ]
+            }
+          },
+          "required": [
+            "account_id",
+            "plan_id",
+            "previous_plan_id"
+          ]
+        }
+      },
+      "required": [
+        "data"
+      ]
+    }
+  ],
+  "x-gts-traits": {
+    "topic": "gts.cf.core.events.topic.v1~vh.votehub.licensing.plans.v1",
+    "allowed_subject_types": [
+      "gts.cf.core.am.tenant.v1~"
+    ],
+    "partition_key": "/subject_tenant"
+  }
+}

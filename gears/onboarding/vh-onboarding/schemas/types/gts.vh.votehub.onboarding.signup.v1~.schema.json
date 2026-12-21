@@ -1,0 +1,23 @@
+{
+  "$id": "gts://gts.vh.votehub.onboarding.signup.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "A self-service sign-up: the organization and first user it creates (ADR-0018).",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

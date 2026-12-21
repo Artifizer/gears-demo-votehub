@@ -1,0 +1,5 @@
+{
+  "id": "gts.cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1",
+  "description": "VoteHub accepted ballots (choices only for open ballots)",
+  "retention": "P30D"
+}

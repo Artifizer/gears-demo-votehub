@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.admin.registry_describe.v1",
+  "resource_type": "gts.vh.votehub.admin.registry.v1~",
+  "action": "describe",
+  "display_name": "Describe admin resource types"
+}

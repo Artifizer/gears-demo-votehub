@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.elections.eligibility_get.v1",
+  "resource_type": "gts.vh.votehub.elections.eligibility.v1~",
+  "action": "get",
+  "display_name": "Read eligible voter counts"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.ballot_box.sealed_ballot_count.v1",
+  "resource_type": "gts.vh.votehub.ballot_box.sealed_ballot.v1~",
+  "action": "count",
+  "display_name": "Count ballots for reconciliation (Results Engine)"
+}

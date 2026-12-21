@@ -1,0 +1,5 @@
+{
+  "id": "gts.cf.core.events.topic.v1~vh.votehub.elections.invitations.v1",
+  "description": "VoteHub per-voter invitations to open elections",
+  "retention": "P30D"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.results.overview_get.v1",
+  "resource_type": "gts.vh.votehub.results.overview.v1~",
+  "action": "get",
+  "display_name": "Read the elections overview"
+}

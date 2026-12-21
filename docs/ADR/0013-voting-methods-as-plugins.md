@@ -30,8 +30,8 @@ The PRD lists more methods for later (ranking, free text; PRD §4.2).
 Chosen option 1. `VotingMethodV1`: `config_schema`, `ballot_schema`, `result_schema`,
 `validate_config`, `validate_choice`, `count(choices) -> result`. Methods are
 discovered through Types Registry: the plugin type is
-`gts.cf.core.toolkit.plugin.v1~vh.votehub.methods.voting_method.v1~`, and each method is a
-well-known instance of it (`gts.cf.core.toolkit.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1`,
+`gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~`, and each method is a
+well-known instance of it (`gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1`,
 `…~vh.votehub.methods.multiple_choice.v1`, `…~vh.votehub.methods.rating.v1`) and called in-process by Ballot Box and Results Engine. The SPA's builder and
 voting form render from the schemas, with a dedicated component per known method.
 

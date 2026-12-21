@@ -1,0 +1,41 @@
+[package]
+name = "vh-product-admin"
+description = "Product Admin gear: admin resource registry, search, edits with audit, platform overview"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "vh_product_admin"
+
+[lints]
+workspace = true
+
+[dependencies]
+toolkit-macros = { workspace = true }
+vh-product-admin-sdk = { workspace = true, features = ["rest-client", "rest-server"] }
+vh-gear-support = { workspace = true }
+
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+authz-resolver-sdk = { workspace = true, features = ["rest-client"] }
+axum = { workspace = true }
+gts = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toolkit-gts = { workspace = true }
+toolkit = { workspace = true }
+toolkit-canonical-errors = { workspace = true }
+toolkit-contract = { workspace = true, features = ["runtime-client", "rest-server"] }
+toolkit-security = { workspace = true }
+tracing = { workspace = true }
+types-registry-sdk = { workspace = true, features = ["rest-client"] }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+vh-gear-support = { workspace = true, features = ["test-util"] }

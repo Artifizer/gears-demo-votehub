@@ -1,0 +1,51 @@
+{
+  "$id": "gts://gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.rg.group.v1~"
+    },
+    {
+      "type": "object",
+      "required": [
+        "parent_type"
+      ],
+      "properties": {
+        "metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        },
+        "parent_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            null,
+            "gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~"
+          ],
+          "x-gts-type-ref": "gts.cf.core.rg.group.v1~"
+        }
+      }
+    }
+  ],
+  "description": "VoteHub election collection: an RG group of elections that election managers are scoped to",
+  "type": "object",
+  "x-gts-traits": {
+    "membership_type": "gts.cf.core.rg.group_membership.v1~vh.votehub.elections.collection_member.v1~"
+  },
+  "x-gts-traits-schema": {
+    "type": "object",
+    "required": [
+      "membership_type"
+    ],
+    "properties": {
+      "membership_type": {
+        "type": "string",
+        "const": "gts.cf.core.rg.group_membership.v1~vh.votehub.elections.collection_member.v1~"
+      }
+    }
+  }
+}

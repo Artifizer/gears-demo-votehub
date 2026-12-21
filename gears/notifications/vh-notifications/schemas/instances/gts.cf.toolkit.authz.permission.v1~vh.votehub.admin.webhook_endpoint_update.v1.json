@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.admin.webhook_endpoint_update.v1",
+  "resource_type": "gts.vh.votehub.admin.webhook_endpoint.v1~",
+  "action": "update",
+  "display_name": "Update admin webhook endpoint"
+}

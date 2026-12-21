@@ -55,6 +55,7 @@ It replaces the "to be filed" column of [`arch/gears.md` §1.7](arch/gears.md#17
 | [PG-25](#pg-25) | Low | Event Broker SDK, Types Registry | Event types cannot have a minor version above 0 | gears-rust#5987 |
 | [PG-26](#pg-26) | Low | ToolKit (`test-containers`) | Postgres test-container helper not published | gears-rust#6887 (filed 2026-12-21) |
 | [PG-27](#pg-27) | Low | cargo-gears (`ls gears`) | The gear catalog of `cargo gears ls gears` lacks most 1.0 gears | constructorfabric/cargo-gears#132 (filed 2026-12-21) |
+| [PG-28](#pg-28) | Low | ToolKit (REST routing), toolkit-contract | Custom methods `POST …/{id}:verb` cannot be declared in a REST projection: the router rejects a parameter and literal text in one segment | gears-rust#4463 |
 
 Items without an earlier issue were filed on 2026-12-21 and linked as sub-issues of
 constructorfabric/gears-rust#6713; the summary there is
@@ -472,6 +473,22 @@ start-up error says exactly that. Neither needs an issue.
 * **Component to change.** cargo-gears (generate the catalog from crates.io or the
   gears-rust workspace).
 * **Upstream.** constructorfabric/cargo-gears#132, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
+
+### PG-28
+
+**Custom methods cannot be declared in a REST projection** · Low · Evidence: run
+
+* **What is missing.** `#[toolkit::rest_contract]` accepts `#[post("/elections/{id}:open")]`,
+  but the axum router linked by ToolKit 0.16 (matchit before 0.9.2) panics at start-up:
+  "Only one parameter is allowed per path segment".
+* **Why VoteHub needs it.** DESIGN §12 uses Google-style custom methods for lifecycle
+  actions (`:schedule`, `:open`, `:close`, `:release`, `:unschedule`) and `:test` on
+  webhooks.
+* **Component to change.** ToolKit (matchit upgrade), then toolkit-contract.
+* **VoteHub workaround.** The methods are `#[server_manual]`; the gear registers a bare
+  `POST …/{id}` route and splits the suffix, as Event Broker does for `:seek`
+  (docs/arch/gears.md §2). The generated client is unaffected.
+* **Upstream.** gears-rust#4463 (Event Broker's `action_suffix.rs` tracks it).
 
 ---
 

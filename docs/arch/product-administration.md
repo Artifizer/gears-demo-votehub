@@ -57,8 +57,9 @@ roles read across barriers is **to confirm** (DESIGN §17 #1).
 
 ### 3.1 The `AdminResourcesV1` contract
 
-Every VoteHub gear implements `AdminResourcesV1` (toolkit-contract, in-process and over
-gRPC) in its SDK:
+Every VoteHub gear implements `AdminResourcesV1`, defined in `vh-product-admin-sdk`
+(phase 5: a plain `async_trait` resolved in process; a toolkit-contract projection for
+gRPC follows when a gear first runs out of process, PG-11):
 
 | Method | Request | Response / rule |
 |--------|---------|-----------------|
@@ -77,11 +78,15 @@ Rules every implementation follows:
   (ADR-0003 rejects option 2).
 
 Discovery: each gear publishes its provider as a plugin instance of
-`gts.cf.core.toolkit.plugin.v1~vh.votehub.admin.resource_provider.v1~` (for example
-`gts.cf.core.toolkit.plugin.v1~vh.votehub.admin.resource_provider.v1~vh.votehub.elections.provider.v1`),
+`gts.cf.toolkit.plugins.plugin.v1~vh.votehub.admin.resource_provider.v1~` (for example
+`gts.cf.toolkit.plugins.plugin.v1~vh.votehub.admin.resource_provider.v1~vh.votehub.elections.admin_provider.v1`),
 the same pattern as voting methods (ADR-0013). `vh-product-admin` lists the instances
 from Types Registry and resolves each client through ClientHub. A new gear appears in the
-panel without changes to Product Admin. This mechanism is a proposal for phase 5.
+panel without changes to Product Admin. Phase 5 ships it: the provider plugin type is
+published by `vh-product-admin` (from `vh-product-admin-sdk`), each gear publishes its
+instance with its other GTS documents and registers a provider in the `ClientHub` under
+that instance's scope (`vh_gear_support::admin`). The phase-5 provider describes the
+gear's types and asks the PDP; `list`, `get` and `update` answer `501` until phase 7.
 
 ### 3.2 Access
 
@@ -205,7 +210,7 @@ Product roles live in the RBAC configuration with the other built-in roles
 | Root tenant | entry of type `root` in `static-tr-plugin` (`config/dev.yaml`) | AM-bootstrapped root tenant |
 | Identity | `auth_disabled: true`: every request runs as the root tenant, there are no users | Keycloak users; Platform Administrator from the realm import |
 | Product roles | none (`static-authz-plugin` has no roles) | RBAC `product_admin`, `product_support` |
-| `vh-product-admin`, `AdminResourcesV1` | not present | contract in every SDK (phase 5), gear and panel (phases 6–7) |
+| `vh-product-admin`, `AdminResourcesV1` | contract in `vh-product-admin-sdk`, a provider per gear and the Product Admin API as `501` stubs behind the PEP (phase 5) | projections, audit and panel (phases 6–7) |
 | Panel | — | `/product` with `MOCK` badges until each gear's contract is live |
 
 ## 6. Testing

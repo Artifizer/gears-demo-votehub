@@ -52,7 +52,7 @@ Rules (PRD §2):
 ### 2.2 Election collections (manager scope)
 
 Every election belongs to exactly one collection (VH-COL-002), a Resource Group group of
-type `gts.cf.core.rg.group.v2~vh.votehub.elections.collection.v1~` whose members are
+type `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` whose members are
 elections (`gts.vh.votehub.elections.election.v1~`). The election row stores the
 collection as `collection_group_id` (DESIGN §7.1). An `election_manager` assignment
 names one or more collections; the PDP turns it into a group constraint (§3.2). A
