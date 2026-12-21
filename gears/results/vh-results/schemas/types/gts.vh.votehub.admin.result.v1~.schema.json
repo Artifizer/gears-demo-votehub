@@ -1,0 +1,42 @@
+{
+  "$id": "gts://gts.vh.votehub.admin.result.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Results as product administrators see them; tallies only once released.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "election_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "turnout_percent": {
+      "type": "number"
+    },
+    "quorum_met": {
+      "type": "boolean"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "provisional",
+        "reconciled",
+        "released"
+      ]
+    },
+    "released_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

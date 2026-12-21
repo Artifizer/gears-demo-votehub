@@ -1,0 +1,24 @@
+{
+  "$id": "gts://gts.vh.votehub.ballot_box.sealed_ballot.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "The sealed ballots of a closed secret election, readable only by Results Engine.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "election_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

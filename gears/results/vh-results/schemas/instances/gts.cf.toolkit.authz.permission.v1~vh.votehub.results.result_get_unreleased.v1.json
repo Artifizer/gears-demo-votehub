@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.results.result_get_unreleased.v1",
+  "resource_type": "gts.vh.votehub.results.result.v1~",
+  "action": "get_unreleased",
+  "display_name": "Read results before release"
+}

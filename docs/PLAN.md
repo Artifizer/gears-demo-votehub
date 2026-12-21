@@ -24,7 +24,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 - [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0018 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
 - [x] 3 — Architecture guides: [`docs/arch/`](arch/README.md)
 - [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control and the maintainers' review open)
-- [ ] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, OpenAPI
+- [x] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, [`docs/api/openapi.json`](api/openapi.json) (stubs answer `501` after their PEP call)
 - [ ] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-licensing`
 - [ ] 7 — Business gears: Election Manager, Ballot Box, Results Engine, Notification Manager, methods, Product Admin
 - [ ] 8 — Integration, demo and hardening: mock → live, scenario e2e, recovery demo, Helm on Kubernetes
@@ -200,22 +200,24 @@ Gaps are in [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md).
 
 | Done | Gear | Crates | Contract highlights |
 |------|------|--------|---------------------|
-| [ ] | Election Manager | `vh-elections`, `-sdk` | CRUD, schedule/open/close/release, eligibility snapshot, `get_for_voting`, `is_in_snapshot` |
-| [ ] | Ballot Box | `vh-ballot-box`, `-sdk` | `cast`, `my_participations`, `counts`, `sealed_ballots` (Results Engine only) |
-| [ ] | Results Engine | `vh-results`, `-sdk` | turnout, results, reconciliation status, dashboards, exports |
-| [ ] | Notification Manager | `vh-notifications`, `-sdk` | webhooks CRUD/test, deliveries, messages |
-| [ ] | Voting methods | `vh-methods-sdk`, `vh-method-single`, `vh-method-multiple`, `vh-method-rating` | `VotingMethodV1` and the plugin type schema in the SDK; GTS registration |
-| [ ] | Onboarding | `vh-onboarding` | public sign-up (email + password, social completion), `SelfSignupIdpV1` for Keycloak |
-| [ ] | Licensing | `vh-licensing`, `-sdk` | catalog, license, plan change |
-| [ ] | Product Admin | `vh-product-admin`, `-sdk` | admin-resource registry; `AdminResourcesV1` in the SDK, implemented by every gear |
+| [x] | Election Manager | `vh-elections`, `-sdk` | CRUD, schedule/open/close/release, eligibility snapshot, `get_for_voting`, `is_in_snapshot` |
+| [x] | Ballot Box | `vh-ballot-box`, `-sdk` | `cast`, `my_participations`, `counts`, `sealed_ballots` (Results Engine only) |
+| [x] | Results Engine | `vh-results`, `-sdk` | turnout, results, reconciliation status, dashboards, exports |
+| [x] | Notification Manager | `vh-notifications`, `-sdk` | webhooks CRUD/test, deliveries, messages |
+| [x] | Voting methods | `vh-methods-sdk`, `vh-method-single`, `vh-method-multiple`, `vh-method-rating` | `VotingMethodV1` and the plugin type schema in the SDK; GTS registration |
+| [x] | Onboarding | `vh-onboarding`, `-sdk` | public sign-up (email + password, social completion), `SelfSignupIdpV1` for Keycloak; the SDK was added so the contract follows the gear conventions |
+| [x] | Licensing | `vh-licensing`, `-sdk` | catalog, license, plan change |
+| [x] | Product Admin | `vh-product-admin`, `-sdk` | admin-resource registry; `AdminResourcesV1` in the SDK, implemented by every gear |
 
 Per gear: toolkit-contract `Api` + REST projection (stubs answering `501` are enough to
 generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 
-- [ ] Topic and event-type schema files (DESIGN §11.1) registered in Types Registry
-- [ ] Election-collection Resource Group type registered in Types Registry
-- [ ] Merged OpenAPI generated, so the mock's fake live stream and MSW handlers use the
-      real shapes
+- [x] Topic and event-type schema files (DESIGN §11.1) registered in Types Registry
+- [x] Election-collection Resource Group type registered in Types Registry
+      (`gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~`)
+- [x] Merged OpenAPI generated, so the mock's fake live stream and MSW handlers use the
+      real shapes: [`docs/api/openapi.json`](api/openapi.json), `make openapi`,
+      `make openapi-check`
 
 ## Phase 6 — Clickable mock UI with real sign-in, tenants, users and groups
 

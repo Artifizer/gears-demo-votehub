@@ -1,0 +1,5 @@
+{
+  "id": "gts.cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1",
+  "description": "VoteHub election lifecycle: scheduled, unscheduled, opened, closed, released",
+  "retention": "P90D"
+}

@@ -1,0 +1,5 @@
+{
+  "id": "gts.cf.core.events.topic.v1~vh.votehub.results.outcomes.v1",
+  "description": "VoteHub reconciliation outcomes and per-voter release notices",
+  "retention": "P90D"
+}

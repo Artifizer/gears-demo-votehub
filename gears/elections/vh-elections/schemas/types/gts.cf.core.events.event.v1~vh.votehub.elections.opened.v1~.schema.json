@@ -1,0 +1,49 @@
+{
+  "$id": "gts://gts.cf.core.events.event.v1~vh.votehub.elections.opened.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "An election opened; its eligibility snapshot is frozen.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.events.event.v1~"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "election_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "eligible_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "closes_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "election_id",
+            "eligible_count",
+            "closes_at"
+          ]
+        }
+      },
+      "required": [
+        "data"
+      ]
+    }
+  ],
+  "x-gts-traits": {
+    "topic": "gts.cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1",
+    "allowed_subject_types": [
+      "gts.vh.votehub.elections.election.v1~"
+    ],
+    "partition_key": "/subject"
+  }
+}

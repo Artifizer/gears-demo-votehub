@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.notifications.webhook_configure.v1",
+  "resource_type": "gts.vh.votehub.notifications.webhook.v1~",
+  "action": "configure",
+  "display_name": "Configure webhooks"
+}

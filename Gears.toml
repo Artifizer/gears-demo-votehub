@@ -43,6 +43,16 @@ gears = [
     { source = "remote", name = "quota-enforcement", package = "cf-gears-quota-enforcement", version = "0.6.3" },
     { source = "remote", name = "quota-enforcement-storage-plugin", package = "cf-gears-quota-enforcement-storage-plugin", version = "0.4.6" },
     { source = "remote", name = "quota-enforcement-engine-most-restrictive", package = "cf-gears-quota-enforcement-engine-most-restrictive", version = "0.1.9" },
+    { source = "local", name = "elections", package = "vh-elections" },
+    { source = "local", name = "ballot-box", package = "vh-ballot-box" },
+    { source = "local", name = "results", package = "vh-results" },
+    { source = "local", name = "notifications", package = "vh-notifications" },
+    { source = "local", name = "method-single", package = "vh-method-single" },
+    { source = "local", name = "method-multiple", package = "vh-method-multiple" },
+    { source = "local", name = "method-rating", package = "vh-method-rating" },
+    { source = "local", name = "onboarding", package = "vh-onboarding" },
+    { source = "local", name = "licensing", package = "vh-licensing" },
+    { source = "local", name = "product-admin", package = "vh-product-admin" },
 ]
 
 [apps.votehub.dev.lint]
@@ -85,6 +95,16 @@ gears = [
     { source = "remote", name = "quota-enforcement", package = "cf-gears-quota-enforcement", version = "0.6.3" },
     { source = "remote", name = "quota-enforcement-storage-plugin", package = "cf-gears-quota-enforcement-storage-plugin", version = "0.4.6" },
     { source = "remote", name = "quota-enforcement-engine-most-restrictive", package = "cf-gears-quota-enforcement-engine-most-restrictive", version = "0.1.9" },
+    { source = "local", name = "elections", package = "vh-elections" },
+    { source = "local", name = "ballot-box", package = "vh-ballot-box" },
+    { source = "local", name = "results", package = "vh-results" },
+    { source = "local", name = "notifications", package = "vh-notifications" },
+    { source = "local", name = "method-single", package = "vh-method-single" },
+    { source = "local", name = "method-multiple", package = "vh-method-multiple" },
+    { source = "local", name = "method-rating", package = "vh-method-rating" },
+    { source = "local", name = "onboarding", package = "vh-onboarding" },
+    { source = "local", name = "licensing", package = "vh-licensing" },
+    { source = "local", name = "product-admin", package = "vh-product-admin" },
 ]
 
 [apps.votehub.e2e.lint]
@@ -126,6 +146,16 @@ gears = [
     { source = "remote", name = "quota-enforcement", package = "cf-gears-quota-enforcement", version = "0.6.3" },
     { source = "remote", name = "quota-enforcement-storage-plugin", package = "cf-gears-quota-enforcement-storage-plugin", version = "0.4.6" },
     { source = "remote", name = "quota-enforcement-engine-most-restrictive", package = "cf-gears-quota-enforcement-engine-most-restrictive", version = "0.1.9" },
+    { source = "local", name = "elections", package = "vh-elections" },
+    { source = "local", name = "ballot-box", package = "vh-ballot-box" },
+    { source = "local", name = "results", package = "vh-results" },
+    { source = "local", name = "notifications", package = "vh-notifications" },
+    { source = "local", name = "method-single", package = "vh-method-single" },
+    { source = "local", name = "method-multiple", package = "vh-method-multiple" },
+    { source = "local", name = "method-rating", package = "vh-method-rating" },
+    { source = "local", name = "onboarding", package = "vh-onboarding" },
+    { source = "local", name = "licensing", package = "vh-licensing" },
+    { source = "local", name = "product-admin", package = "vh-product-admin" },
 ]
 
 [apps.votehub.docker.lint]

@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.ballot_box.ballot_form_get.v1",
+  "resource_type": "gts.vh.votehub.ballot_box.ballot_form.v1~",
+  "action": "get",
+  "display_name": "Read a voting form"
+}

@@ -1,0 +1,28 @@
+{
+  "$id": "gts://gts.vh.votehub.ballot_box.participation.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "That a voter took part in an election (no choices).",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "election_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "voter_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

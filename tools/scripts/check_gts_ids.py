@@ -52,6 +52,9 @@ def check_id(raw: str, vendors: set[str]) -> str | None:
     ident = raw.rstrip(".,;:)")
     if ident.endswith(".schema.json"):
         ident = ident[: -len(".schema.json")]
+    elif ident.endswith(".json"):
+        # an instance file is named `<id>.json`
+        ident = ident[: -len(".json")]
     if any(c in ident for c in "-{}<>"):
         return "contains '-', '{', '}', '<' or '>' (no placeholders or hyphens in GTS ids)"
     body = ident[len("gts."):]
@@ -84,26 +87,39 @@ def check_id(raw: str, vendors: set[str]) -> str | None:
     return None
 
 
-def scan(paths: list[str]):
+def scan(paths: list[str], exclude: list[str]):
+    excluded = [os.path.normpath(e) for e in exclude]
+
+    def skipped(path: str) -> bool:
+        path = os.path.normpath(path)
+        return any(path == e or path.startswith(e + os.sep) for e in excluded)
+
     for root in paths:
         if os.path.isfile(root):
-            yield root
+            if not skipped(root):
+                yield root
             continue
         for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+            dirnames[:] = [
+                d for d in dirnames
+                if d not in SKIP_DIRS and not skipped(os.path.join(dirpath, d))
+            ]
             for name in filenames:
-                if os.path.splitext(name)[1] in EXTENSIONS:
-                    yield os.path.join(dirpath, name)
+                path = os.path.join(dirpath, name)
+                if os.path.splitext(name)[1] in EXTENSIONS and not skipped(path):
+                    yield path
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--vendor", default="cf,vh")
+    ap.add_argument("--exclude", action="append", default=[],
+                    help="file or directory to skip, e.g. generated documents")
     ap.add_argument("paths", nargs="*", default=["."])
     a = ap.parse_args()
     vendors = set(a.vendor.split(","))
     errors = files = ids = 0
-    for path in scan(a.paths):
+    for path in scan(a.paths, a.exclude):
         files += 1
         with open(path, encoding="utf-8", errors="replace") as f:
             ignoring = False

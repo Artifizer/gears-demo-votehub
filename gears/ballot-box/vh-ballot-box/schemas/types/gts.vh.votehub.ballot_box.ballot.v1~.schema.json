@@ -1,0 +1,24 @@
+{
+  "$id": "gts://gts.vh.votehub.ballot_box.ballot.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "A ballot cast in an election. Choices are never logged, traced or audited.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "election_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "$id": "gts://gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.toolkit.plugins.plugin.v1~"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "properties": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "display_name": {
+              "type": "string"
+            },
+            "config_schema": {
+              "type": "object"
+            },
+            "ballot_schema": {
+              "type": "object"
+            },
+            "result_schema": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "display_name",
+            "config_schema",
+            "ballot_schema",
+            "result_schema"
+          ]
+        }
+      }
+    }
+  ],
+  "description": "VoteHub voting method plugin (VotingMethodV1): validates ballots and counts them",
+  "type": "object"
+}

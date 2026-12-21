@@ -125,9 +125,9 @@ pattern:   gts.<valid prefix>*          (wildcards only at the end, in access ru
   | event type | `gts.cf.core.events.event.v1~vh.votehub.elections.opened.v1~` |
   | topic (instance) | `gts.cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1` |
   | consumer group (instance) | `gts.cf.core.events.consumer_group.v1~vh.votehub.results.engine.v1` |
-  | resource group type | `gts.cf.core.rg.group.v2~vh.votehub.elections.collection.v1~` |
+  | resource group type | `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` |
   | licensed resource | `gts.cf.core.lic.res.v1~vh.votehub.elections.secret_ballots.v1~` |
-  | plugin type / instance | `gts.cf.core.toolkit.plugin.v1~vh.votehub.methods.voting_method.v1~` / `gts.cf.core.toolkit.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1` |
+  | plugin type / instance | `gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~` / `gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1` |
   | access pattern | `gts.vh.votehub.admin.*` |
 
 * Never shorten an identifier: dropping the package or namespace (three-part ids such as

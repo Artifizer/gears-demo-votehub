@@ -1,0 +1,55 @@
+{
+  "$id": "gts://gts.vh.votehub.elections.election.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "A VoteHub election: questions, voting window, eligible groups, lifecycle state.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "collection_group_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "scheduled",
+        "open",
+        "closed",
+        "released"
+      ]
+    },
+    "secrecy": {
+      "type": "string",
+      "enum": [
+        "open",
+        "secret"
+      ]
+    },
+    "opens_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "closes_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

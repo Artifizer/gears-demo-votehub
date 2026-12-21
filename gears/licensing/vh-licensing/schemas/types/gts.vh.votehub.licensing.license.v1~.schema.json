@@ -1,0 +1,28 @@
+{
+  "$id": "gts://gts.vh.votehub.licensing.license.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "The plan of an account (top-level tenant).",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "plan_id": {
+      "type": "string",
+      "enum": [
+        "show_of_hands",
+        "town_hall",
+        "referendum"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

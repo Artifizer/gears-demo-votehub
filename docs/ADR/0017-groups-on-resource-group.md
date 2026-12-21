@@ -17,7 +17,7 @@ elections (PRD VH-GRP-001…005). Where do groups live?
 
 * Platform first: Resource Group provides group forests and memberships, and Account
   Management already registers a user-group type for it
-  (`gts.cf.core.rg.group.v2~cf.core.am.user_group.v1~`).
+  (`gts.cf.core.rg.group.v1~cf.core.am.user_group.v1~`).
 * RBAC binds roles to Resource Group groups.
 * Eligibility must be stable once voting opens.
 
@@ -34,7 +34,7 @@ Chosen option 1.
 
 * User groups: AM's user-group type; managed in the Vote Admin panel through the
   Resource Group API; nested groups allowed (cycle detection by Resource Group).
-* Election collections: `gts.cf.core.rg.group.v2~vh.votehub.elections.collection.v1~`,
+* Election collections: `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~`,
   membership schema admitting `gts.vh.votehub.elections.election.v1~`, registered in Types Registry by
   Election Manager.
 * Sending an election to groups stores group ids on the election; at opening Election

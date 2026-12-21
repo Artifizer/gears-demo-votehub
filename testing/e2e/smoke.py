@@ -7,7 +7,9 @@ with --url), then checks that
 * `/cf/readyz` answers 200 (all gears started);
 * `/cf/openapi.json` is an OpenAPI 3 document titled "VoteHub API";
 * `/cf/docs` serves the OpenAPI UI (HTML);
-* every platform gear with a REST API wired in phase 4 publishes its paths.
+* every platform gear with a REST API wired in phase 4 publishes its paths;
+* every VoteHub gear (phase 5) publishes its paths, a stub answers `501` with a
+  problem document, and Onboarding serves its sign-up configuration anonymously.
 
 Playwright suites replace this from phase 6 (PLAN.md); this script stays as the
 fastest "does the server boot" check.
@@ -42,6 +44,17 @@ PLATFORM_APIS = (
     "quota-resolver",
     "resource-group",
     "types-registry",
+)
+
+# First path segment of every VoteHub gear's REST API (phase 5, docs/arch/gears.md §2).
+VOTEHUB_APIS = (
+    "ballot-box",
+    "elections",
+    "licensing",
+    "notifications",
+    "onboarding",
+    "product-admin",
+    "results",
 )
 
 
@@ -79,9 +92,15 @@ def checks(base: str) -> list[str]:
         if doc.get("info", {}).get("title") != "VoteHub API":
             failures.append(f"/cf/openapi.json: title is {doc.get('info', {}).get('title')!r}")
         served = {path.split("/")[1] for path in doc.get("paths", {}) if path.count("/") > 1}
-        for api in PLATFORM_APIS:
+        for api in PLATFORM_APIS + VOTEHUB_APIS:
             if api not in served:
                 failures.append(f"/cf/openapi.json: no paths under /{api}")
+    status, ctype, body = get(f"{base}/cf/elections/v1/elections")
+    if status != 501 or "problem+json" not in ctype:
+        failures.append(f"/cf/elections/v1/elections: HTTP {status}, {ctype!r} (want a 501 problem)")
+    status, _, body = get(f"{base}/cf/onboarding/v1/config")
+    if status != 200 or "self_registration" not in body:
+        failures.append(f"/cf/onboarding/v1/config: HTTP {status}")
     status, ctype, body = get(f"{base}/cf/docs")
     if status != 200 or "text/html" not in ctype:
         failures.append(f"/cf/docs: HTTP {status}, content-type {ctype!r}")

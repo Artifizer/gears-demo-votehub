@@ -1,0 +1,42 @@
+[package]
+name = "vh-elections"
+description = "Election Manager gear: election definitions, lifecycle, eligibility snapshot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "vh_elections"
+
+[lints]
+workspace = true
+
+[dependencies]
+toolkit-macros = { workspace = true }
+vh-elections-sdk = { workspace = true, features = ["rest-client", "rest-server"] }
+vh-gear-support = { workspace = true }
+vh-methods-sdk = { workspace = true }
+
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+authz-resolver-sdk = { workspace = true, features = ["rest-client"] }
+axum = { workspace = true }
+gts = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toolkit-gts = { workspace = true }
+toolkit = { workspace = true }
+toolkit-canonical-errors = { workspace = true }
+toolkit-contract = { workspace = true, features = ["runtime-client", "rest-server"] }
+toolkit-security = { workspace = true }
+tracing = { workspace = true }
+types-registry-sdk = { workspace = true, features = ["rest-client"] }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+vh-gear-support = { workspace = true, features = ["test-util"] }

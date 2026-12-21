@@ -4,7 +4,7 @@ check-inconsistent-struct-field-initializers = true
 lint-commented-code = true
 
 # Product and platform names that are not code.
-doc-valid-idents = ["VoteHub", "OpenAPI", "PostgreSQL", "SQLite", "OpenBao", "Keycloak", ".."]
+doc-valid-idents = ["VoteHub", "OpenAPI", "PostgreSQL", "SQLite", "OpenBao", "Keycloak", "AuthZ", "AuthN", "OData", "GitHub", "SeaORM", "IdP", ".."]
 
 # Secure ORM: queries run only through the scoped wrappers (toolkit-db). Enable in a
 # gear crate root with `#![deny(clippy::disallowed_methods)]`.

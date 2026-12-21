@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.elections.election_delete.v1",
+  "resource_type": "gts.vh.votehub.elections.election.v1~",
+  "action": "delete",
+  "display_name": "Delete draft elections"
+}

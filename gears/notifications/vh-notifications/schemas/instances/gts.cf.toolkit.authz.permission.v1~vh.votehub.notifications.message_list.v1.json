@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.notifications.message_list.v1",
+  "resource_type": "gts.vh.votehub.notifications.message.v1~",
+  "action": "list",
+  "display_name": "List messages"
+}

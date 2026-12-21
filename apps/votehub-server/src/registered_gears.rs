@@ -49,3 +49,15 @@ use quota_enforcement as _;
 use quota_enforcement_engine_most_restrictive as _;
 use quota_enforcement_storage_plugin as _;
 use quota_resolver as _;
+
+// VoteHub gears (phase 5, docs/arch/gears.md §2). Each answers 501 after its PEP call until phase 7.
+use vh_ballot_box as _;
+use vh_elections as _;
+use vh_licensing as _;
+use vh_method_multiple as _;
+use vh_method_rating as _;
+use vh_method_single as _;
+use vh_notifications as _;
+use vh_onboarding as _;
+use vh_product_admin as _;
+use vh_results as _;

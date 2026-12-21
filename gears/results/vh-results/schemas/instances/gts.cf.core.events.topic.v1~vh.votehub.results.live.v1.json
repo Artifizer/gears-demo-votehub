@@ -1,0 +1,5 @@
+{
+  "id": "gts.cf.core.events.topic.v1~vh.votehub.results.live.v1",
+  "description": "VoteHub live dashboard updates (coalesced)",
+  "retention": "P1D"
+}

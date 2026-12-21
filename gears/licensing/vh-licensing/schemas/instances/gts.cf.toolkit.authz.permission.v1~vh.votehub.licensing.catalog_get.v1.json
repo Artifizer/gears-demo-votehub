@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.catalog_get.v1",
+  "resource_type": "gts.vh.votehub.licensing.catalog.v1~",
+  "action": "get",
+  "display_name": "Read the plan catalog"
+}

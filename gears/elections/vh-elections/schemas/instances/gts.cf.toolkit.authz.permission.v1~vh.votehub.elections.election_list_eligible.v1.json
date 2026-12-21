@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.elections.election_list_eligible.v1",
+  "resource_type": "gts.vh.votehub.elections.election.v1~",
+  "action": "list_eligible",
+  "display_name": "List my eligible elections"
+}

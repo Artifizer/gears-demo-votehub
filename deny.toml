@@ -9,7 +9,13 @@ all-features = true
 db-urls = ["https://github.com/RustSec/advisory-db"]
 unmaintained = "workspace"
 yanked = "warn"
-ignore = []
+ignore = [
+  # chrono unmaintained (informational, no fix). VoteHub's contract models use chrono
+  # timestamps because the platform does: toolkit, Event Broker SDK, sea-orm and sqlx
+  # take and return chrono types. gears-rust ignores the same advisory until its
+  # workspace moves to `time` or `jiff`; remove together with it.
+  "RUSTSEC-2026-0543",
+]
 
 [licenses]
 allow = [

@@ -1,0 +1,5 @@
+{
+  "id": "gts.cf.core.events.topic.v1~vh.votehub.licensing.plans.v1",
+  "description": "VoteHub account plan changes",
+  "retention": "P90D"
+}

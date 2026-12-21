@@ -1,0 +1,53 @@
+{
+  "$id": "gts://gts.cf.core.events.event.v1~vh.votehub.elections.released.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "An election's reconciled results were released.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.events.event.v1~"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "election_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "accepted_total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "eligible_total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "quorum_met": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "election_id",
+            "accepted_total",
+            "eligible_total",
+            "quorum_met"
+          ]
+        }
+      },
+      "required": [
+        "data"
+      ]
+    }
+  ],
+  "x-gts-traits": {
+    "topic": "gts.cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1",
+    "allowed_subject_types": [
+      "gts.vh.votehub.elections.election.v1~"
+    ],
+    "partition_key": "/subject"
+  }
+}

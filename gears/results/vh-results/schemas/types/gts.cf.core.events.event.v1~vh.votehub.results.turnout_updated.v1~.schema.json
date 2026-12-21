@@ -1,0 +1,54 @@
+{
+  "$id": "gts://gts.cf.core.events.event.v1~vh.votehub.results.turnout_updated.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Turnout of an open election changed (managers, observers, admins).",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.events.event.v1~"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "election_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "accepted": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "eligible": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "election_id",
+            "seq",
+            "accepted",
+            "eligible"
+          ]
+        }
+      },
+      "required": [
+        "data"
+      ]
+    }
+  ],
+  "x-gts-traits": {
+    "topic": "gts.cf.core.events.topic.v1~vh.votehub.results.live.v1",
+    "allowed_subject_types": [
+      "gts.vh.votehub.elections.election.v1~"
+    ],
+    "partition_key": "/subject"
+  }
+}

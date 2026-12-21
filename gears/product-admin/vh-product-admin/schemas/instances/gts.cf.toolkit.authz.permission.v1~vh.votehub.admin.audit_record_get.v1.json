@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.admin.audit_record_get.v1",
+  "resource_type": "gts.vh.votehub.admin.audit_record.v1~",
+  "action": "get",
+  "display_name": "Get admin audit record"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.license_get.v1",
+  "resource_type": "gts.vh.votehub.licensing.license.v1~",
+  "action": "get",
+  "display_name": "Read the account plan"
+}

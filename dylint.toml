@@ -1,0 +1,7 @@
+# Configuration of the cargo-gears architecture lints (`make dylint`).
+
+[cargo-gears-lints]
+# DE0901: vendors a GTS identifier may name. `cf` is the platform's, `vh` is VoteHub's
+# (AGENTS.md "GTS identifiers").
+allowed_vendors = ["cf", "vh"]
+test_allowed_vendors = ["cf", "vh", "vendor", "example", "fabrikam", "contoso", "acme", "globex"]

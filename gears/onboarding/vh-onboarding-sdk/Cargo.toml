@@ -1,0 +1,44 @@
+[package]
+name = "vh-onboarding-sdk"
+description = "Onboarding contract: OnboardingApi, its REST projection, models, errors and GTS identifiers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "vh_onboarding_sdk"
+
+[lints]
+workspace = true
+
+[features]
+# The generated REST client, used when Onboarding runs in another process.
+rest-client = ["toolkit-contract/rest-client", "dep:toolkit-http", "dep:secrecy"]
+# The generated route registration, used by the vh-onboarding gear.
+rest-server = ["toolkit-contract/rest-server", "dep:axum", "dep:http"]
+
+# `#[toolkit::contract]` puts `#[async_trait]` on the trait it generates.
+[package.metadata.cargo-shear]
+ignored = ["async-trait"]
+
+[dependencies]
+async-trait = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toolkit-gts = { workspace = true }
+toolkit = { workspace = true }
+toolkit-canonical-errors = { workspace = true }
+toolkit-contract = { workspace = true }
+toolkit-security = { workspace = true }
+utoipa = { workspace = true }
+uuid = { workspace = true }
+
+axum = { workspace = true, optional = true }
+http = { workspace = true, optional = true }
+secrecy = { workspace = true, optional = true }
+toolkit-http = { workspace = true, optional = true }

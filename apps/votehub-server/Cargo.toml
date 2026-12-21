@@ -53,6 +53,19 @@ quota-enforcement = { workspace = true }
 quota-enforcement-storage-plugin = { workspace = true }
 quota-enforcement-engine-most-restrictive = { workspace = true }
 
+
+# VoteHub gears (phase 5, docs/arch/gears.md §2).
+vh-elections = { workspace = true }
+vh-ballot-box = { workspace = true }
+vh-results = { workspace = true }
+vh-notifications = { workspace = true }
+vh-method-single = { workspace = true }
+vh-method-multiple = { workspace = true }
+vh-method-rating = { workspace = true }
+vh-onboarding = { workspace = true }
+vh-licensing = { workspace = true }
+vh-product-admin = { workspace = true }
+
 anyhow = { workspace = true }
 clap = { workspace = true }
 mimalloc = { workspace = true }

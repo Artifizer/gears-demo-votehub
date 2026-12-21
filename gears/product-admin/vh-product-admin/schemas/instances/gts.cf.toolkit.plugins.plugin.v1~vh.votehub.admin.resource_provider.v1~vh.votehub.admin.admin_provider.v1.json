@@ -1,0 +1,11 @@
+{
+  "id": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.admin.resource_provider.v1~vh.votehub.admin.admin_provider.v1",
+  "vendor": "vh",
+  "priority": 0,
+  "properties": {
+    "gear": "product-admin",
+    "resource_types": [
+      "gts.vh.votehub.admin.audit_record.v1~"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$id": "gts://gts.vh.votehub.notifications.delivery.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "A webhook delivery attempt history entry.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "webhook_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}

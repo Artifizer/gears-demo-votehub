@@ -1,0 +1,39 @@
+{
+  "$id": "gts://gts.cf.core.events.event.v1~vh.votehub.results.released_to_voter.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "The results of an election a voter (subject_owner) took part in were released.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.events.event.v1~"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "election_id": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "election_id"
+          ]
+        }
+      },
+      "required": [
+        "data"
+      ]
+    }
+  ],
+  "x-gts-traits": {
+    "topic": "gts.cf.core.events.topic.v1~vh.votehub.results.outcomes.v1",
+    "allowed_subject_types": [
+      "gts.vh.votehub.elections.election.v1~"
+    ],
+    "partition_key": "/subject"
+  }
+}

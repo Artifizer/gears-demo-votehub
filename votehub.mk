@@ -26,6 +26,8 @@ GEARS_CI_TARGETS := fmt clippy test deny dylint manifest gears-sync gts-check
 GTS_VALIDATOR_MIN_VERSION ?= 0.16.1
 GTS_VENDORS ?= cf,vh
 GTS_PATHS ?= docs gears apps config
+# Generated files that quote platform text (gts-ids only; gts-docs still scans them)
+GTS_IDS_EXCLUDE ?= docs/api
 
 APP ?= votehub
 ENV ?= dev
@@ -87,7 +89,7 @@ gts-docs:
 ## Strict check of every gts.* string (catches short and invalid ids)
 gts-ids:
 	$(call print_target_banner)
-	python3 tools/scripts/check_gts_ids.py --vendor $(GTS_VENDORS) $(wildcard $(GTS_PATHS)) AGENTS.md
+	python3 tools/scripts/check_gts_ids.py --vendor $(GTS_VENDORS) $(GTS_IDS_EXCLUDE:%=--exclude %) $(wildcard $(GTS_PATHS)) AGENTS.md
 
 # All GTS checks
 gts-check: gts-docs gts-ids
@@ -114,7 +116,7 @@ gears-build:
 
 # -------- Build, run and end-to-end --------
 
-.PHONY: coverage web-check build run e2e all
+.PHONY: coverage web-check build run e2e openapi openapi-check all
 
 # Tests with line coverage (cargo-llvm-cov), fails under COVERAGE_MIN %
 coverage:
@@ -146,6 +148,16 @@ run: build
 e2e: build
 	$(call print_target_banner)
 	python3 testing/e2e/smoke.py --binary $(SERVER_BIN) --config config/e2e.yaml
+
+## Export the merged OpenAPI document to docs/api/openapi.json (input of the mock UI)
+openapi: build
+	$(call print_target_banner)
+	python3 tools/scripts/export_openapi.py --binary $(SERVER_BIN) --config config/e2e.yaml
+
+## Fail when docs/api/openapi.json differs from what the server serves
+openapi-check: build
+	$(call print_target_banner)
+	python3 tools/scripts/export_openapi.py --binary $(SERVER_BIN) --config config/e2e.yaml --check
 
 # Everything CI runs: make ci, coverage, web-check, build, e2e
 all: ci coverage web-check build e2e

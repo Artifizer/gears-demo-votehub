@@ -1,0 +1,52 @@
+[package]
+name = "vh-gear-support"
+description = "Support shared by VoteHub gears: GTS documents shipped as JSON files, the PEP call, the admin resource provider, schema admission tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "vh_gear_support"
+
+[lints]
+workspace = true
+
+[features]
+# `testing`: admits a gear's GTS documents in an in-memory Types Registry, on top of the
+# platform base types they derive from. Used by every gear's tests.
+test-util = [
+    "dep:types-registry-sdk",
+    "dep:event-broker-sdk",
+    "dep:resource-group-sdk",
+    "dep:license-resolver-sdk",
+    "dep:account-management-sdk",
+    "dep:tokio-util",
+]
+
+[dependencies]
+vh-product-admin-sdk = { workspace = true }
+
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+authz-resolver-sdk = { workspace = true }
+gts = { workspace = true }
+serde_json = { workspace = true }
+toolkit-gts = { workspace = true }
+toolkit = { workspace = true }
+toolkit-canonical-errors = { workspace = true }
+toolkit-security = { workspace = true }
+uuid = { workspace = true }
+
+account-management-sdk = { workspace = true, optional = true }
+event-broker-sdk = { workspace = true, optional = true }
+license-resolver-sdk = { workspace = true, optional = true }
+resource-group-sdk = { workspace = true, optional = true }
+tokio-util = { version = "0.7", optional = true }
+types-registry-sdk = { workspace = true, optional = true, features = ["test-util"] }
+
+[dev-dependencies]
+tokio = { workspace = true }

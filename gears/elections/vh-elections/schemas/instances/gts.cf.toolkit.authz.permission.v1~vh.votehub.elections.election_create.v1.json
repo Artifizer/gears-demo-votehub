@@ -1,0 +1,6 @@
+{
+  "id": "gts.cf.toolkit.authz.permission.v1~vh.votehub.elections.election_create.v1",
+  "resource_type": "gts.vh.votehub.elections.election.v1~",
+  "action": "create",
+  "display_name": "Create elections"
+}
