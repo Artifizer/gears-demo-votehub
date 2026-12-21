@@ -1,0 +1,18 @@
+{
+  "$id": "gts://gts.cf.core.am.tenant_type.v1~vh.votehub.admin.department.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "A unit of an organization (faculty)",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.am.tenant_type.v1~"
+    }
+  ],
+  "x-gts-traits": {
+    "allowed_parent_types": [
+      "gts.cf.core.am.tenant_type.v1~vh.votehub.admin.organization.v1~",
+      "gts.cf.core.am.tenant_type.v1~vh.votehub.admin.department.v1~"
+    ],
+    "idp_provisioning": true
+  }
+}

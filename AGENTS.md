@@ -115,7 +115,7 @@ pattern:   gts.<valid prefix>*          (wildcards only at the end, in access ru
 * Every segment has **five** parts: vendor, package, namespace, type/name, version.
   Tokens are lowercase `[a-z_][a-z0-9_]*` — no hyphens, no camelCase.
 * VoteHub's vendor is **`vh`**, its package **`votehub`**; namespaces follow the gear
-  (`elections`, `ballot_box`, `results`, `notifications`, `licensing`, `onboarding`,
+  (`elections`, `ballot_box`, `results`, `notifications`, `licensing`, `onboarding`, `access`,
   `admin`, `methods`, `audit`).
 * Reuse platform base types and derive from them instead of inventing parallel ones:
 

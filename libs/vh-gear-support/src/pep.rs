@@ -6,7 +6,7 @@
 
 use authz_resolver_sdk::{AccessRequest, EnforcerError, PolicyEnforcer, ResourceType};
 use toolkit_canonical_errors::CanonicalError;
-use toolkit_security::{AccessScope, SecurityContext};
+use toolkit_security::{AccessScope, SecurityContext, pep_properties};
 use uuid::Uuid;
 
 /// Reason of a refusal by the PDP, in the problem details.
@@ -33,6 +33,28 @@ pub async fn authorize(
     let request = AccessRequest::new().require_constraints(false);
     enforcer
         .access_scope_with(ctx, resource, action, resource_id, &request)
+        .await
+        .map_err(|err| to_canonical(&err, resource, action, denied))
+}
+
+/// Like [`authorize`], for an operation whose tenant is known before the row is read
+/// (a creation, an account's licence): the PDP is told the owning tenant.
+///
+/// # Errors
+/// As [`authorize`].
+pub async fn authorize_in_tenant(
+    enforcer: &PolicyEnforcer,
+    ctx: &SecurityContext,
+    resource: &ResourceType,
+    action: &str,
+    owner_tenant_id: Uuid,
+    denied: impl FnOnce() -> CanonicalError,
+) -> Result<AccessScope, CanonicalError> {
+    let request = AccessRequest::new()
+        .require_constraints(false)
+        .resource_property(pep_properties::OWNER_TENANT_ID, owner_tenant_id);
+    enforcer
+        .access_scope_with(ctx, resource, action, None, &request)
         .await
         .map_err(|err| to_canonical(&err, resource, action, denied))
 }

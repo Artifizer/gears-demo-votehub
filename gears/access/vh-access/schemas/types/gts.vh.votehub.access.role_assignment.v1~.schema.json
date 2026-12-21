@@ -1,0 +1,41 @@
+{
+  "$id": "gts://gts.vh.votehub.access.role_assignment.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "A role held by a user or a user group at a tenant and its sub-tenants.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "owner_tenant_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "tenant_admin",
+        "election_manager",
+        "voter",
+        "observer",
+        "auditor"
+      ]
+    },
+    "principal_kind": {
+      "type": "string",
+      "enum": [
+        "user",
+        "group"
+      ]
+    },
+    "principal_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "id",
+    "owner_tenant_id"
+  ]
+}
