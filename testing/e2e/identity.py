@@ -74,6 +74,8 @@ def roles(api: Api) -> None:
     api.expect("roles stay in the organization", roles_at(admin, SOUTH), [])
     voter = api.call("nb.voter1", "GET", "/access/v1/me")
     api.expect("a parent group's role reaches the member", roles_at(voter, NORTH), ["voter"])
+    api.expect("own groups and their parents", {g["name"] for g in voter.get("groups", [])},
+               {"Students", "First-year students"})
     manager = api.call("nb.manager", "GET", "/access/v1/me")
     api.expect("group roles add up", roles_at(manager, NORTH), ["election_manager", "voter"])
     product = api.call("platform.admin", "GET", "/access/v1/me")

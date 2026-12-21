@@ -6030,6 +6030,13 @@
       "MyAccess": {
         "description": "The caller's own access: what the organization switcher and the panel switcher show.",
         "properties": {
+          "groups": {
+            "description": "The caller's groups, including the ones their groups are nested in.",
+            "items": {
+              "$ref": "#/components/schemas/MyGroup"
+            },
+            "type": "array"
+          },
           "tenant_id": {
             "description": "The caller's own tenant.",
             "format": "uuid",
@@ -6051,7 +6058,41 @@
         "required": [
           "user_id",
           "tenant_id",
-          "tenants"
+          "tenants",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "MyGroup": {
+        "description": "A user group the caller belongs to.",
+        "properties": {
+          "id": {
+            "description": "Group id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Group name.",
+            "type": "string"
+          },
+          "parent_id": {
+            "description": "Group it is nested in.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenant_id": {
+            "description": "Tenant of the group.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tenant_id"
         ],
         "type": "object"
       },
@@ -11227,6 +11268,13 @@
             "description": "Tenant id.",
             "format": "uuid",
             "type": "string"
+          },
+          "tenant_type": {
+            "description": "GTS tenant type: an organization, a unit of one, or the platform's root.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

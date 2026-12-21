@@ -1,0 +1,38 @@
+# Serves the VoteHub web UI (single-page app with browser routing) and passes the API on
+# to votehub-server, so the browser sees one origin. The image fills in the ${...}
+# values when it starts (deploy/docker/web.Dockerfile lists their defaults).
+server {
+    listen 8078;
+    root /usr/share/nginx/html;
+
+    # Docker's DNS. The API address is a variable, so nginx also starts while the server
+    # is down and finds it again after a restart.
+    resolver 127.0.0.11 valid=10s;
+    set $votehub_api ${VOTEHUB_API_URL};
+
+    location /cf/ {
+        proxy_pass $votehub_api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # How this deployment signs users in (apps/web-mock/src/auth/config.ts).
+    location = /config.json {
+        default_type application/json;
+        add_header Cache-Control "no-store";
+        return 200 '{"sign_in":"keycloak","oidc_authority":"${OIDC_AUTHORITY}","client_id":"votehub-web","mail_url":"${MAIL_URL}"}';
+    }
+
+    # Hashed build assets never change: cache them for long.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # Every other path is a client-side route: answer with index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}

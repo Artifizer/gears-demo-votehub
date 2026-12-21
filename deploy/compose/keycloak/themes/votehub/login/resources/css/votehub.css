@@ -1,0 +1,66 @@
+/* VoteHub look for Keycloak's sign-in, registration and password pages. */
+:root {
+  --votehub-primary: oklch(0.5 0.21 268);
+  --votehub-primary-strong: oklch(0.42 0.21 268);
+  --pf-v5-global--primary-color--100: var(--votehub-primary);
+  --pf-v5-global--primary-color--200: var(--votehub-primary-strong);
+  --pf-v5-global--link--Color: var(--votehub-primary);
+  --pf-v5-global--link--Color--hover: var(--votehub-primary-strong);
+  --pf-v5-global--BorderRadius--sm: 0.6rem;
+}
+
+.pf-v5-theme-dark {
+  --votehub-primary: oklch(0.66 0.17 268);
+  --votehub-primary-strong: oklch(0.74 0.14 268);
+}
+
+.login-pf body {
+  background: oklch(0.985 0.002 264) none;
+}
+
+.pf-v5-theme-dark.login-pf body {
+  background: oklch(0.16 0.012 264) none;
+}
+
+/* The dark parent theme paints the main button in its own blue. */
+.pf-v5-theme-dark .pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: oklch(0.54 0.2 268);
+}
+
+/* Realm name with the product mark. */
+#kc-header #kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  /* The parent theme sets white with !important. */
+  color: oklch(0.25 0.03 268) !important;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.pf-v5-theme-dark #kc-header #kc-header-wrapper {
+  color: oklch(0.96 0.005 268) !important;
+}
+
+#kc-header-wrapper::before {
+  content: "";
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.6rem;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14h16v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z' opacity='.55'/%3E%3Cpath d='m8.5 8.5 2.5 2.5 5-5.5'/%3E%3C/svg%3E") center / 60% no-repeat,
+    linear-gradient(135deg, oklch(0.58 0.2 268), oklch(0.45 0.22 285));
+}
+
+.login-pf .pf-v5-c-login__main-header {
+  border-top: 0;
+}
+
+.login-pf .pf-v5-c-login__main {
+  border-radius: 1rem;
+  box-shadow: 0 10px 40px oklch(0.2 0.03 268 / 12%);
+  overflow: hidden;
+}

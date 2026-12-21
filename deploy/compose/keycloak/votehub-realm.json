@@ -3,7 +3,7 @@
   "displayName": "VoteHub",
   "enabled": true,
   "registrationAllowed": false,
-  "registrationEmailAsUsername": true,
+  "registrationEmailAsUsername": false,
   "verifyEmail": true,
   "resetPasswordAllowed": true,
   "loginWithEmailAllowed": true,
@@ -42,15 +42,15 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "http://localhost:5173/*",
-        "http://localhost:8078/*"
+        "http://localhost:${VOTEHUB_WEB_PORT}/*"
       ],
       "webOrigins": [
         "http://localhost:5173",
-        "http://localhost:8078"
+        "http://localhost:${VOTEHUB_WEB_PORT}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:8078/*"
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:${VOTEHUB_WEB_PORT}/*"
       },
       "protocolMappers": [
         {
@@ -65,12 +65,58 @@
             "access.token.claim": "true",
             "userinfo.token.claim": "true"
           }
+        },
+        {
+          "name": "votehub-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "votehub-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
         }
+      ],
+      "baseUrl": "http://localhost:${VOTEHUB_WEB_PORT}/"
+    },
+    {
+      "clientId": "votehub-onboarding",
+      "name": "VoteHub Onboarding gear",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "secret": "${ONBOARDING_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ]
+    },
+    {
+      "clientId": "keycloak-idp-plugin-realm-admin",
+      "name": "Account Management's Keycloak plugin",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "secret": "${REALM_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
       ]
     }
   ],
   "users": [
     {
+      "id": "00000000-7668-5b42-9538-61646d696e00",
       "username": "platform.admin",
       "email": "platform.admin@votehub.example",
       "firstName": "Platform",
@@ -81,8 +127,8 @@
         "tenant_id": [
           "00000000-df51-5b42-9538-d2b56b7ee953"
         ],
-        "demo_role": [
-          "product_admin"
+        "user_type": [
+          "user"
         ]
       },
       "credentials": [
@@ -94,142 +140,33 @@
       ]
     },
     {
-      "username": "nb.admin",
-      "email": "admin@northbridge.example",
-      "firstName": "Nora",
-      "lastName": "Admin",
+      "username": "service-account-votehub-onboarding",
       "enabled": true,
-      "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "6e6f7274-6862-4000-8000-000000000001"
-        ],
-        "demo_role": [
-          "tenant_admin"
+      "serviceAccountClientId": "votehub-onboarding",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "query-users",
+          "manage-users"
         ]
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "votehub-demo",
-          "temporary": false
-        }
-      ]
+      }
     },
     {
-      "username": "nb.manager",
-      "email": "manager@northbridge.example",
-      "firstName": "Milan",
-      "lastName": "Manager",
+      "username": "service-account-keycloak-idp-plugin-realm-admin",
       "enabled": true,
-      "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "6e6f7274-6862-4000-8000-000000000001"
-        ],
-        "demo_role": [
-          "election_manager"
+      "serviceAccountClientId": "keycloak-idp-plugin-realm-admin",
+      "clientRoles": {
+        "realm-management": [
+          "view-realm",
+          "manage-realm",
+          "view-clients",
+          "manage-clients",
+          "query-groups",
+          "query-users",
+          "view-users",
+          "manage-users"
         ]
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "votehub-demo",
-          "temporary": false
-        }
-      ]
-    },
-    {
-      "username": "nb.voter1",
-      "email": "voter1@northbridge.example",
-      "firstName": "Vera",
-      "lastName": "Voter",
-      "enabled": true,
-      "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "6e6f7274-6862-4000-8000-000000000002"
-        ],
-        "demo_role": [
-          "voter"
-        ]
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "votehub-demo",
-          "temporary": false
-        }
-      ]
-    },
-    {
-      "username": "nb.voter2",
-      "email": "voter2@northbridge.example",
-      "firstName": "Victor",
-      "lastName": "Voter",
-      "enabled": true,
-      "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "6e6f7274-6862-4000-8000-000000000002"
-        ],
-        "demo_role": [
-          "voter"
-        ]
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "votehub-demo",
-          "temporary": false
-        }
-      ]
-    },
-    {
-      "username": "nb.voter3",
-      "email": "voter3@northbridge.example",
-      "firstName": "Valentina",
-      "lastName": "Voter",
-      "enabled": true,
-      "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "6e6f7274-6862-4000-8000-000000000002"
-        ],
-        "demo_role": [
-          "voter"
-        ]
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "votehub-demo",
-          "temporary": false
-        }
-      ]
-    },
-    {
-      "username": "sg.admin",
-      "email": "admin@southgate.example",
-      "firstName": "Sam",
-      "lastName": "Admin",
-      "enabled": true,
-      "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "736f7574-6867-4000-8000-000000000001"
-        ],
-        "demo_role": [
-          "tenant_admin"
-        ]
-      },
-      "credentials": [
-        {
-          "type": "password",
-          "value": "votehub-demo",
-          "temporary": false
-        }
-      ]
+      }
     }
   ],
   "components": {
@@ -239,10 +176,68 @@
         "subComponents": {},
         "config": {
           "kc.user.profile.config": [
-            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"tenant_id\", \"displayName\": \"Tenant\", \"validations\": {\"length\": {\"max\": 64}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"demo_role\", \"displayName\": \"Demo role\", \"validations\": {\"length\": {\"max\": 64}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false, \"required\": {\"roles\": [\"user\"]}}, {\"name\": \"tenant_id\", \"displayName\": \"Tenant\", \"validations\": {\"length\": {\"max\": 64}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"user_type\", \"displayName\": \"User type\", \"validations\": {\"length\": {\"max\": 64}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
           ]
         }
       }
     ]
-  }
+  },
+  "loginTheme": "votehub",
+  "identityProviders": [
+    {
+      "alias": "github",
+      "displayName": "GitHub",
+      "providerId": "github",
+      "enabled": "${GITHUB_ENABLED}",
+      "trustEmail": true,
+      "storeToken": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "syncMode": "IMPORT",
+        "clientId": "${GITHUB_CLIENT_ID}",
+        "clientSecret": "${GITHUB_CLIENT_SECRET}",
+        "defaultScope": "user:email"
+      }
+    },
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": "${GOOGLE_ENABLED}",
+      "trustEmail": true,
+      "storeToken": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "syncMode": "IMPORT",
+        "clientId": "${GOOGLE_CLIENT_ID}",
+        "clientSecret": "${GOOGLE_CLIENT_SECRET}",
+        "defaultScope": "openid profile email"
+      }
+    },
+    {
+      "alias": "demo",
+      "displayName": "Demo social account",
+      "providerId": "oidc",
+      "enabled": "${SOCIAL_DEMO_ENABLED}",
+      "trustEmail": true,
+      "storeToken": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "syncMode": "IMPORT",
+        "clientId": "votehub-broker",
+        "clientSecret": "${SOCIAL_DEMO_CLIENT_SECRET}",
+        "clientAuthMethod": "client_secret_post",
+        "defaultScope": "openid profile email",
+        "issuer": "http://localhost:${KEYCLOAK_PORT}/realms/social-demo",
+        "authorizationUrl": "http://localhost:${KEYCLOAK_PORT}/realms/social-demo/protocol/openid-connect/auth",
+        "tokenUrl": "http://localhost:8076/realms/social-demo/protocol/openid-connect/token",
+        "userInfoUrl": "http://localhost:8076/realms/social-demo/protocol/openid-connect/userinfo",
+        "jwksUrl": "http://localhost:8076/realms/social-demo/protocol/openid-connect/certs",
+        "useJwksUrl": "true",
+        "validateSignature": "true",
+        "pkceEnabled": "true",
+        "pkceMethod": "S256"
+      }
+    }
+  ]
 }

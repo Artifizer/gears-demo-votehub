@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use toolkit_macros::domain_model;
 use toolkit_security::AccessScope;
 use uuid::Uuid;
-use vh_access_sdk::models::{NewRoleAssignment, RoleAssignment};
+use vh_access_sdk::models::{MyGroup, NewRoleAssignment, RoleAssignment};
 
 /// A dependency failed; the decision or operation fails closed.
 #[domain_model]
@@ -58,6 +58,8 @@ pub struct TenantNode {
     pub name: String,
     /// Parent.
     pub parent_id: Option<Uuid>,
+    /// GTS tenant type.
+    pub tenant_type: Option<String>,
 }
 
 /// The tenant tree and the group memberships.
@@ -79,7 +81,7 @@ pub trait Directory: Send + Sync {
     async fn describe(&self, tenant_ids: &[Uuid]) -> Result<Vec<TenantNode>, PortError>;
 
     /// User groups the user is a member of, with all their ancestors.
-    async fn groups_of(&self, user_id: Uuid) -> Result<Vec<Uuid>, PortError>;
+    async fn groups_of(&self, user_id: Uuid) -> Result<Vec<MyGroup>, PortError>;
 
     /// The tenant of a user group; `None` for an unknown group or another group type.
     async fn group_tenant(&self, group_id: Uuid) -> Result<Option<Uuid>, PortError>;

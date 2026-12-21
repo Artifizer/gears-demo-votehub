@@ -113,14 +113,14 @@ gears:
       vendor: "constructorfabric"
 
   # ---- Platform gears wired in phase 4 (docs/arch/gears.md §1) ----
-  # Identity and access. The OIDC AuthN plugin and the TR AuthZ plugin sit behind the
-  # static plugins (lowest priority wins) until phase 6 swaps the priorities.
+  # Identity and access. Without Keycloak the static tokens win (lowest priority); the
+  # OIDC AuthN plugin decides in the launcher (config/docker.yaml).
   oidc-authn-plugin:
     config:
       vendor: "constructorfabric"
       priority: 200
-      # The plugin refuses plain-HTTP issuers (docs/PLATFORM-GAPS.md PG-12): phase 6
-      # puts the launcher's Keycloak behind TLS on this address.
+      # A placeholder that is never contacted here. The plugin accepts only HTTPS
+      # addresses (docs/PLATFORM-GAPS.md PG-12).
       jwt:
         supported_algorithms: ["RS256"]
         trusted_issuers:
@@ -153,8 +153,8 @@ gears:
       idp:
         vendor: "constructorfabric"
         required: true
-  # AM needs an IdP plugin even to bootstrap the root tenant (PG-14). The echo plugin stands
-  # in until phase 6 enables the Keycloak plugin against the launcher (ADR-0018).
+  # AM needs an IdP plugin even to bootstrap the root tenant (PG-14). The echo plugin
+  # stands in for Keycloak, which only the launcher runs (ADR-0018).
   static-idp-plugin:
     config:
       vendor: "constructorfabric"
@@ -210,8 +210,8 @@ gears:
     config:
       secrets: []
   # Licensing and quotas (ADR-0007, docs/arch/licensing.md). License Enforcement is
-  # the License Resolver's backend; vh-licensing issues the grants from phase 6, so
-  # every check is denied until then.
+  # the License Resolver's backend; vh-licensing projects
+  # the plans onto it in phase 7, so every check is denied until then.
   license-resolver:
     config:
       vendor: "constructorfabric"

@@ -19,6 +19,8 @@ use toolkit_odata::{CursorV1, ODataQuery, parse_filter_string};
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 
+use vh_access_sdk::models::MyGroup;
+
 use crate::domain::ports::{Directory, PortError, TenantNode};
 
 /// The platform's tenant tree and user groups.
@@ -101,11 +103,12 @@ impl Directory for PlatformDirectory {
                 id: tenant.id.0,
                 name: tenant.name,
                 parent_id: tenant.parent_id.map(|parent| parent.0),
+                tenant_type: tenant.tenant_type,
             })
             .collect())
     }
 
-    async fn groups_of(&self, user_id: Uuid) -> Result<Vec<Uuid>, PortError> {
+    async fn groups_of(&self, user_id: Uuid) -> Result<Vec<MyGroup>, PortError> {
         let groups = self.groups()?;
         let ctx = SecurityContext::anonymous();
         let filter = parse_filter_string(&format!(
@@ -125,8 +128,12 @@ impl Directory for PlatformDirectory {
                     .get_group_ancestors(&ctx, membership.group_id, &ODataQuery::new())
                     .await
                     .map_err(|err| groups_failed(&err))?;
-                found.push(membership.group_id);
-                found.extend(ancestors.items.into_iter().map(|group| group.id));
+                found.extend(ancestors.items.into_iter().map(|group| MyGroup {
+                    id: group.id,
+                    name: group.name,
+                    parent_id: group.hierarchy.parent_id,
+                    tenant_id: group.hierarchy.tenant_id,
+                }));
             }
             let Some(next) = page.page_info.next_cursor else {
                 break;
@@ -137,8 +144,8 @@ impl Directory for PlatformDirectory {
                 .with_filter(filter.clone())
                 .with_cursor(cursor);
         }
-        found.sort_unstable();
-        found.dedup();
+        found.sort_unstable_by_key(|group| group.id);
+        found.dedup_by_key(|group| group.id);
         Ok(found)
     }
 

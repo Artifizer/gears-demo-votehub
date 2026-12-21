@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use toolkit_security::AccessScope;
 use toolkit_security::pep_properties::OWNER_TENANT_ID;
 use uuid::Uuid;
-use vh_access_sdk::models::{NewRoleAssignment, PrincipalKind, Role, RoleAssignment};
+use vh_access_sdk::models::{MyGroup, NewRoleAssignment, PrincipalKind, Role, RoleAssignment};
 
 use super::ports::{AssignmentStore, Directory, PortError, TenantNode};
 
@@ -85,14 +85,20 @@ impl Directory for FakeDirectory {
                 id: *id,
                 name: format!("tenant {id}"),
                 parent_id: *parent,
+                tenant_type: None,
             })
             .collect())
     }
 
-    async fn groups_of(&self, user_id: Uuid) -> Result<Vec<Uuid>, PortError> {
+    async fn groups_of(&self, user_id: Uuid) -> Result<Vec<MyGroup>, PortError> {
         self.check()?;
         Ok(if user_id == USER {
-            vec![STUDENTS]
+            vec![MyGroup {
+                id: STUDENTS,
+                name: "Students".to_owned(),
+                parent_id: None,
+                tenant_id: NORTH,
+            }]
         } else {
             Vec::new()
         })

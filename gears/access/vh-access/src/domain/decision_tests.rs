@@ -68,9 +68,22 @@ fn tenants(response: &EvaluationResponse) -> Option<Vec<Uuid>> {
     if !response.decision {
         return None;
     }
-    let [constraint] = response.context.constraints.as_slice() else {
-        panic!("one constraint expected: {response:?}");
+    let constraints = response.context.constraints.as_slice();
+    let [constraint, others @ ..] = constraints else {
+        panic!("a constraint expected: {response:?}");
     };
+    for other in others {
+        let (Predicate::In(one), Predicate::In(two)) =
+            (&constraint.predicates[0], &other.predicates[0])
+        else {
+            panic!("In predicates expected: {response:?}");
+        };
+        assert_eq!(
+            one.values, two.values,
+            "alternatives reach the same tenants"
+        );
+        assert_ne!(one.property, two.property);
+    }
     let [Predicate::In(predicate)] = constraint.predicates.as_slice() else {
         panic!("one In predicate expected: {response:?}");
     };
@@ -244,10 +257,16 @@ async fn tenants_are_constrained_by_their_own_id_and_the_whole_reach() {
     let point = point(&[(Role::TenantAdmin, NORTH, PrincipalKind::User, USER)]);
     let children = on(request(NORTH, TENANT, "list_children"), NORTH);
     let response = point.evaluate(&children).await.unwrap();
-    let Predicate::In(predicate) = &response.context.constraints[0].predicates[0] else {
-        panic!("{response:?}");
-    };
-    assert_eq!(predicate.property, "id");
+    let properties: Vec<_> = response
+        .context
+        .constraints
+        .iter()
+        .map(|constraint| match constraint.predicates.as_slice() {
+            [Predicate::In(predicate)] => predicate.property.as_str(),
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(properties, ["id", "owner_tenant_id"]);
     assert_eq!(tenants(&response), Some(vec![NORTH, ENGINEERING, SCIENCES]));
     let foreign = on(request(NORTH, TENANT, "list_children"), SOUTH);
     assert_eq!(ask(&point, foreign).await, None);

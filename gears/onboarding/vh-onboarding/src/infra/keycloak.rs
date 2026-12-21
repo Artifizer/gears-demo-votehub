@@ -21,6 +21,12 @@ pub struct KeycloakSelfSignup {
     http: HttpClient,
 }
 
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Refusal {
+    error_message: String,
+}
+
 #[derive(Deserialize)]
 struct Token {
     access_token: String,
@@ -85,7 +91,8 @@ impl KeycloakSelfSignup {
             .send()
             .await
             .map_err(|err| unavailable("token request", &err))?;
-        let token: Token = accepted("token request", response)?
+        let token: Token = accepted("token request", response)
+            .await?
             .json()
             .await
             .map_err(|err| unavailable("token request", &err))?;
@@ -100,7 +107,8 @@ impl KeycloakSelfSignup {
             .send()
             .await
             .map_err(|err| unavailable("user lookup", &err))?;
-        accepted("user lookup", response)?
+        accepted("user lookup", response)
+            .await?
             .json()
             .await
             .map_err(|err| unavailable("user lookup", &err))
@@ -124,7 +132,7 @@ impl KeycloakSelfSignup {
             .send()
             .await
             .map_err(|err| unavailable("email", &err))?;
-        accepted("email", response).map(drop)
+        accepted("email", response).await.map(drop)
     }
 }
 
@@ -143,7 +151,8 @@ impl SelfSignupIdpV1 for KeycloakSelfSignup {
                 .with_reason("INVALID_TOKEN")
                 .create());
         }
-        let info: UserInfo = accepted("userinfo", response)?
+        let info: UserInfo = accepted("userinfo", response)
+            .await?
             .json()
             .await
             .map_err(|err| unavailable("userinfo", &err))?;
@@ -186,7 +195,8 @@ impl SelfSignupIdpV1 for KeycloakSelfSignup {
             .send()
             .await
             .map_err(|err| unavailable("user lookup", &err))?;
-        let mut user: Value = accepted("user lookup", response)?
+        let mut user: Value = accepted("user lookup", response)
+            .await?
             .json()
             .await
             .map_err(|err| unavailable("user lookup", &err))?;
@@ -203,7 +213,7 @@ impl SelfSignupIdpV1 for KeycloakSelfSignup {
             .send()
             .await
             .map_err(|err| unavailable("user update", &err))?;
-        accepted("user update", response).map(drop)
+        accepted("user update", response).await.map(drop)
     }
 }
 
@@ -238,13 +248,18 @@ impl SelfSignupIdpV1 for NoIdentityProvider {
     }
 }
 
-fn accepted(operation: &str, response: HttpResponse) -> Result<HttpResponse, CanonicalError> {
+async fn accepted(operation: &str, response: HttpResponse) -> Result<HttpResponse, CanonicalError> {
     let status = response.status();
     if status.is_success() {
-        Ok(response)
-    } else {
-        Err(unavailable(operation, &format!("HTTP {status}")))
+        return Ok(response);
     }
+    // Keycloak's fixed error text ("User is disabled"), never the rest of the body.
+    let body = response.bytes().await.unwrap_or_default();
+    let refusal: Refusal = serde_json::from_slice(&body).unwrap_or_default();
+    Err(unavailable(
+        operation,
+        &format!("HTTP {status} {}", refusal.error_message),
+    ))
 }
 
 /// The log names the operation; neither it nor the answer carries tokens or bodies.

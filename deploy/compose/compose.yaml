@@ -21,6 +21,16 @@ services:
       timeout: 3s
       retries: 30
 
+  certs:
+    # Keycloak's certificate and the CA behind it, made once per machine: the server's
+    # OIDC plugin reads signing keys over HTTPS only (docs/PLATFORM-GAPS.md PG-12).
+    # Browsers use plain HTTP on localhost and never see it.
+    image: postgres:18.7
+    entrypoint: ["bash", "/certs.sh"]
+    volumes:
+      - certs:/certs
+      - ./keycloak/certs.sh:/certs.sh:ro
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
     command: ["start-dev", "--import-realm"]
@@ -31,16 +41,50 @@ services:
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-votehub-local}
       KC_HTTP_PORT: "8076"
       KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8076}
+      # The server reaches Keycloak as https://keycloak:8443, browsers as KC_HOSTNAME.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTPS_PORT: "8443"
+      KC_HTTPS_CERTIFICATE_FILE: /certs/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /certs/keycloak.key
       KC_HEALTH_ENABLED: "true"
+      KC_HTTP_MANAGEMENT_SCHEME: http
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-local}
+      # Account Management's Keycloak plugin starts with this client of the master realm.
+      KC_BOOTSTRAP_ADMIN_CLIENT_ID: keycloak-idp-plugin-bootstrap
+      KC_BOOTSTRAP_ADMIN_CLIENT_SECRET: ${KEYCLOAK_BOOTSTRAP_SECRET:-bootstrap-local}
+      # Placeholders of the realm files.
+      KEYCLOAK_PORT: ${KEYCLOAK_PORT:-8076}
+      VOTEHUB_WEB_PORT: ${VOTEHUB_WEB_PORT:-8078}
+      REALM_ADMIN_CLIENT_SECRET: ${KEYCLOAK_REALM_ADMIN_SECRET:-realm-admin-local}
+      ONBOARDING_CLIENT_SECRET: ${KEYCLOAK_ONBOARDING_SECRET:-onboarding-local}
+      GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-unset}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-unset}
+      GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-unset}
+      SOCIAL_DEMO_ENABLED: ${SOCIAL_DEMO_ENABLED:-true}
+      SOCIAL_DEMO_CLIENT_SECRET: ${SOCIAL_DEMO_CLIENT_SECRET:-social-demo-local}
     volumes:
       - ./keycloak/votehub-realm.json:/opt/keycloak/data/import/votehub-realm.json:ro
+      - ./keycloak/social-demo-realm.json:/opt/keycloak/data/import/social-demo-realm.json:ro
+      - ./keycloak/themes/votehub:/opt/keycloak/themes/votehub:ro
+      - certs:/certs:ro
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-8076}:8076"
+    healthcheck:
+      # The image has no curl: ask the management port through bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 3s
+      timeout: 3s
+      start_period: 20s
+      retries: 60
     depends_on:
       postgres:
         condition: service_healthy
+      certs:
+        condition: service_completed_successfully
 
   openbao:
     # CredStore backend (ADR-0014). Dev mode: in-memory, unsealed, fixed root token.
@@ -79,10 +123,19 @@ services:
       APP__DATABASE__SERVERS__POSTGRES__PASSWORD: ${POSTGRES_PASSWORD:-votehub-local}
       # Event Broker's Postgres event log (config/docker.yaml).
       VOTEHUB_EVENT_LOG_DB_URL: postgres://votehub:${POSTGRES_PASSWORD:-votehub-local}@postgres:5432/votehub
+      VOTEHUB_KEYCLOAK_BOOTSTRAP_SECRET: ${KEYCLOAK_BOOTSTRAP_SECRET:-bootstrap-local}
+      VOTEHUB_KEYCLOAK_REALM_ADMIN_SECRET: ${KEYCLOAK_REALM_ADMIN_SECRET:-realm-admin-local}
+      VOTEHUB_KEYCLOAK_ONBOARDING_SECRET: ${KEYCLOAK_ONBOARDING_SECRET:-onboarding-local}
+      VOTEHUB_WEB_URL: http://localhost:${VOTEHUB_WEB_PORT:-8078}/
+      APP__GEARS__ONBOARDING__CONFIG__SOCIAL_PROVIDERS: ${SOCIAL_PROVIDERS:-["demo"]}
+    volumes:
+      - certs:/certs:ro
     ports:
       - "127.0.0.1:${VOTEHUB_API_PORT:-8077}:8077"
     depends_on:
       postgres:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
 
   web:
@@ -91,8 +144,12 @@ services:
       context: ../..
       dockerfile: deploy/docker/web.Dockerfile
     image: votehub-web:dev
+    environment:
+      OIDC_AUTHORITY: http://localhost:${KEYCLOAK_PORT:-8076}/realms/votehub
+      MAIL_URL: http://localhost:${MAILPIT_UI_PORT:-8075}
     ports:
       - "127.0.0.1:${VOTEHUB_WEB_PORT:-8078}:8078"
 
 volumes:
+  certs:
   postgres-data:

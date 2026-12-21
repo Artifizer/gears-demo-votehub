@@ -79,6 +79,7 @@ async fn my_access_lists_the_home_tenant_first_and_inherited_roles() {
         FACULTY_ADMIN,
     ]);
     let access = service.my_access(&user()).await.unwrap();
+    assert_eq!(access.groups[0].name, "Students");
     assert_eq!(access.tenants[0].tenant_id, NORTH);
     assert_eq!(access.tenants[0].parent_id, None, "the root is not visible");
     let engineering = access

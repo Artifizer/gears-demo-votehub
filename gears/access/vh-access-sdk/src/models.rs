@@ -145,8 +145,25 @@ pub struct TenantAccess {
     /// Parent, when the caller may see it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_id: Option<Uuid>,
+    /// GTS tenant type: an organization, a unit of one, or the platform's root.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tenant_type: Option<String>,
     /// Roles in effect at the tenant.
     pub roles: Vec<Role>,
+}
+
+/// A user group the caller belongs to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct MyGroup {
+    /// Group id.
+    pub id: Uuid,
+    /// Group name.
+    pub name: String,
+    /// Group it is nested in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<Uuid>,
+    /// Tenant of the group.
+    pub tenant_id: Uuid,
 }
 
 /// The caller's own access: what the organization switcher and the panel switcher show.
@@ -159,6 +176,8 @@ pub struct MyAccess {
     /// The caller's own tenant first, then the others with a role, parents before
     /// children.
     pub tenants: Vec<TenantAccess>,
+    /// The caller's groups, including the ones their groups are nested in.
+    pub groups: Vec<MyGroup>,
 }
 
 // `OperationBuilder` accepts only DTOs marked as API DTOs; the derives above do the

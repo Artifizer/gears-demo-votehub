@@ -10,18 +10,17 @@ use grpc_hub as _;
 use service_discovery as _;
 use types_registry as _;
 
-// Platform: identity and access. The static plugins are the phase-0 stand-ins; the
-// OIDC AuthN plugin (Keycloak), Account Management and RBAC replace them in phase 6
-// (ADR-0002, ADR-0004).
+// Platform: identity and access. The static AuthN plugin serves dev and e2e,
+// where no Keycloak runs; the launcher uses the OIDC AuthN plugin.
 use authn_resolver as _;
 use authz_resolver as _;
 use static_authn_plugin as _;
 use tenant_resolver as _;
 
-// Platform: identity and access beyond the phase-0 stand-ins (PLAN phase 4). Account
+// Platform: identity and access (ADR-0002). Account
 // Management and the Keycloak IdP plugin own tenants and users; Resource Group holds
-// user groups and election collections; the TR AuthZ plugin is the interim PDP
-// (ADR-0004) until RBAC ships.
+// user groups and election collections. vh_access below is the interim PDP (ADR-0004)
+// until RBAC ships.
 use account_management as _;
 use keycloak_idp_plugin as _;
 use oidc_authn_plugin as _;

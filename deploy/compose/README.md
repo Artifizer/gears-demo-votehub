@@ -5,7 +5,7 @@ starts, all bound to `127.0.0.1`:
 
 | Service | URL | Notes |
 |---------|-----|-------|
-| **VoteHub web UI** | <http://localhost:8078> | `apps/web-mock`, served by nginx; mock data in the browser, no API calls yet |
+| **VoteHub web UI** | <http://localhost:8078> | `apps/web-mock`, served by nginx, which passes `/cf/` to the server; screens on mock data carry a `MOCK` badge |
 | VoteHub API (OpenAPI UI) | <http://localhost:8077/cf/docs> | `votehub-server` with `config/docker.yaml` |
 | Keycloak | <http://localhost:8076/realms/votehub/account> | realm `votehub`, imported from `keycloak/votehub-realm.json` |
 | Keycloak admin console | <http://localhost:8076/admin> | `admin` / `KEYCLOAK_ADMIN_PASSWORD` |
@@ -21,23 +21,42 @@ starts, all bound to `127.0.0.1`:
 ## Demo users
 
 Local demo accounts, all with the password `votehub-demo` (local launcher only; the
-realm is never used outside it). Tenant ids match the static tenant tree in
-`config/*.yaml` until Account Management takes over in phase 6.
+realm is never used outside it). The realm file contains only `platform.admin`. Onboarding
+creates the rest at the first start from [`config/demo-data.json`](../../config/demo-data.json),
+through Account Management, Resource Group, Access and Licensing.
 
-| User | Email | Tenant | Demo role |
-|------|-------|--------|-----------|
-| `platform.admin` | platform.admin@votehub.example | VoteHub (root) | `product_admin` |
-| `nb.admin` | admin@northbridge.example | Northbridge University | `tenant_admin` |
-| `nb.manager` | manager@northbridge.example | Northbridge University | `election_manager` |
-| `nb.voter1`–`nb.voter3` | voter1–voter3@northbridge.example | Faculty of Engineering (Northbridge) | `voter` |
-| `sg.admin` | admin@southgate.example | Southgate University | `tenant_admin` |
+| User | Name | Tenant | Role |
+|------|------|--------|------|
+| `platform.admin` | Platform Administrator | VoteHub Platform (root) | `product_admin` |
+| `nb.admin` | Priya Raman | Northbridge University | `tenant_admin`, `voter` |
+| `nb.manager` | Daniel Okafor | Northbridge University | `election_manager`, `voter` |
+| `nb.eng.admin` | Elena Novak | Faculty of Engineering (Northbridge) | `tenant_admin`, `voter` |
+| `nb.voter1`, `nb.voter2`, `nb.voter3` | Maya Chen, Sam Patel, Leo Garcia | Faculty of Engineering (Northbridge) | `voter` |
+| `sg.admin` | Tom Becker | Southgate University | `tenant_admin`, `election_manager` |
 
-## Phase-0 limits
+## Things to try
 
-* The server does not validate Keycloak tokens yet (`auth_disabled: true`); the OIDC
-  AuthN plugin, Account Management and RBAC are wired in phase 6.
-* Keycloak's own registration form is off by design (DESIGN §6.2); VoteHub sign-up
-  pages arrive with `vh-onboarding`. GitHub/Google brokering and the VoteHub theme are
-  phase 6 too.
-* The web UI is `apps/web-mock`: it runs on in-browser mock data and does not call
-  `votehub-server` or sign in with Keycloak yet (phase 6).
+* **Sign up**: *Create an organization* on the sign-in page, open the confirmation mail in
+  Mailpit, then sign in as the administrator of the new organization.
+* **Invite**: Vote Admin → Users → *Invite user*; the mail in Mailpit sets the password.
+* **Forgotten password**: the link on Keycloak's sign-in page.
+* **Social login**: *Continue with Demo social account* (`olive.octo` / `votehub-demo`), a
+  second local realm that plays the social provider. For GitHub and Google set the client
+  ids in `.env` and add `"github"` / `"google"` to `SOCIAL_PROVIDERS`.
+
+`make demo-e2e` runs these flows in a browser.
+
+## Upgrading from a launcher older than phase 6
+
+Run `make demo-clean` once. Keycloak imports a realm only when it does not exist, so an
+old volume keeps the old realm, and sign-in fails. This deletes the launcher's data.
+
+## Limits
+
+* Keycloak's own registration form is off by design (DESIGN §6.2): sign-up is VoteHub's.
+* Browsers use Keycloak over plain HTTP on `localhost`; the server reads its signing keys
+  over TLS inside the compose network, with a CA the launcher generates
+  ([PG-12](../../docs/PLATFORM-GAPS.md#pg-12)).
+* The per-address sign-up limit counts the nginx container as one address.
+* Elections, voting, results, webhooks and audit are mock data in the browser until
+  phase 7.

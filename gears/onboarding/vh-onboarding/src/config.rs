@@ -48,7 +48,8 @@ pub struct KeycloakConfig {
     pub client_secret: String,
     /// The web app's client: links in emails return to it.
     pub web_client_id: String,
-    /// Where an email link leads after its action.
+    /// Where an email link leads after its action; may be `${VARIABLE}`.
+    #[expand_vars]
     pub web_url: String,
 }
 

@@ -77,7 +77,13 @@ impl DecisionPoint {
     /// A dependency failed.
     pub async fn held(&self, user_id: Uuid, home: Uuid) -> Result<Vec<Held>, PortError> {
         let mut held = self.bootstrap.get(&user_id).cloned().unwrap_or_default();
-        let groups = self.directory.groups_of(user_id).await?;
+        let groups: Vec<Uuid> = self
+            .directory
+            .groups_of(user_id)
+            .await?
+            .into_iter()
+            .map(|group| group.id)
+            .collect();
         let account = self.directory.account_of(home).await?;
         for assignment in self.store.held_by(user_id, &groups).await? {
             let entry = Held {
@@ -213,8 +219,8 @@ impl DecisionPoint {
     }
 }
 
-/// Account Management keys the rows it filters for tenants and users by the tenant's own
-/// id, not by an owner column.
+/// Account Management filters tenants by their own id, and what it stores about a tenant
+/// (the identity provider's metadata, read for every user operation) by the owner tenant.
 fn is_keyed_by_tenant(resource_type: &str) -> bool {
     [TENANT, USER].contains(&resource_type)
 }
@@ -232,29 +238,32 @@ fn respond(request: &EvaluationRequest, tenants: &BTreeSet<Uuid>) -> EvaluationR
     if tenants.is_empty() {
         return deny(DenyReason::INSUFFICIENT_PERMISSIONS);
     }
-    let (property, permitted): (&str, Vec<Uuid>) = match owner {
+    let everywhere = || tenants.iter().copied().collect::<Vec<_>>();
+    let (properties, permitted): (&[&str], Vec<Uuid>) = match owner {
         // For a tenant's children the owner is the parent: keep the whole reach.
         _ if is_keyed_by_tenant(&resource.resource_type) => {
-            (RESOURCE_ID, tenants.iter().copied().collect())
+            (&[RESOURCE_ID, OWNER_TENANT_ID], everywhere())
         }
-        Some(owner) => (OWNER_TENANT_ID, vec![owner]),
-        None => (OWNER_TENANT_ID, tenants.iter().copied().collect()),
+        Some(owner) => (&[OWNER_TENANT_ID], vec![owner]),
+        None => (&[OWNER_TENANT_ID], everywhere()),
     };
-    let constrainable = request
-        .context
-        .supported_properties
+    // Alternatives: a table is filtered by the one whose column it has.
+    let constraints: Vec<Constraint> = properties
         .iter()
-        .any(|supported| supported == property);
-    if !constrainable && request.context.require_constraints {
+        .filter(|property| {
+            let supported = &request.context.supported_properties;
+            supported.iter().any(|name| name == *property)
+        })
+        .map(|property| Constraint {
+            predicates: vec![Predicate::In(InPredicate::new(
+                *property,
+                permitted.clone(),
+            ))],
+        })
+        .collect();
+    if constraints.is_empty() && request.context.require_constraints {
         return deny(DenyReason::INVALID_REQUEST);
     }
-    let constraints = if constrainable {
-        vec![Constraint {
-            predicates: vec![Predicate::In(InPredicate::new(property, permitted))],
-        }]
-    } else {
-        Vec::new()
-    };
     EvaluationResponse {
         decision: true,
         context: EvaluationResponseContext {

@@ -72,14 +72,21 @@ impl AccessService {
                     tenant_id: id,
                     name: node.name.clone(),
                     parent_id: node.parent_id.filter(|parent| ids.contains(parent)),
+                    tenant_type: node.tenant_type.clone(),
                     roles: roles.into_iter().collect(),
                 })
             })
             .collect();
+        let groups = self
+            .directory
+            .groups_of(ctx.subject_id())
+            .await
+            .map_err(|err| internal(&err))?;
         Ok(MyAccess {
             user_id: ctx.subject_id(),
             tenant_id: home,
             tenants,
+            groups,
         })
     }
 
