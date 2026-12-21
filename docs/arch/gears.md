@@ -34,19 +34,19 @@ while wiring are in [PLATFORM-GAPS.md](../PLATFORM-GAPS.md).
 | Gear / crate | crates.io package | Latest | Server | Wired in |
 |--------------|-------------------|--------|---------|----------|
 | AuthN Resolver | `cf-gears-authn-resolver` | 0.3.6 | linked (0.3.6) | 0 |
-| Static AuthN plugin (phase-0 stand-in) | `cf-gears-static-authn-plugin` | 0.4.5 | linked (0.4.5) | 0; replaced in 6 |
+| Static AuthN plugin (`dev`/`e2e` tokens) | `cf-gears-static-authn-plugin` | 0.4.5 | linked (0.4.5) | 0; the launcher uses OIDC since 6 |
 | OIDC AuthN plugin (Keycloak JWTs) | `cf-gears-oidc-authn-plugin` | 0.6.3 | linked (0.6.3) | 6 |
 | Account Management | `cf-gears-account-management` | 0.16.1 | linked (0.16.1) | 6 |
 | Account Management SDK (`vh-onboarding`) | `cf-gears-account-management-sdk` | 0.10.3 | pinned (0.10.3) | 6 |
-| Keycloak IdP plugin (AM) | `cf-gears-keycloak-idp-plugin` | 0.2.10 | linked (0.2.10), `enabled: false` | 6 |
+| Keycloak IdP plugin (AM) | `cf-gears-keycloak-idp-plugin` | 0.2.10 | linked (0.2.10), enabled in the launcher | 6 |
 | Static IdP plugin (echo; AM root bootstrap in `dev`/`e2e`) | `cf-gears-static-idp-plugin` | 0.1.28 | linked (0.1.28) | 4 — [PG-14](../PLATFORM-GAPS.md#pg-14) |
 | Tenant Resolver | `cf-gears-tenant-resolver` | 0.2.7 | linked (0.2.7) | 0 |
-| Static TR plugin (phase-0 stand-in) | `cf-gears-static-tr-plugin` | 0.2.5 | linked (0.2.5) | 0; replaced in 6 |
-| AM-backed TR plugin | — (inside `cf-gears-account-management`, `tr_plugin`, off by default) | with AM 0.16.1 | in AM, off | 6 — [PG-20](../PLATFORM-GAPS.md#pg-20) |
+| Static TR plugin (phase-0 stand-in) | `cf-gears-static-tr-plugin` | 0.2.5 | no: replaced in phase 6 | 0–5 |
+| AM-backed TR plugin | — (inside `cf-gears-account-management`, `tr_plugin`, off by default) | with AM 0.16.1 | in AM, on | 6 — [PG-20](../PLATFORM-GAPS.md#pg-20) |
 | AuthZ Resolver | `cf-gears-authz-resolver` | 0.6.1 | linked (0.6.1) | 0 |
 | AuthZ Resolver SDK (PEP in every gear) | `cf-gears-authz-resolver-sdk` | 0.8.1 | pinned (0.8.1) | 5 |
-| Static AuthZ plugin (phase-0 stand-in) | `cf-gears-static-authz-plugin` | 0.2.5 | linked (0.2.5) | 0 |
-| TR AuthZ plugin (interim PDP, ADR-0004) | `cf-gears-tr-authz-plugin` | 0.1.31 | linked (0.1.31) | 6 |
+| Static AuthZ plugin (phase-0 stand-in) | `cf-gears-static-authz-plugin` | 0.2.5 | no: replaced in phase 6 | 0–5 |
+| TR AuthZ plugin (no roles; `vh-access` is the interim PDP) | `cf-gears-tr-authz-plugin` | 0.1.31 | no: replaced in phase 6 | 0–5 |
 | RBAC | — (not in gears-rust) | — | no | 6, when released — [PG-02](../PLATFORM-GAPS.md#pg-02) |
 | Resource Group | `cf-gears-resource-group` | 0.7.1 | linked (0.7.1) | 6 |
 | Resource Group SDK | `cf-gears-resource-group-sdk` | 0.4.2 | pinned (0.4.2) | 6 |
@@ -257,13 +257,13 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 
 | | |
 |---|---|
-| Crates | `vh-onboarding`, `vh-onboarding-sdk` (gear `onboarding`). PLAN listed no SDK; the contract needs one like every other gear (AGENTS.md "Contracts first"), and `SelfSignupIdpV1` lives there |
-| Contract | `OnboardingApi` (all `#[anonymous]`): `create_signup`, `complete_social_signup`, `get_signup_config`; `SelfSignupIdpV1` (`read_broker_token`, `create_verified_user`, `link_identity`) with a Keycloak stub (ADR-0018, PG-03). Passwords and tokens are write-only (`Debug` redacted) |
-| REST (`/cf/onboarding/v1`) | `POST /signups`, `POST /signups/social`, `GET /config` |
-| Phase 5 behaviour | `GET /config` is served from the gear config (`allow_self_registration`, `social_providers`); sign-ups are validated (`400` with every failed field, `400 failed_precondition` when switched off) and then answer `501` |
-| GTS types owned | `gts.vh.votehub.onboarding.signup.v1~` (resource type of its errors) |
-| PEP | none (anonymous, rate-limited routes); acts on AM, RBAC and Licensing with its service account (phase 6) |
-| Tables (`vh_onboarding`, phase 6) | `signups` (saga state, idempotent by sign-up id), `rate_limits` |
+| Crates | `vh-onboarding`, `vh-onboarding-sdk` (gear `onboarding`) |
+| Contract | `OnboardingApi`: `create_signup`, `complete_social_signup`, `get_signup_config` (all `#[anonymous]`), `invite_user`; `SelfSignupIdpV1` implemented for Keycloak (ADR-0018, PG-03). Passwords and tokens are write-only (`Debug` redacted) |
+| REST (`/cf/onboarding/v1`) | `POST /signups`, `POST /signups/social`, `POST /invitations`, `GET /config` |
+| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data at start when `demo_data` is set |
+| GTS types owned | `gts.vh.votehub.onboarding.signup.v1~`, `gts.vh.votehub.onboarding.invitation.v1~` |
+| PEP | invitation `create`; the anonymous routes are rate-limited per address and email, in memory. Acts on other gears as the configured `platform_operator` |
+| Tables | none |
 
 ### 2.7 Licensing
 
@@ -274,7 +274,7 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | REST (`/cf/licensing/v1`) | `GET /catalog`, `GET/PUT /license`; internal `POST /accounts` |
 | GTS types owned | `gts.vh.votehub.licensing.catalog.v1~`, `gts.vh.votehub.licensing.license.v1~`; licensed resource `gts.cf.core.lic.res.v1~vh.votehub.elections.secret_ballots.v1~`; topic `gts.cf.core.events.topic.v1~vh.votehub.licensing.plans.v1`; event type `gts.cf.core.events.event.v1~vh.votehub.licensing.plan_changed.v1~` (subject: the account's AM tenant); admin type `gts.vh.votehub.admin.account_plan.v1~` |
 | PEP | catalog `get`; license `get`, `update` (plan change, provisioning) |
-| Tables (`vh_licensing`, phase 7) | `plans`, `licenses` (plan, overrides), outbox; usage stays in Quota Enforcement |
+| Tables | `vh_licensing_account_plans`; phase 7 adds overrides and the outbox. The catalog is configuration; usage stays in Quota Enforcement |
 
 ### 2.8 Product Admin
 
@@ -287,7 +287,17 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | PEP | registry `describe`; the requested admin type `list`, `get`, `update` (a type outside `gts.vh.votehub.admin.*` is `400` before the PDP); overview `get`; audit record `list` |
 | Tables (`vh_product_admin`, phase 7) | `admin_audit` (append-only), `overview_daily`, `processed_events` |
 
-### 2.9 Phase 5 checks
+### 2.9 Access
+
+| | |
+|---|---|
+| Crates | `vh-access`, `vh-access-sdk` (gear `access`), added in phase 6 as the interim PDP (ADR-0004) |
+| Contract | `AccessApi`: the caller's access, role assignments of a tenant; also an AuthZ Resolver plugin ([authorization.md](authorization.md#6-interim-state-vs-target)) |
+| REST (`/cf/access/v1`) | `GET /me`, `GET/POST /role-assignments`, `DELETE /role-assignments/{id}` |
+| GTS types owned | `gts.vh.votehub.access.role_assignment.v1~`; publishes VoteHub's tenant types for Account Management |
+| Tables | `vh_access_role_assignments` |
+
+### 2.10 Phase 5 checks
 
 * Per gear: unit tests that every method asks the PDP for the documented resource type
   and action, that a refusal is `403`, that every schema file is listed, and that the

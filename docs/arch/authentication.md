@@ -65,10 +65,12 @@ sequenceDiagram
   with mail through the realm's SMTP server (VH-AUTH-003). No VoteHub code.
 * **Brute force**: after 5 failures the account is locked for 60 s, growing in 60 s steps up to 15 min;
   failure count reset after 12 h; no permanent lockout (realm settings below).
-* **Social login** (phase 6): GitHub and Google identity providers, each enabled only when
-  its client id is configured. First broker login links to an existing user only on a
-  verified email; a new user is sent to `/signup/social` and finished by `vh-onboarding`
-  (DESIGN §6.5, ADR-0018). Social login is the one feature that needs the internet.
+* **Social login**: GitHub and Google identity providers, each enabled only when its client
+  id is configured, and a local demo provider (the realm `social-demo`) that needs no
+  internet. First broker login links to an existing user only on a verified email. A new
+  user gets a token without `tenant_id`, which the API refuses; the SPA sees that and opens
+  `/sign-up/organization`, where `vh-onboarding` finishes the sign-up (DESIGN §6.5,
+  ADR-0018).
 * **Registration form off** (`registrationAllowed: false`): sign-up pages are VoteHub's,
   so every user is created through AM with a tenant (VH-AUTH-006).
 
@@ -97,13 +99,14 @@ the SPA's organization switcher (VH-ORG-009) sets a **context tenant** on the re
 gear's PEP passes it to the PDP (`context_tenant_id` on the `authz-resolver-sdk` request
 builder), which checks the caller's direct or inherited role there and returns the scope.
 No new token and no Keycloak round trip are needed. The switcher lists tenants where the
-caller holds a role. The wire format (path parameter on tenant-scoped routes or a header
-set by the SPA) is **to confirm** in phase 5; DESIGN §6.2 calls it "the platform's tenant
-context selection", and the gears-rust `SecurityContext` has no context-tenant field.
+caller holds a role. VoteHub sends no tenant header: a request names the tenant in its path,
+query or body (`/tenants/{tenant_id}/users`, `tenant_id` of a group or a role assignment),
+and the PDP checks the caller's role there. The gears-rust `SecurityContext` has no
+context-tenant field ([PG-17](../PLATFORM-GAPS.md#pg-17)).
 
 ## Configuration
 
-### Keycloak realm (shipped in phase 0)
+### Keycloak realm
 
 `deploy/compose/keycloak/votehub-realm.json`, imported by the launcher
 (`deploy/compose/compose.yaml`: `quay.io/keycloak/keycloak:26.8.4`,
@@ -141,74 +144,59 @@ protocol mapper:
               "access.token.claim": "true", "id.token.claim": "true" } }
 ```
 
-The declarative user profile adds `tenant_id` and `demo_role`, both viewable and editable
-by admins only. Demo users (password `votehub-demo`, local launcher only):
-`platform.admin` (root, `product_admin`), `nb.admin` and `sg.admin` (`tenant_admin` of
-their university), `nb.manager` (`election_manager`), `nb.voter1`–`nb.voter3` (`voter`,
-Faculty of Engineering). Tenant ids match the static tree in `config/*.yaml`.
+A second mapper adds the audience `votehub-api`, which the server requires. The declarative
+user profile adds `tenant_id` and `user_type`, both viewable and editable by admins only.
+The login theme is `themes/votehub`. The realm file contains one person,
+`platform.admin`; the other demo users are created through Account Management
+([compose README](../../deploy/compose/README.md#demo-users)). Two confidential clients
+serve the server: `keycloak-idp-plugin-realm-admin` for Account Management's plugin and
+`votehub-onboarding`, which may manage users only. Their secrets come from the environment.
 
-### Gateway and AuthN (phase 0)
+### Gateway and AuthN
 
-```yaml
-api-gateway:
-  config:
-    auth_disabled: true        # phase 6: false
-static-authn-plugin:
-  config:
-    vendor: "constructorfabric"
-    priority: 100
-    mode: accept_all
-```
+`auth_disabled` is `false` in every configuration. What answers differs:
 
-### Gateway and AuthN (phase 6 target)
+| Configuration | AuthN plugin | Sign-in |
+|---------------|--------------|---------|
+| `config/docker.yaml` (launcher) | `oidc-authn-plugin` | Keycloak |
+| `config/dev.yaml`, `config/e2e.yaml` | `static-authn-plugin`, `mode: static_tokens` | one fixed token per demo user (`dev-<username>`); local addresses only |
 
-Keys from the OIDC plugin's `OidcAuthNGearConfig`; values to confirm when wired:
+Both plugins are linked; the lower `priority` wins. The launcher's static plugin has an
+empty token table, so it refuses everyone. The launcher's OIDC configuration:
 
 ```yaml
-api-gateway:
-  config:
-    auth_disabled: false
 oidc-authn-plugin:
   config:
     vendor: "constructorfabric"
-    priority: 50
+    priority: 10
     jwt:
       supported_algorithms: ["RS256"]
+      expected_audience: ["votehub-api"]
+      require_audience: true
       trusted_issuers:
-        - issuer: "http://localhost:8076/realms/votehub"
-          discovery_url: "http://keycloak:8076/realms/votehub"   # see Open points
+        - issuer_pattern: "http://localhost:[0-9]+/realms/votehub"
+          discovery_url: "https://keycloak:8443/realms/votehub"
       claim_mapping:
         subject_id: "sub"
         subject_tenant_id: "tenant_id"
-        token_scopes: "scope"
-      require_audience: false   # true once the realm adds an audience mapper
+    http_client:
+      custom_ca_certificate_paths: ["/certs/ca.crt"]
 ```
 
-`static-authn-plugin` and its crate are dropped from `registered_gears.rs` and
-`Cargo.toml` at the same time.
-
-## Phase-0 state vs. target
-
-| Aspect | Phase 0 (now) | Phase 6+ |
-|--------|---------------|----------|
-| Gateway | `auth_disabled: true`: the gateway injects a default `SecurityContext` (root tenant, toolkit-security `DEFAULT_TENANT_ID`) with no tenant filtering and does not call the AuthN Resolver | `auth_disabled: false`; every protected route needs a valid Keycloak JWT |
-| AuthN plugin | `static-authn-plugin` (`accept_all`) linked as a stand-in | `oidc-authn-plugin` |
-| Keycloak | realm imported, demo users, verify email, reset password, brute force, password policy (length 12, not username/email), SSO idle 30 min / max 10 h, SMTP to Mailpit | plus VoteHub login theme, GitHub/Google brokers, common-password list, `user_type` mapper |
-| SPA | none | `apps/web-mock` with `oidc-client-ts` |
-| Users | imported with the realm | provisioned through AM (see [users-and-groups.md](users-and-groups.md)) |
-| Sub-tenant context | not used | organization switcher → context tenant |
+Browsers know Keycloak as `http://localhost:8076`, so that is the `iss` of every token. The
+server fetches discovery and keys inside the compose network over HTTPS; `certs.sh`
+generates the CA ([PG-12](../PLATFORM-GAPS.md#pg-12)).
 
 ## Testing
 
 * Phase 0: `testing/e2e/smoke.py` checks that the server starts and serves
   `/cf/openapi.json` and `/cf/docs` (no tokens involved); `every_shipped_config_parses` covers the gateway config.
-* Phase 6, API e2e: no token → `401`; token from another issuer, expired token, token
-  without `tenant_id` → `401`; demo user token → `SecurityContext` with the right tenant
-  (observable through a tenant-scoped read); unverified user cannot obtain a token.
-* Phase 6, UI e2e (Playwright against the launcher): sign-in and sign-out with PKCE;
-  forgot password via Mailpit; brute-force lockout after 5 failures; organization switcher
-  changes the data shown without a new sign-in.
-* CI: a mocked OIDC provider stands in for GitHub/Google (ADR-0018).
+* API e2e (`testing/e2e/identity.py`, static tokens): no token and an unknown token are
+  `401`; every demo user gets their own tenant, roles and groups.
+* UI e2e against the launcher (`make demo-e2e`): sign-in and sign-out with PKCE, sign-up
+  with the confirmation mail, an invitation, forgotten password, and a first social sign-in
+  through the `social-demo` realm.
+* Not tested automatically: the lockout after 5 failures, expired tokens, GitHub and Google.
 
 ## Open points
 
@@ -216,15 +204,6 @@ oidc-authn-plugin:
   requires otherwise. Note that the plugin isolates tenants in a shared realm with
   per-tenant groups under `/tenants` and the `tenant_id` attribute (DESIGN §6.2).
 * DESIGN §17 (5): social sign-up and brokered-identity linking outside AM's IdP contract.
-* Realm gaps against the PRD, to add in phase 6: the common-password list of
-  VH-AUTH-007 (Keycloak's `passwordBlacklist` needs a file in the image), VoteHub theme, GitHub and
-  Google brokers (VH-AUTH-004, VH-AUTH-006), the `user_type` mapper the Keycloak IdP
-  plugin expects, an audience mapper so `require_audience` can be turned on (gears-rust
-  epic #6433), TOTP for product administrators (VH-AUTH-009, Next).
-* Issuer vs. back-channel URL: tokens carry `iss` `http://localhost:8076/realms/votehub`
-  (`KC_HOSTNAME`), while `votehub-server` in the compose network reaches Keycloak as
-  `keycloak:8076`. Whether discovery and JWKS fetched through `discovery_url` work with
-  that split (or Keycloak needs a back-channel hostname setting) is to confirm.
-* Interim roles: ADR-0004 maps roles from IdP group claims; the phase-0 realm stores
-  `demo_role` as an attribute without a mapper, so it is not in tokens yet.
-* DESIGN §17 (10): wire format of the context tenant.
+* Realm gaps against the PRD: the common-password list of VH-AUTH-007 (Keycloak's
+  `passwordBlacklist` needs a file in the image) and TOTP for product administrators
+  (VH-AUTH-009, Next).

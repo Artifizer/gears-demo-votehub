@@ -215,38 +215,50 @@ gears:
   #   voter:             [election_list_eligible, election_get_eligible, ballot_cast, …]
 ```
 
-Phase 0 (`config/dev.yaml`, `docker.yaml`, `e2e.yaml`):
+Interim PDP (`config/*.yaml`):
 
 ```yaml
 gears:
   api-gateway:
-    config:
-      auth_disabled: true        # requests run as the root tenant
+    config: { auth_disabled: false }
   authz-resolver:
     config: { vendor: "constructorfabric" }
-  static-authz-plugin:
-    config: { vendor: "constructorfabric", priority: 100 }
+  access:
+    config:
+      vendor: "constructorfabric"
+      priority: 10
+      # Assignments no API can make or withdraw.
+      bootstrap_assignments:
+        - subject_id: "00000000-7668-5b42-9538-61646d696e00"   # platform.admin
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin
 ```
 
-## 6. Phase-0 state vs. target
+## 6. Interim state vs. target
 
-| Aspect | Phase 0 (now) | Interim (until RBAC ships) | Target |
-|--------|---------------|----------------------------|--------|
-| AuthN | `auth_disabled: true`, `static-authn-plugin` `accept_all` | OIDC AuthN plugin (Keycloak) | same |
-| PDP | `static-authz-plugin`: permits every action, scoped `In(owner_tenant_id, [context tenant])` (plus `InTenantSubtree` when advertised); only `denied_subjects` are refused | see below | RBAC plugin |
-| Roles | none | see below | RBAC built-in roles |
-| Collections | none | none | Resource Group + RBAC scope |
+| Aspect | Interim (phase 6, until RBAC ships) | Target |
+|--------|-------------------------------------|--------|
+| PDP | `vh-access`, an AuthZ Resolver plugin | RBAC plugin |
+| Role matrix | `gears/access/vh-access/src/domain/policy.rs` | RBAC built-in roles |
+| Assignments | table `vh_access_role_assignments`: role × (user or group) × tenant; product roles in configuration only | RBAC assignments |
+| Collections | none: `election_manager` covers all collections of its tenant | Resource Group + RBAC scope |
 
-**Interim mode.** ADR-0004 plans to run `static-authz-plugin` / `tr-authz-plugin` with a
-VoteHub policy file mapping roles from IdP group claims. Neither plugin has roles today:
-`static-authz-plugin` knows only tenant scoping and `denied_subjects`;
-`tr-authz-plugin` resolves the tenant hierarchy through the Tenant Resolver and adds group
-predicates from resource properties, but has no notion of roles or actions. So the
-interim mode can give tenant isolation (`tr-authz-plugin`), not the role matrix. Until
-RBAC ships, either (a) the role-dependent e2e tests stay pending and Vote Admin role
-screens stay `MOCK` (ADR-0004 consequences), or (b) a small interim PDP plugin reads the
-policy file. Option (b) is close to ADR-0004's rejected option 2; the choice is open
-(DESIGN §17 #1). The PEP code is identical in all modes: switching is configuration.
+**The Access gear** (`gears/access`) answers every PEP call:
+
+1. it collects the caller's assignments, direct and through their groups and those groups'
+   parents;
+2. it keeps those whose role allows the action on the resource type, at the requested
+   tenant or one of its ancestors. A self-managed tenant is a barrier that only the roles
+   of the root tenant cross;
+3. it returns the tenants as constraints. For Account Management's types the constraint is
+   offered twice, on `id` and on `owner_tenant_id`, because AM accepts only one of them per
+   type.
+
+Its own API serves Vote Admin: `GET /cf/access/v1/me` (roles per tenant with the tenant's
+type, and the caller's groups), `GET/POST /role-assignments` and
+`DELETE /role-assignments/{id}`. A `platform_operator` grantee, assignable only by
+configuration, is the identity Onboarding provisions with. The PEP code of other gears does
+not change when RBAC replaces the plugin; the role screens then move to RBAC's API.
 
 ## 7. Testing
 
@@ -263,7 +275,7 @@ policy file. Option (b) is close to ADR-0004's rejected option 2; the choice is 
 
 ## 8. Open points
 
-* RBAC and AM-owned groups timing, interim PDP, switch-over criteria: DESIGN §17 #1.
+* RBAC and AM-owned groups timing and switch-over criteria: DESIGN §17 #1.
 * Group constraint form for collections (custom property vs. `InGroup`): §17 #1.
 * Restricting `barrier_mode: ignore` to product roles in the PDP: §17 #1.
 * RBAC configuration format and permission registration: follows gears-rust#4320, #6334.

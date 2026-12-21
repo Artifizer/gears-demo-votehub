@@ -106,8 +106,8 @@ constructorfabric/gears-rust#6713; the summary there is
   (gears-rust#6338), management API that respects tenant barriers (gears-rust#6374), PDP
   answers no wider than the grant (gears-rust#6373), permission catalogs per gear
   (gears-rust#6278).
-* **VoteHub workaround.** Interim PDP (ADR-0004): a small VoteHub AuthZ plugin with a
-  role table from configuration; role screens stay `MOCK`.
+* **VoteHub workaround.** Interim PDP (ADR-0004): the Access gear, an AuthZ plugin with a
+  role matrix and stored assignments to users and groups.
 * **Upstream.** gears-rust#4320, #6334, #6337, #6338, #6373, #6374, #6278 (all in
   milestone 18).
 
@@ -276,10 +276,11 @@ constructorfabric/gears-rust#6713; the summary there is
   (VH-DEP-001). Building production gears with a test feature is not acceptable.
 * **Component to change.** OIDC AuthN plugin: an explicit, logged configuration opt-in
   for HTTP limited to loopback / private hosts (as OAGW's `allow_http_upstream` does).
-* **VoteHub workaround.** Phase 6 puts Keycloak behind TLS in `deploy/compose` with a
-  launcher-generated CA, passed to the plugin through
-  `http_client.custom_ca_certificate_paths` (supported). Phase 4 configures an `https`
-  issuer that is not reachable yet; nothing is fetched until a token arrives.
+* **VoteHub workaround** (phase 6). Keycloak also listens on TLS inside the compose network,
+  with a launcher-generated CA passed through `http_client.custom_ca_certificate_paths`,
+  and `discovery_url` points there. Browsers keep `http://localhost:8076`, which is then
+  the `iss` of the tokens; the plugin refuses it as `issuer` and accepts it as
+  `issuer_pattern`.
 * **Upstream.** gears-rust#6878, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-13
@@ -508,6 +509,17 @@ first and the VoteHub PRD second.
 | PG-21 | Medium → Low, cause corrected | `process.cluster` is read only by the unpublished `event-broker-server`; embedded, it is ignored |
 | PG-24 | withdrawn | Fixed on `main` for License Enforcement; OAGW's error is explicit |
 | others | unchanged | Reproduced or re-read; still present on `main` |
+
+## Found while wiring phase 6
+
+Worked around in VoteHub and not filed upstream yet. Evidence: run.
+
+| Component | Finding | Workaround |
+|-----------|---------|------------|
+| Account Management | its PEPs accept PDP constraints on `id` for some resource types and on `owner_tenant_id` for others, undocumented; the wrong one denies | `vh-access` returns both as alternatives |
+| Keycloak IdP plugin | the service accounts need a client scope `kc-admin-api`, which only its source mentions | declared in the realm file |
+| Resource Group | a member must belong to the group's own tenant, so a university group cannot contain faculty users | the demo data keeps groups in the members' tenant |
+| ToolKit DB, SQLite in memory | a request abandoned by the browser can close the only connection, and with it the database | browser tests use SQLite files (`testing/e2e/web_server.py`) |
 
 ## Not gaps (checked)
 

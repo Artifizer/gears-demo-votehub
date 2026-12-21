@@ -52,6 +52,16 @@ Chosen option 1 (flows in DESIGN §6.5).
   upstream as AM / Keycloak-plugin features.
 * `allow_self_registration` and per-provider switches are configuration.
 
+*Phase-6 note*, where the build differs from the text above:
+
+* First broker login may create the Keycloak user. That user has no `tenant_id`, so the API
+  refuses their token; the SPA opens `/sign-up/organization`, and
+  `POST /signups/social` creates the organization and binds the user to it. This needs no
+  hand-over token and no Keycloak extension.
+* Onboarding's Keycloak client secret comes from the environment, not from CredStore,
+  whose Vault / OpenBao plugin is not published (PG-09).
+* Onboarding also sends invitations, because Account Management has no invitation email.
+
 ### Consequences
 
 * Good: self-service UX with AM still the system of record; Keycloak does the

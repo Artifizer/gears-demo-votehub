@@ -50,12 +50,18 @@ therefore needs a small VoteHub authz plugin with a role table from configuratio
 implementing the same plugin contract and retired when RBAC lands; this is narrower than
 option 2 (no own role tables in a database) and is tracked as DESIGN §17 item 1.
 
+*Phase-6 note:* the interim PDP is the Access gear (`gears/access`). It differs from the
+phase-3 note in one point: assignments are rows, not configuration, because tenant admins
+assign roles in Vote Admin and sign-up assigns them to new organizations. Only the product
+roles and Onboarding's identity stay in configuration. Role screens are therefore live.
+Collection-scoped assignments wait for RBAC or phase 7.
+
 ### Consequences
 
 * Good: identical PEP code before and after RBAC lands; the demo shows real platform
   RBAC once available.
-* Bad: interim mode cannot show role assignment through the admin UI; Vote Admin role
-  screens stay `MOCK` until RBAC ships.
+* Bad: until RBAC ships, VoteHub maintains a role table and a decision point of its own,
+  and existing assignments must be moved when it does.
 
 ### Confirmation
 

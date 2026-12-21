@@ -223,40 +223,43 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 
 ### 6.1 Frontend foundation (`apps/web-mock`)
 
-- [ ] App scaffold: React 19, Vite, TypeScript strict, Tailwind CSS, shadcn/ui, React
+- [x] App scaffold: React 19, Vite, TypeScript strict, Tailwind CSS, shadcn/ui, React
       Router, TanStack Query, React Hook Form + Zod, Recharts, `oidc-client-ts`
-- [ ] Typed client from OpenAPI; MSW for VoteHub gears not yet built; per-gear
-      `mock|live` switch; `MOCK` badge
-- [ ] App shell: organization switcher, panel switcher by role, user menu
+- [x] Typed client from OpenAPI; per-gear `mock|live` switch; `MOCK` badge
+- [ ] MSW for VoteHub gears not yet built: they are mocked by in-memory functions
+      (`apps/web-mock/src/mocks`) instead of request handlers with the OpenAPI shapes
+- [x] App shell: organization switcher, panel switcher by role, user menu
 
 ### 6.2 Real platform wiring
 
-- [ ] Keycloak sign-in (OIDC + PKCE) end to end through the gateway's OIDC AuthN plugin;
+- [x] Keycloak sign-in (OIDC + PKCE) end to end through the gateway's OIDC AuthN plugin;
       realm with verify email, forgot password, brute force, VoteHub theme
-- [ ] `vh-onboarding`: self-registration → confirmation email in Mailpit → first sign-in
+- [x] `vh-onboarding`: self-registration → confirmation email in Mailpit → first sign-in
       as tenant admin of a new organization
-- [ ] Social login with GitHub/Google (mock OIDC provider in CI)
-- [ ] Account Management: root tenant, universities, faculties; users invited by tenant
+- [x] Social login with GitHub/Google (mock OIDC provider in CI); tested with the mock
+      provider only, GitHub and Google need client ids
+- [x] Account Management: root tenant, universities, faculties; users invited by tenant
       admins (Keycloak set-password email in Mailpit)
-- [ ] User groups in Resource Group (create, nest, members)
-- [ ] Roles via RBAC, including roles assigned to groups (or the interim PDP, ADR-0004)
-- [ ] Product admin bootstrap: the pre-provisioned Platform Administrator signs in to
+- [x] User groups in Resource Group (create, nest, members)
+- [x] Roles via RBAC, including roles assigned to groups (or the interim PDP, ADR-0004):
+      interim PDP, the `vh-access` gear
+- [x] Product admin bootstrap: the pre-provisioned Platform Administrator signs in to
       `/product`
-- [ ] `vh-licensing` with the three tiers and the License page
+- [x] `vh-licensing` with the three tiers and the License page
 
 ### 6.3 Panels
 
 | Done | Panel | Real in phase 6 | Mock in phase 6 |
 |------|-------|-----------------|-----------------|
-| [ ] | Sign-in / sign-up | Keycloak sign-in, confirmation, reset, social; VoteHub sign-up pages | — |
-| [ ] | User panel | profile, my tenant and roles | eligible elections, my participations, released results |
-| [ ] | Voting panel | — | full flow incl. "already voted", "not eligible", "closed" |
-| [ ] | Vote Admin | users, groups (Resource Group), sub-tenants, role assignments (if RBAC available), license | elections, builder with *Send to groups*, live dashboard (fake stream), close/reconcile/release, webhooks, audit |
-| [ ] | Product Admin | tenants and users (platform APIs) | VoteHub resources, charts, audit |
+| [x] | Sign-in / sign-up | Keycloak sign-in, confirmation, reset, social; VoteHub sign-up pages | — |
+| [x] | User panel | profile, my tenant and roles | eligible elections, my participations, released results |
+| [x] | Voting panel | — | full flow incl. "already voted", "not eligible", "closed" |
+| [x] | Vote Admin | users, groups (Resource Group), sub-tenants, role assignments (if RBAC available), license | elections, builder with *Send to groups*, live dashboard (fake stream), close/reconcile/release, webhooks, audit |
+| [x] | Product Admin | tenants and users (platform APIs), read-only | VoteHub resources, charts, audit |
 
-- [ ] The demo scenario can be clicked through end to end (real sign-in and tenancy,
+- [x] The demo scenario can be clicked through end to end (real sign-in and tenancy,
       mocked voting)
-- [ ] Playwright covers the real parts
+- [x] Playwright covers the real parts
 
 ## Phase 7 — Business gears
 

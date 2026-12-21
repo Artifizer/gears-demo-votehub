@@ -181,10 +181,9 @@ Automated leak tests scan every admin resource schema and response for these
    contains the user, with the password taken from the launcher's environment, not from
    the repository. Kubernetes: the operator creates it, or the Helm values reference an
    existing user.
-3. The deployment's seed job (`tools/seed`, or a Helm hook) assigns `product_admin` to
-   that user at the root tenant. How the very first RBAC assignment is made before any
-   admin exists (built-in assignment in configuration vs. a bootstrap API) is **to
-   confirm** with the RBAC owners (DESIGN §17 #1).
+3. The Access gear's `bootstrap_assignments` give that user `product_admin` at the root
+   tenant. No API can make or withdraw such an assignment. How RBAC will do it is to
+   confirm with its owners (DESIGN §17 #1).
 4. Further product administrators are invited from the panel (VH-SA-020): an AM
    invitation into the root tenant plus an RBAC assignment of a product role, both
    audited.
@@ -195,7 +194,7 @@ Automated leak tests scan every admin resource schema and response for these
 gears:
   vh-product-admin:
     config:
-      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"   # AM root (static-tr-plugin in phase 0)
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"   # AM root
       reason: { min_length: 10, max_length: 500 }
       audit_reconcile_interval: "30s"
 ```
@@ -203,15 +202,14 @@ gears:
 Product roles live in the RBAC configuration with the other built-in roles
 ([authorization.md §5](authorization.md#5-configuration)).
 
-## 5. Phase-0 state vs. target
+## 5. State after phase 6 vs. target
 
-| Aspect | Phase 0 (now) | Target |
-|--------|---------------|--------|
-| Root tenant | entry of type `root` in `static-tr-plugin` (`config/dev.yaml`) | AM-bootstrapped root tenant |
-| Identity | `auth_disabled: true`: every request runs as the root tenant, there are no users | Keycloak users; Platform Administrator from the realm import |
-| Product roles | none (`static-authz-plugin` has no roles) | RBAC `product_admin`, `product_support` |
-| `vh-product-admin`, `AdminResourcesV1` | contract in `vh-product-admin-sdk`, a provider per gear and the Product Admin API as `501` stubs behind the PEP (phase 5) | projections, audit and panel (phases 6–7) |
-| Panel | — | `/product` with `MOCK` badges until each gear's contract is live |
+| Aspect | Now | Target |
+|--------|-----|--------|
+| Root tenant, identity | bootstrapped by AM; the Platform Administrator from the realm file signs in to `/product` | same |
+| Product roles | Access gear, from configuration | RBAC |
+| `vh-product-admin`, `AdminResourcesV1` | contracts and `501` stubs behind the PEP (phase 5) | projections, audit (phase 7) |
+| Panel | tenants and users live and read-only, straight from the platform APIs; everything else `MOCK` | every resource through Product Admin, with audited edits |
 
 ## 6. Testing
 
