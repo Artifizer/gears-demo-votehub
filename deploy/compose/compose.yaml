@@ -29,15 +29,15 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: votehub
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-votehub-local}
-      KC_HTTP_PORT: "8180"
-      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      KC_HTTP_PORT: "8076"
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8076}
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-local}
     volumes:
       - ./keycloak/votehub-realm.json:/opt/keycloak/data/import/votehub-realm.json:ro
     ports:
-      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8180"
+      - "127.0.0.1:${KEYCLOAK_PORT:-8076}:8076"
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,29 +45,29 @@ services:
   openbao:
     # CredStore backend (ADR-0014). Dev mode: in-memory, unsealed, fixed root token.
     image: quay.io/openbao/openbao:2.7.4
-    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200"]
+    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8073"]
     environment:
       BAO_DEV_ROOT_TOKEN_ID: ${OPENBAO_DEV_ROOT_TOKEN:-votehub-dev-root}
     cap_add: [IPC_LOCK]
     ports:
-      - "127.0.0.1:${OPENBAO_PORT:-8200}:8200"
+      - "127.0.0.1:${OPENBAO_PORT:-8073}:8073"
 
   mailpit:
     # Catches Keycloak mail (confirmation, password reset, invitations).
     image: axllent/mailpit:v1.35.1
     ports:
-      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8075}:8025"
 
   receiver:
     # Shows the webhooks VoteHub sends (DESIGN §8.4).
     image: python:3.14-slim
     command: ["python", "/app/receiver.py"]
     environment:
-      PORT: "8090"
+      PORT: "8074"
     volumes:
       - ./receiver/receiver.py:/app/receiver.py:ro
     ports:
-      - "127.0.0.1:${RECEIVER_PORT:-8090}:8090"
+      - "127.0.0.1:${RECEIVER_PORT:-8074}:8074"
 
   server:
     build:
@@ -80,10 +80,19 @@ services:
       # Event Broker's Postgres event log (config/docker.yaml).
       VOTEHUB_EVENT_LOG_DB_URL: postgres://votehub:${POSTGRES_PASSWORD:-votehub-local}@postgres:5432/votehub
     ports:
-      - "127.0.0.1:${VOTEHUB_API_PORT:-8087}:8087"
+      - "127.0.0.1:${VOTEHUB_API_PORT:-8077}:8077"
     depends_on:
       postgres:
         condition: service_healthy
+
+  web:
+    # VoteHub web UI (apps/web-mock), the demo's entry point.
+    build:
+      context: ../..
+      dockerfile: deploy/docker/web.Dockerfile
+    image: votehub-web:dev
+    ports:
+      - "127.0.0.1:${VOTEHUB_WEB_PORT:-8078}:8078"
 
 volumes:
   postgres-data:

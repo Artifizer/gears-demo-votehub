@@ -54,7 +54,7 @@ sequenceDiagram
 ```
 
 * **SPA** (`oidc-client-ts`, DESIGN §13): a `UserManager` with `authority`
-  `http://localhost:8180/realms/votehub`, `client_id` `votehub-web`, `response_type`
+  `http://localhost:8076/realms/votehub`, `client_id` `votehub-web`, `response_type`
   `code`, scope `openid profile email`; the library creates the PKCE pair. The SPA keeps
   tokens in session storage, renews them before expiry with the refresh token, and calls
   the end-session endpoint on sign-out (VH-AUTH-008). `post_logout_redirect_uri` must
@@ -107,7 +107,7 @@ context selection", and the gears-rust `SecurityContext` has no context-tenant f
 
 `deploy/compose/keycloak/votehub-realm.json`, imported by the launcher
 (`deploy/compose/compose.yaml`: `quay.io/keycloak/keycloak:26.8.4`,
-`start-dev --import-realm`, port 8180, SMTP to Mailpit):
+`start-dev --import-realm`, port 8076, SMTP to Mailpit):
 
 ```json
 {
@@ -132,7 +132,7 @@ context selection", and the gears-rust `SecurityContext` has no context-tenant f
 Client `votehub-web`: `publicClient: true`, `standardFlowEnabled: true`,
 `implicitFlowEnabled: false`, `directAccessGrantsEnabled: false`,
 `pkce.code.challenge.method: S256`, redirect URIs and web origins for
-`http://localhost:5173` (Vite) and `http://localhost:8080` (web container), and one
+`http://localhost:5173` (Vite) and `http://localhost:8078` (web container), and one
 protocol mapper:
 
 ```json
@@ -175,8 +175,8 @@ oidc-authn-plugin:
     jwt:
       supported_algorithms: ["RS256"]
       trusted_issuers:
-        - issuer: "http://localhost:8180/realms/votehub"
-          discovery_url: "http://keycloak:8180/realms/votehub"   # see Open points
+        - issuer: "http://localhost:8076/realms/votehub"
+          discovery_url: "http://keycloak:8076/realms/votehub"   # see Open points
       claim_mapping:
         subject_id: "sub"
         subject_tenant_id: "tenant_id"
@@ -221,9 +221,9 @@ oidc-authn-plugin:
   Google brokers (VH-AUTH-004, VH-AUTH-006), the `user_type` mapper the Keycloak IdP
   plugin expects, an audience mapper so `require_audience` can be turned on (gears-rust
   epic #6433), TOTP for product administrators (VH-AUTH-009, Next).
-* Issuer vs. back-channel URL: tokens carry `iss` `http://localhost:8180/realms/votehub`
+* Issuer vs. back-channel URL: tokens carry `iss` `http://localhost:8076/realms/votehub`
   (`KC_HOSTNAME`), while `votehub-server` in the compose network reaches Keycloak as
-  `keycloak:8180`. Whether discovery and JWKS fetched through `discovery_url` work with
+  `keycloak:8076`. Whether discovery and JWKS fetched through `discovery_url` work with
   that split (or Keycloak needs a back-channel hostname setting) is to confirm.
 * Interim roles: ADR-0004 maps roles from IdP group claims; the phase-0 realm stores
   `demo_role` as an attribute without a mapper, so it is not in tokens yet.

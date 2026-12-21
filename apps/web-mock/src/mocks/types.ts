@@ -1,0 +1,135 @@
+// Shapes used by the mock. They follow DESIGN §7 and will be replaced by the types
+// generated from the merged OpenAPI (plan phase 5) once it exists.
+
+export type TenantKind = "root" | "university" | "faculty"
+export type PlanId = "show_of_hands" | "town_hall" | "referendum"
+
+export interface Tenant {
+  id: string
+  name: string
+  kind: TenantKind
+  parentId?: string
+  plan?: PlanId
+}
+
+export type Role =
+  | "voter"
+  | "election_manager"
+  | "tenant_admin"
+  | "observer"
+  | "auditor"
+  | "product_admin"
+  | "product_support"
+
+export interface RoleAssignment {
+  role: Role
+  tenantId: string
+  /** Set when the role comes from a group rather than a direct assignment. */
+  viaGroupId?: string
+  /** Election collections an election manager is scoped to. */
+  collections?: string[]
+}
+
+export interface Group {
+  id: string
+  name: string
+  tenantId: string
+  parentId?: string
+  memberCount: number
+}
+
+export interface User {
+  id: string
+  name: string
+  email: string
+  tenantId: string
+  title: string
+  groupIds: string[]
+  roles: RoleAssignment[]
+  signInMethods: ("password" | "github" | "google")[]
+  lastSignIn: string
+}
+
+export type ElectionStatus = "draft" | "scheduled" | "open" | "closed" | "released"
+export type Secrecy = "open" | "secret"
+export type VotingMethod = "single" | "multiple" | "rating"
+
+export interface Option {
+  id: string
+  label: string
+  description?: string
+}
+
+export interface Question {
+  id: string
+  title: string
+  method: VotingMethod
+  options: Option[]
+  /** Multiple choice: the most options a voter may pick. */
+  maxChoices?: number
+  /** Rating: the top of the 1..N scale. */
+  scale?: number
+}
+
+export interface Election {
+  id: string
+  title: string
+  description: string
+  tenantId: string
+  collection: string
+  status: ElectionStatus
+  opensAt: string
+  closesAt: string
+  secrecy: Secrecy
+  resultsVisibility: "after_release" | "live"
+  questions: Question[]
+  groupIds: string[]
+  eligibleCount: number
+  votedCount: number
+  quorumPercent: number
+  /** Licence cap on voters for this election (PRD §10); ballots stop once it is reached. */
+  voterLimit?: number
+}
+
+export interface Participation {
+  electionId: string
+  votedAt: string
+  receipt: string
+  /** Open ballots only: per question, the chosen option ids or a rating per option. */
+  answers?: Record<string, string[] | Record<string, number>>
+}
+
+export interface QuestionResult {
+  questionId: string
+  tallies: { optionId: string; count: number }[]
+  /** Rating questions: mean score per option. */
+  averages?: { optionId: string; average: number }[]
+}
+
+export interface ElectionResult {
+  electionId: string
+  releasedAt: string
+  turnout: number
+  quorumReached: boolean
+  questions: QuestionResult[]
+}
+
+/** What the Voting panel shows for an election (`get_for_voting`, PRD VH-SP-005). */
+export type VotingState =
+  | "ready"
+  | "already_voted"
+  | "not_yet_open"
+  | "closed"
+  | "released"
+  | "not_eligible"
+  | "voter_limit"
+  | "not_found"
+
+export interface VotingView {
+  state: VotingState
+  election?: Election
+  participation?: Participation
+  result?: ElectionResult
+}
+
+export type Answers = Record<string, string[] | Record<string, number>>
