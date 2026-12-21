@@ -1,7 +1,7 @@
 name: CI
 
-# Same targets as `make all` (GTS checks run in gts-validation.yml), plus the desktop
-# launcher brought up with `make demo`.
+# Same targets as `make all` (`make ci` from .gears-dna/gears.mk plus votehub.mk; GTS
+# checks run in gts-validation.yml), plus the desktop launcher brought up with `make demo`.
 
 on:
   pull_request:
@@ -20,10 +20,12 @@ env:
   CARGO_INCREMENTAL: "0"
   # Keep in step with rust-toolchain.toml.
   RUST_TOOLCHAIN: "1.98.1"
+  # Keep in step with CARGO_GEARS_VERSION in votehub.mk and [workspace.metadata.dylint].
+  CARGO_GEARS_VERSION: "0.0.10"
 
 jobs:
   lint:
-    name: fmt, clippy, gears sync
+    name: fmt, clippy, manifest, gears sync
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,10 +34,37 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - run: make fmt-check clippy gears-sync
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-gears@${{ env.CARGO_GEARS_VERSION }}
+      - run: make fmt clippy manifest gears-sync
+
+  deny:
+    name: cargo-deny (advisories, licenses, sources)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-gears@${{ env.CARGO_GEARS_VERSION }},cargo-deny
+      - run: make deny
+
+  dylint:
+    name: architecture lints (cargo gears lint --dylint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-gears@${{ env.CARGO_GEARS_VERSION }},cargo-dylint,dylint-link
+      - run: make dylint
 
   test:
-    name: test and coverage
+    name: test (nextest) and coverage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,8 +73,13 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@v2
-      - uses: taiki-e/install-action@cargo-llvm-cov
-      - run: make coverage
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-gears@${{ env.CARGO_GEARS_VERSION }},cargo-nextest,cargo-llvm-cov
+      - run: make test coverage
+        env:
+          CI_PREINSTALLED_TOOLS: nextest
+          NEXTEST_PROFILE: ci
       - uses: actions/upload-artifact@v4
         with:
           name: lcov
