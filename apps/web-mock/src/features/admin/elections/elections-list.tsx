@@ -2,7 +2,7 @@ import { Lock, Plus, Search, Vote } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 
-import { isMock } from "@/api/mode"
+import { COUNTS_TURNOUT, isMock } from "@/api/mode"
 import { EmptyState, PageHeader } from "@/components/common/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -129,7 +129,7 @@ export function ElectionsListPage() {
                 {collectionNames.length > 0 && <TableHead className="hidden md:table-cell">Collection</TableHead>}
                 <TableHead>Status</TableHead>
                 <TableHead className="hidden xl:table-cell">Window</TableHead>
-                <TableHead className="hidden w-48 sm:table-cell">Turnout</TableHead>
+                <TableHead className="hidden w-48 sm:table-cell">{COUNTS_TURNOUT ? "Turnout" : "Voters"}</TableHead>
                 <TableHead className="w-12 pr-4" />
               </TableRow>
             </TableHeader>
@@ -159,7 +159,7 @@ export function ElectionsListPage() {
                     {date(e.opensAt)} – {date(e.closesAt)}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {e.status === "draft" || e.status === "scheduled" ? (
+                    {e.status === "draft" || e.status === "scheduled" || !COUNTS_TURNOUT ? (
                       <span className="text-xs text-muted-foreground">{e.eligibleCount ? `${number(e.eligibleCount)} eligible` : isMock("elections") ? "No audience yet" : "Counted at opening"}</span>
                     ) : (
                       <div className="space-y-1">

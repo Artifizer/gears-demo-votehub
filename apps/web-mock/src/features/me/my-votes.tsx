@@ -1,6 +1,9 @@
+import { useQuery } from "@tanstack/react-query"
 import { Copy, Lock, ReceiptText, Star, Vote } from "lucide-react"
 import { toast } from "sonner"
 
+import { ballots } from "@/api/ballots"
+import { isMock } from "@/api/mode"
 import { EmptyState, PageHeader } from "@/components/common/page-header"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -15,7 +18,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { SecrecyBadge, StatusBadge } from "@/features/elections/election-meta"
-import { dateTime, relativeTime } from "@/lib/format"
+import { dateTime, relativeTime, timeOrDay } from "@/lib/format"
+import { useSession } from "@/lib/session"
 import { tenantById } from "@/mocks/api"
 import type { Election, Participation } from "@/mocks/types"
 
@@ -35,7 +39,7 @@ export function MyVotesPage() {
       <PageHeader
         title="My votes"
         description="Every election you took part in. For open ballots you can see your answers; for secret ballots only your receipt exists."
-        mock
+        mock={isMock("ballot-box")}
       />
       {participations.isPending || elections.isPending ? (
         <Skeleton className="h-72 rounded-xl" />
@@ -62,7 +66,7 @@ export function MyVotesPage() {
                     <p className="text-xs text-muted-foreground">{tenantById(e.tenantId)?.name}</p>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">
-                    <span title={dateTime(p.votedAt)}>{relativeTime(p.votedAt)}</span>
+                    {p.votedAt.length > 10 ? <span title={dateTime(p.votedAt)}>{relativeTime(p.votedAt)}</span> : timeOrDay(p.votedAt)}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={e.status} />
@@ -92,7 +96,7 @@ function BallotDialog({ election: e, participation: p }: { election: Election; p
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{e.title}</DialogTitle>
-          <DialogDescription>Voted {dateTime(p.votedAt)}</DialogDescription>
+          <DialogDescription>Voted {timeOrDay(p.votedAt)}</DialogDescription>
         </DialogHeader>
         <div className="flex gap-2">
           <SecrecyBadge secrecy={e.secrecy} />
@@ -107,34 +111,7 @@ function BallotDialog({ election: e, participation: p }: { election: Election; p
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {e.questions.map((q) => {
-              const answer = p.answers?.[q.id]
-              return (
-                <div key={q.id} className="space-y-2">
-                  <p className="text-sm font-medium">{q.title}</p>
-                  {Array.isArray(answer) ? (
-                    <ul className="flex flex-wrap gap-1.5">
-                      {answer.map((id) => (
-                        <li key={id} className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                          {q.options.find((o) => o.id === id)?.label}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : answer ? (
-                    <ul className="space-y-1.5">
-                      {q.options.map((o) => (
-                        <li key={o.id} className="flex items-center justify-between text-sm">
-                          <span>{o.label}</span>
-                          <Stars value={answer[o.id] ?? 0} max={q.scale ?? 5} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              )
-            })}
-          </div>
+          <OwnAnswers electionId={e.id} />
         )}
 
         <div className="flex items-center justify-between rounded-lg border p-3">
@@ -156,6 +133,44 @@ function BallotDialog({ election: e, participation: p }: { election: Election; p
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** The ballot is read again only when the voter asks to see it. */
+function OwnAnswers({ electionId }: { electionId: string }) {
+  const { user } = useSession()
+  const view = useQuery({ queryKey: ["vote", user.id, electionId], queryFn: () => ballots.view(user.id, electionId) })
+  if (view.isPending) return <Skeleton className="h-24 rounded-lg" />
+  if (view.isError) return <p className="text-sm text-destructive">{view.error.message}</p>
+  return (
+    <div className="space-y-4">
+      {view.data.election?.questions.map((q) => {
+        const answer = view.data.participation?.answers?.[q.id]
+        return (
+          <div key={q.id} className="space-y-2">
+            <p className="text-sm font-medium">{q.title}</p>
+            {Array.isArray(answer) ? (
+              <ul className="flex flex-wrap gap-1.5">
+                {answer.map((id) => (
+                  <li key={id} className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+                    {q.options.find((o) => o.id === id)?.label}
+                  </li>
+                ))}
+              </ul>
+            ) : answer ? (
+              <ul className="space-y-1.5">
+                {q.options.map((o) => (
+                  <li key={o.id} className="flex items-center justify-between text-sm">
+                    <span>{o.label}</span>
+                    <Stars value={answer[o.id] ?? 0} max={q.scale ?? 5} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

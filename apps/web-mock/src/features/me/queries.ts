@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
+import { ballots } from "@/api/ballots"
 import { voterElections } from "@/api/elections"
 import { useSession } from "@/lib/session"
 import { api } from "@/mocks/api"
@@ -11,7 +12,7 @@ export function useMyElections() {
 
 export function useMyParticipations() {
   const { user } = useSession()
-  return useQuery({ queryKey: ["me", user.id, "participations"], queryFn: () => api.myParticipations(user.id) })
+  return useQuery({ queryKey: ["me", user.id, "participations"], queryFn: () => ballots.mine(user.id) })
 }
 
 export function useMyResults() {

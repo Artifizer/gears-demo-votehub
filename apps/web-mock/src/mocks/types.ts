@@ -65,6 +65,8 @@ export interface Question {
   title: string
   method: VotingMethod
   options: Option[]
+  /** Multiple choice: the fewest options a voter must pick; one when absent. */
+  minChoices?: number
   /** Multiple choice: the most options a voter may pick. */
   maxChoices?: number
   /** Rating: the top of the 1..N scale. */
@@ -93,6 +95,7 @@ export interface Election {
 
 export interface Participation {
   electionId: string
+  /** A time, or only the day of a secret ballot (`2027-01-31`). */
   votedAt: string
   receipt: string
   /** Open ballots only: per question, the chosen option ids or a rating per option. */
@@ -123,8 +126,6 @@ export type VotingState =
   | "released"
   | "not_eligible"
   | "voter_limit"
-  /** Open, but the server cannot take ballots yet: the Ballot Box is plan phase 7. */
-  | "not_built"
   | "not_found"
 
 export interface VotingView {

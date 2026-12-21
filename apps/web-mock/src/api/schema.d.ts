@@ -472,6 +472,86 @@ export interface paths {
         patch: operations["account_management.update_tenant_user"];
         trace?: never;
     };
+    "/ballot-box/v1/elections/{election_id}/ballot-form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ballot_box_api_rest_get_ballot_form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ballot-box/v1/elections/{election_id}/ballots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ballot_box_api_rest_cast_ballot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ballot-box/v1/elections/{election_id}/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ballot_box_api_rest_count_ballots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ballot-box/v1/elections/{election_id}/sealed-ballots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ballot_box_api_rest_list_sealed_ballots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ballot-box/v1/me/participations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ballot_box_api_rest_my_participations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/elections/v1/elections": {
         parameters: {
             query?: never;
@@ -1553,6 +1633,185 @@ export interface components {
              */
             username?: string;
         };
+        /** @description The ballot of an election the caller may vote in, from its opening on. */
+        BallotForm: {
+            /**
+             * Format: date-time
+             * @description End of the voting window.
+             */
+            closes_at: string;
+            /** @description Description of the election. */
+            description?: string;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /**
+             * Format: date-time
+             * @description Start of the voting window.
+             */
+            opens_at: string;
+            /** @description The caller's own choices, for open ballots only. */
+            own_choices?: components["schemas"]["Choice"][] | null;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the election.
+             */
+            owner_tenant_id: string;
+            participation?: null | components["schemas"]["Participation"];
+            /** @description Questions in display order. */
+            questions: components["schemas"]["FormQuestion"][];
+            /** @description When voters see results. */
+            results_visibility: components["schemas"]["ResultsVisibility"];
+            /** @description Whether the ballot is secret. */
+            secret: boolean;
+            /** @description Lifecycle state; ballots are accepted only while `open`. */
+            status: components["schemas"]["ElectionStatus"];
+            /** @description Election title. */
+            title: string;
+            /** @description Whether the plan's voter limit is used up: no more ballots are accepted. */
+            voter_limit_reached: boolean;
+        };
+        /**
+         * @description The voter's choice for one question. Its `Debug` leaves the choice out, so that no
+         *     log line can show it (VH-NFR-SEC-007).
+         */
+        Choice: {
+            /**
+             * Format: uuid
+             * @description Question id.
+             */
+            question_id: string;
+            /** @description The choice, validated by the question's method. */
+            value: unknown;
+        };
+        /** @description That the caller voted in an election; never what they chose. */
+        Participation: {
+            /**
+             * Format: date-time
+             * @description When exactly, for open ballots only.
+             */
+            cast_at?: string | null;
+            /**
+             * Format: date
+             * @description The day the ballot was accepted (UTC).
+             */
+            cast_on: string;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /** @description The receipt given when the ballot was accepted. */
+            receipt: string;
+        };
+        /** @description One question of a ballot form. */
+        FormQuestion: {
+            /** @description JSON Schema of a valid choice for this question (from the method). */
+            ballot_schema: unknown;
+            /**
+             * Format: uuid
+             * @description Question id.
+             */
+            id: string;
+            /** @description The method's settings for this question (its `config_schema`). */
+            method_config: unknown;
+            /** @description Voting method plugin instance (`gts.cf.toolkit.plugins.plugin.v1~…`). */
+            method_type: string;
+            /** @description Options in display order. */
+            options: components["schemas"]["FormOption"][];
+            /** @description Question text. */
+            title: string;
+        };
+        /** @description One option of a ballot form question. */
+        FormOption: {
+            /**
+             * Format: uuid
+             * @description Option id.
+             */
+            id: string;
+            /** @description Label shown to the voter. */
+            label: string;
+        };
+        /**
+         * @description When voters see the tallies.
+         * @enum {string}
+         */
+        ResultsVisibility: "after_release" | "live";
+        /**
+         * @description Lifecycle state of an election (DESIGN §7.1 state machine).
+         * @enum {string}
+         */
+        ElectionStatus: "draft" | "scheduled" | "open" | "closed" | "released";
+        /** @description A ballot to cast. */
+        NewBallot: {
+            /** @description One choice per question. */
+            choices: components["schemas"]["Choice"][];
+        };
+        /** @description Proof that a ballot was accepted; carries no choice. */
+        BallotReceipt: {
+            /**
+             * Format: date-time
+             * @description When the ballot was accepted. For a secret ballot only this answer says it: the
+             *     day is all that is stored.
+             */
+            cast_at: string;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /** @description Receipt code the voter can keep. */
+            receipt: string;
+        };
+        /** @description Ballot counts of an election, for turnout and reconciliation. */
+        BallotCounts: {
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /**
+             * Format: int64
+             * @description Voters who cast a ballot.
+             */
+            participations: number;
+            /**
+             * Format: int64
+             * @description Ballots stored; always equals `participations`: both are written together.
+             */
+            sealed_ballots: number;
+        };
+        /** @description One page of sealed ballots. */
+        SealedBallotPage: {
+            /** @description Sealed ballots of this page. */
+            items: components["schemas"]["SealedBallot"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description A stored ballot: without its voter (secret ballots) or with it (open ballots). */
+        SealedBallot: {
+            /** @description One choice per question. */
+            choices: components["schemas"]["Choice"][];
+            /**
+             * Format: uuid
+             * @description Ballot id, random: the order of the ids says nothing about the order of voting.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Voter id, for open ballots only.
+             */
+            voter_id?: string | null;
+        };
+        /** @description One page of the caller's participations. */
+        ParticipationPage: {
+            /** @description Participations of this page. */
+            items: components["schemas"]["Participation"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
         /** @description One page of elections. */
         ElectionPage: {
             /** @description Elections of this page. */
@@ -1604,11 +1863,6 @@ export interface components {
          * @enum {string}
          */
         Secrecy: "open" | "secret";
-        /**
-         * @description Lifecycle state of an election (DESIGN §7.1 state machine).
-         * @enum {string}
-         */
-        ElectionStatus: "draft" | "scheduled" | "open" | "closed" | "released";
         /** @description A new draft election. */
         NewElection: {
             /**
@@ -1691,11 +1945,6 @@ export interface components {
          * @enum {string}
          */
         QuorumKind: "none" | "percent" | "count";
-        /**
-         * @description When voters see the tallies.
-         * @enum {string}
-         */
-        ResultsVisibility: "after_release" | "live";
         /** @description An election (DESIGN §7.1 `elections` with its questions and groups). */
         Election: {
             /**
@@ -1874,6 +2123,8 @@ export interface components {
              * @description End of the voting window.
              */
             closes_at: string;
+            /** @description Description. */
+            description?: string;
             /**
              * Format: uuid
              * @description Election id.
@@ -1891,10 +2142,14 @@ export interface components {
             owner_tenant_id: string;
             /** @description Questions with their methods and options. */
             questions: components["schemas"]["Question"][];
+            /** @description When voters see results. */
+            results_visibility: components["schemas"]["ResultsVisibility"];
             /** @description Open or secret ballot. */
             secrecy: components["schemas"]["Secrecy"];
             /** @description Lifecycle state. */
             status: components["schemas"]["ElectionStatus"];
+            /** @description Title. */
+            title: string;
             /**
              * Format: int32
              * @description Voter limit of the election's plan.
@@ -5741,6 +5996,434 @@ export interface operations {
             };
             /** @description IdP unavailable (transport failure or timeout) */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_get_ballot_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BallotForm"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_cast_ballot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBallot"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BallotReceipt"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_count_ballots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BallotCounts"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_list_sealed_ballots: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SealedBallotPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_my_participations: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipationPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

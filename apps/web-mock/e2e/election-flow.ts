@@ -1,4 +1,4 @@
-// One election through the screens of the real Election Manager, on any server.
+// One election through the screens of the real Election Manager and Ballot Box, on any server.
 
 import { expect, type Browser, type Page } from "@playwright/test"
 
@@ -7,8 +7,30 @@ type SignIn = (page: Page, who: "manager" | "voter", path: string) => Promise<vo
 
 const notMocked = (page: Page) => expect(page.locator("main [data-mock]")).toHaveCount(0)
 
-/** Draft, schedule, open, what its voters see, close. */
-export async function runElection(browser: Browser, signIn: SignIn) {
+/** Fills in the ballot that is on the screen and sends it. */
+async function vote(voter: Page, title: string) {
+  await expect(voter.getByRole("heading", { name: title })).toBeVisible()
+  await expect(voter.locator("[data-mock]")).toHaveCount(0)
+  await voter.getByRole("button", { name: "Start voting" }).click()
+  await voter.getByRole("button", { name: "Next" }).click()
+  await expect(voter.getByText("Choose one option")).toBeVisible()
+  await voter.getByRole("radio", { name: "Ada" }).click()
+  await voter.getByRole("button", { name: "Next" }).click()
+  await expect(voter.getByRole("heading", { name: "Review your ballot" })).toBeVisible()
+  // The ballot is sent ten times at once: the server takes one.
+  const statuses: number[] = []
+  await voter.route("**/ballots", async (route) => {
+    const answers = await Promise.all(Array.from({ length: 10 }, () => route.fetch()))
+    statuses.push(...answers.map((a) => a.status()).sort())
+    await route.fulfill({ response: answers.find((a) => a.ok()) })
+  })
+  await voter.getByRole("button", { name: "Submit ballot" }).click()
+  await expect(voter.getByRole("heading", { name: "Thank you for voting" })).toBeVisible()
+  expect(statuses).toEqual([200, ...Array<number>(9).fill(409)])
+}
+
+/** Draft, schedule, open, one vote, close. */
+export async function runElection(browser: Browser, signIn: SignIn, secret = false) {
   const title = `Library board ${Date.now().toString(36)}`
   const manager = await (await browser.newContext()).newPage()
   await signIn(manager, "manager", "/admin/elections/new")
@@ -18,6 +40,7 @@ export async function runElection(browser: Browser, signIn: SignIn) {
   await options.nth(0).fill("Ada")
   await options.nth(1).fill("Grace")
   await manager.getByText("Students", { exact: true }).click()
+  if (secret) await manager.getByText("Secret ballot", { exact: true }).click()
   await notMocked(manager)
   await manager.getByRole("button", { name: "Save draft" }).click()
 
@@ -41,12 +64,25 @@ export async function runElection(browser: Browser, signIn: SignIn) {
   await manager.getByRole("button", { name: `Actions for ${title}` }).click()
   await manager.getByRole("menuitem", { name: "Open now" }).click()
   await manager.getByRole("button", { name: "Open voting" }).click()
-  await expect(row.getByText("0 / 3")).toBeVisible()
+  await expect(row.getByText("3 eligible")).toBeVisible()
 
   await voter.reload()
   await expect(voter.getByText(title)).toBeVisible()
-  await voter.getByRole("link", { name: /Vote now/ }).filter({ visible: true }).first().click()
-  await expect(voter.getByRole("heading", { name: "Voting is not available yet" })).toBeVisible()
+  await voter.getByRole("article").or(voter.locator("[data-slot=card]")).filter({ hasText: title }).getByRole("link", { name: /Vote now/ }).click()
+  await vote(voter, title)
+  const ballot = voter.url()
+  await voter.goto("/me/votes")
+  await notMocked(voter)
+  await voter.getByRole("row").filter({ hasText: title }).getByRole("button", { name: secret ? "Receipt" : "My answers" }).click()
+  const answers = voter.getByRole("dialog")
+  await expect(answers.getByText(/VH-\w{4}-\w{4}-\w{4}/)).toBeVisible()
+  await expect(answers.getByText("Ada")).toHaveCount(secret ? 0 : 1)
+  if (secret) await expect(answers.getByText("This was a secret ballot.")).toBeVisible()
+  await voter.goto(ballot)
+  await expect(voter.getByRole("heading", { name: "You have already voted" })).toBeVisible()
+  await voter.goto("/me")
+  await expect(voter.getByRole("heading", { name: "Open for you" })).toBeVisible()
+  await expect(voter.getByText(title)).toHaveCount(0)
 
   await manager.goto(address)
   await manager.getByRole("button", { name: "Close voting" }).click()

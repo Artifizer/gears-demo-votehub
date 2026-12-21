@@ -17,7 +17,7 @@ import { Link, useParams } from "react-router"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { EmptyState } from "@/components/common/page-header"
-import { isLive, isMock } from "@/api/mode"
+import { COUNTS_TURNOUT, isLive, isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -158,6 +158,17 @@ function Dashboard({ election: e }: { election: Election }) {
       </EmptyState>
     )
   }
+  if (!COUNTS_TURNOUT) {
+    return (
+      <div className="space-y-6">
+        <NotBuilt>Ballots are collected. How many, and for what, is shown once the Results Engine is built.</NotBuilt>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Kpi label="Eligible voters" value={number(e.eligibleCount)} icon={<Users />} hint="fixed when voting opened" />
+          <EndKpi election={e} />
+        </div>
+      </div>
+    )
+  }
   const voted = live?.votedCount ?? e.votedCount
   const pct = e.eligibleCount ? (voted / e.eligibleCount) * 100 : 0
   const needed = Math.max(0, Math.ceil((e.quorumPercent / 100) * e.eligibleCount) - voted)
@@ -165,7 +176,6 @@ function Dashboard({ election: e }: { election: Election }) {
 
   return (
     <div className="space-y-6">
-      {isLive("elections") && <NotBuilt>Ballots are not collected yet: turnout and counts start with the Ballot Box and the Results Engine.</NotBuilt>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Ballots cast" value={number(voted)} icon={<Users />} hint={`of ${number(e.eligibleCount)} in the snapshot`} />
         <Kpi label="Turnout" value={`${pct.toFixed(1)}%`} icon={<Scale />} hint="of the eligibility snapshot" />
@@ -175,12 +185,7 @@ function Dashboard({ election: e }: { election: Election }) {
           icon={needed === 0 ? <BadgeCheck className="text-success-strong" /> : <Clock />}
           hint={<QuorumBar pct={pct} quorum={e.quorumPercent} />}
         />
-        <Kpi
-          label={e.status === "open" ? "Closes" : "Closed"}
-          value={relativeTime(e.closesAt)}
-          icon={<Timer />}
-          hint={dateTime(e.closesAt)}
-        />
+        <EndKpi election={e} />
       </div>
 
       <Card>
@@ -281,6 +286,17 @@ function Dashboard({ election: e }: { election: Election }) {
         </div>
       )}
     </div>
+  )
+}
+
+function EndKpi({ election: e }: { election: Election }) {
+  return (
+    <Kpi
+      label={e.status === "open" ? "Closes" : "Closed"}
+      value={relativeTime(e.closesAt)}
+      icon={<Timer />}
+      hint={dateTime(e.closesAt)}
+    />
   )
 }
 

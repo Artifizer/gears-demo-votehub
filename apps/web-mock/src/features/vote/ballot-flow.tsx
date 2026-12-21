@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 
+import { ballots } from "@/api/ballots"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,7 +26,7 @@ import { Progress } from "@/components/ui/progress"
 import { dateTime, relativeTime } from "@/lib/format"
 import { useSession } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { api, groupById, tenantById } from "@/mocks/api"
+import { groupById, tenantById } from "@/mocks/api"
 import type { Election, Participation, Question } from "@/mocks/types"
 
 import { QuestionInput, validate, type Answer } from "./question-inputs"
@@ -49,7 +50,7 @@ export function BallotFlow({ election: e }: { election: Election }) {
   }, [step])
 
   const cast = useMutation({
-    mutationFn: () => api.cast(user.id, e.id, answers),
+    mutationFn: () => ballots.cast(user.id, e, answers),
     onSuccess: (participation) => {
       void queryClient.invalidateQueries({ queryKey: ["me", user.id] })
       // Mark the voting view stale without refetching now, so the confirmation stays on screen.
@@ -57,7 +58,11 @@ export function BallotFlow({ election: e }: { election: Election }) {
       setStep({ kind: "done", participation })
       toast.success("Your ballot was recorded")
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => {
+      toast.error(err.message)
+      // The election may have closed or filled up, or the ballot arrived the first time.
+      void queryClient.invalidateQueries({ queryKey: ["vote", user.id, e.id] })
+    },
   })
 
   const total = e.questions.length
@@ -159,7 +164,7 @@ function Intro({ election: e, onStart }: { election: Election; onStart: () => vo
           ))}
         </dl>
         <p className="text-xs text-muted-foreground">
-          Sent to {e.groupIds.map((g) => groupById(g)?.name).join(", ")}. You can vote once; a ballot cannot be changed after
+          {e.groupIds.length > 0 && `Sent to ${e.groupIds.map((g) => groupById(g)?.name).join(", ")}. `}You can vote once; a ballot cannot be changed after
           you submit it.
         </p>
       </CardContent>

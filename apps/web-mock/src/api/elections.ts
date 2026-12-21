@@ -1,9 +1,9 @@
 // Election Manager in the shapes the screens use: definitions, lifecycle, eligibility.
-// Ballots and results belong to other gears: here nobody has voted yet.
+// Ballots are in ./ballots; turnout and results come with the Results Engine.
 
 import { subtree, type AdminApi, type ElectionInput } from "@/mocks/admin-api"
 import { ApiError, api as mockApi } from "@/mocks/api"
-import type { Election, Question, VotingMethod, VotingView } from "@/mocks/types"
+import type { Election, Question, VotingMethod } from "@/mocks/types"
 
 import { call, client, type Schemas } from "./client"
 import { VOTING_METHOD } from "./gts"
@@ -12,7 +12,7 @@ import { isLive } from "./mode"
 type Page<T> = { items: T[]; next_cursor?: string | null }
 
 /** Every item of a list paged the way VoteHub's gears do it. */
-async function pages<T>(page: (cursor: string | undefined) => Promise<{ data?: Page<T>; error?: unknown; response: Response }>): Promise<T[]> {
+export async function pages<T>(page: (cursor: string | undefined) => Promise<{ data?: Page<T>; error?: unknown; response: Response }>): Promise<T[]> {
   const items: T[] = []
   let cursor: string | undefined
   do {
@@ -23,9 +23,13 @@ async function pages<T>(page: (cursor: string | undefined) => Promise<{ data?: P
   return items
 }
 
-type Config = { max_choices?: number; scale_max?: number } | null
+type Config = { min_choices?: number; max_choices?: number; scale_max?: number } | null
 
-function toQuestion(q: Schemas["Question"]): Question {
+type AnyQuestion = Pick<Schemas["Question"], "id" | "title" | "method_type" | "method_config"> & {
+  options: { id: string; label: string }[]
+}
+
+export function toQuestion(q: AnyQuestion): Question {
   const known = (Object.keys(VOTING_METHOD) as VotingMethod[]).find((m) => VOTING_METHOD[m] === q.method_type)
   if (!known) throw new Error(`Unknown voting method ${q.method_type}`)
   const config = q.method_config as Config
@@ -34,6 +38,7 @@ function toQuestion(q: Schemas["Question"]): Question {
     title: q.title,
     method: known,
     options: q.options.map((o) => ({ id: o.id, label: o.label })),
+    minChoices: known === "multiple" ? config?.min_choices : undefined,
     maxChoices: known === "multiple" ? config?.max_choices : undefined,
     scale: known === "rating" ? config?.scale_max : undefined,
   }
@@ -68,7 +73,7 @@ function methodConfig(q: Question): unknown {
     case "single":
       return {}
     case "multiple":
-      return { min_choices: 1, max_choices: q.maxChoices ?? q.options.length }
+      return { min_choices: q.minChoices ?? 1, max_choices: q.maxChoices ?? q.options.length }
     case "rating":
       return { scale_min: 1, scale_max: q.scale ?? 5 }
   }
@@ -141,18 +146,8 @@ export const adminElections: Pick<AdminApi, "elections" | "election" | "saveElec
 
 const listMine = () => pages((cursor) => client.GET("/elections/v1/me/elections", { params: { query: { limit: 100, cursor } } }))
 
-/** The signed-in user's elections and what the voting panel shows for one. */
+/** The signed-in user's elections, from their opening on. */
 export const voterElections = {
   mine: async (userId: string): Promise<Election[]> =>
     isLive("elections") ? (await listMine()).map(toElection) : mockApi.myElections(userId),
-
-  votingView: async (userId: string, id: string): Promise<VotingView> => {
-    // The mocked elections keep their links while the Ballot Box is mocked.
-    const mocked = await mockApi.votingView(userId, id)
-    if (mocked.state !== "not_found" || !isLive("elections")) return mocked
-    const found = (await listMine()).find((e) => e.id === id)
-    if (!found) return { state: "not_found" }
-    const election = toElection(found)
-    return { state: election.status === "open" ? "not_built" : "closed", election }
-  },
 }

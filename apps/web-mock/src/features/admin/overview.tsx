@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
-import { isMock } from "@/api/mode"
+import { COUNTS_TURNOUT, isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
 import { PageHeader, SectionTitle } from "@/components/common/page-header"
 import { Button } from "@/components/ui/button"
@@ -106,7 +106,7 @@ export function AdminOverviewPage() {
             <CardTitle className="flex items-center justify-between text-base">
               Open now {isMock("elections") && <LiveIndicator />}
             </CardTitle>
-            <CardDescription>{isMock("elections") ? "Turnout against quorum, updating live" : "Turnout starts with the Ballot Box"}</CardDescription>
+            <CardDescription>{isMock("elections") ? "Turnout against quorum, updating live" : "Ballots are collected; turnout is counted once the Results Engine is built"}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {open.length === 0 && <p className="text-sm text-muted-foreground">No election is open.</p>}
@@ -166,14 +166,16 @@ function LiveTurnoutRow({ election: e }: { election: Election }) {
         <span className="truncate text-sm font-medium">{e.title}</span>
         <StatusBadge status={e.status} />
       </div>
-      <div className="relative">
+      {COUNTS_TURNOUT && <div className="relative">
         <div className="h-2 overflow-hidden rounded-full bg-muted">
           <div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
         <span className="absolute -top-0.5 h-3 w-0.5 rounded bg-foreground/60" style={{ left: `${e.quorumPercent}%` }} title={`Quorum ${e.quorumPercent}%`} />
-      </div>
+      </div>}
       <p className="tabular text-xs text-muted-foreground">
-        {number(voted)} of {number(e.eligibleCount)} · {pct.toFixed(1)}% · quorum {e.quorumPercent}%
+        {COUNTS_TURNOUT
+          ? `${number(voted)} of ${number(e.eligibleCount)} · ${pct.toFixed(1)}% · quorum ${e.quorumPercent}%`
+          : `${number(e.eligibleCount)} may vote · closes ${relativeTime(e.closesAt)}`}
       </p>
     </Link>
   )

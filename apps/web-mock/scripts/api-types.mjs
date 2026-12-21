@@ -11,7 +11,7 @@ import path from "node:path"
 
 const SOURCE = path.resolve(import.meta.dirname, "../../../docs/api/openapi.json")
 const TARGET = path.resolve(import.meta.dirname, "../src/api/schema.d.ts")
-const APIS = ["/access/", "/account-management/", "/elections/", "/licensing/", "/onboarding/", "/resource-group/"]
+const APIS = ["/access/", "/account-management/", "/ballot-box/", "/elections/", "/licensing/", "/onboarding/", "/resource-group/"]
 
 const spec = JSON.parse(readFileSync(SOURCE, "utf8"))
 spec.paths = Object.fromEntries(Object.entries(spec.paths).filter(([p]) => APIS.some((api) => p.startsWith(api))))

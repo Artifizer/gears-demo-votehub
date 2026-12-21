@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test"
 
 import { runElection } from "../election-flow.js"
 
-test("a manager runs an election and its voters see it", async ({ browser }) => {
+for (const secret of [false, true]) test(`a voter votes in ${secret ? "a secret" : "an open"} election`, async ({ browser }) => {
   await runElection(browser, async (page, who, path) => {
     await page.goto("/sign-in")
     await page.getByRole("button", { name: "Sign in", exact: true }).click()
@@ -14,5 +14,5 @@ test("a manager runs an election and its voters see it", async ({ browser }) => 
     await page.getByRole("button", { name: /sign in/i }).click()
     await expect(page).toHaveURL(/\/(me|admin)/)
     await page.goto(path)
-  })
+  }, secret)
 })

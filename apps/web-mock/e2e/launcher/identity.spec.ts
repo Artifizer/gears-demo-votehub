@@ -101,7 +101,7 @@ test("a first social sign-in creates an organization", async ({ page }) => {
   await page.locator("input[name=password]").fill(PASSWORD)
   await page.getByRole("button", { name: /sign in/i }).click()
   // On a launcher where this ran before, the account already has its organization.
-  const name = page.getByLabel("Organization")
+  const name = page.getByRole("textbox", { name: "Organization" })
   await expect(name.or(page.getByRole("link", { name: "Role assignments" }).or(page.getByText("For you").first()))).toBeVisible()
   if (await name.isVisible()) {
     await name.fill(`Octo ${stamp}`)

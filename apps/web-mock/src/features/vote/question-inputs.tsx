@@ -140,7 +140,9 @@ export function validate(q: Question, a: Answer | undefined): string | undefined
     return missing ? `Rate every option (${missing} left)` : undefined
   }
   const picked = Array.isArray(a) ? a.length : 0
-  if (picked === 0) return q.method === "single" ? "Choose one option" : "Choose at least one option"
+  if (q.method === "single") return picked ? undefined : "Choose one option"
+  const min = q.minChoices ?? 1
+  if (picked < min) return min === 1 ? "Choose at least one option" : `Choose at least ${min} options`
   if (q.maxChoices && picked > q.maxChoices) return `Choose at most ${q.maxChoices}`
   return undefined
 }

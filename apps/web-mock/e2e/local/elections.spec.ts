@@ -11,9 +11,11 @@ async function signInAs(page: Page, name: string, path: string) {
   await page.getByRole("button", { name: new RegExp(name) }).click()
 }
 
-test("a manager runs an election and its voters see it", async ({ browser }) => {
-  await runElection(browser, (page, who, path) => signInAs(page, who === "manager" ? "Daniel Okafor" : "Maya Chen", path))
-})
+for (const secret of [false, true]) {
+  test(`a voter votes in ${secret ? "a secret" : "an open"} election`, async ({ browser }) => {
+    await runElection(browser, (page, who, path) => signInAs(page, who === "manager" ? "Daniel Okafor" : "Maya Chen", path), secret)
+  })
+}
 
 test("the server's refusal is shown", async ({ page }) => {
   await signInAs(page, "Tom Becker", "/admin/elections/new")
