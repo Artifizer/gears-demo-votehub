@@ -27,12 +27,12 @@ through Account Management, Resource Group, Access and Licensing.
 
 | User | Name | Tenant | Role |
 |------|------|--------|------|
-| `platform.admin` | Platform Administrator | VoteHub Platform (root) | `product_admin` |
-| `nb.admin` | Priya Raman | Northbridge University | `tenant_admin`, `voter` |
-| `nb.manager` | Daniel Okafor | Northbridge University | `election_manager`, `voter` |
-| `nb.eng.admin` | Elena Novak | Faculty of Engineering (Northbridge) | `tenant_admin`, `voter` |
-| `nb.voter1`, `nb.voter2`, `nb.voter3` | Maya Chen, Sam Patel, Leo Garcia | Faculty of Engineering (Northbridge) | `voter` |
-| `sg.admin` | Tom Becker | Southgate University | `tenant_admin`, `election_manager` |
+| `platform.admin` | Paul Adams | VoteHub Platform (root) | `product_admin` |
+| `nb.admin` | Tara Allen | Northbridge University | `tenant_admin`, `voter` |
+| `nb.manager` | Marcus Okafor | Northbridge University | `election_manager`, `voter` |
+| `nb.eng.admin` | Tina Archer | Faculty of Engineering (Northbridge) | `tenant_admin`, `voter` |
+| `nb.voter1`, `nb.voter2`, `nb.voter3` | Vera Chen, Victor Patel, Vincent Garcia | Faculty of Engineering (Northbridge) | `voter` |
+| `sg.admin` | Tom Abbott | Southgate University | `tenant_admin`, `election_manager` |
 
 ## Things to try
 

@@ -13,12 +13,12 @@ async function signInAs(page: Page, name: string, path: string) {
 
 for (const secret of [false, true]) {
   test(`a voter votes in ${secret ? "a secret" : "an open"} election`, async ({ browser }) => {
-    await runElection(browser, (page, who, path) => signInAs(page, who === "manager" ? "Daniel Okafor" : "Maya Chen", path), secret)
+    await runElection(browser, (page, who, path) => signInAs(page, who === "manager" ? "Marcus Okafor" : "Vera Chen", path), secret)
   })
 }
 
 test("the server's refusal is shown", async ({ page }) => {
-  await signInAs(page, "Tom Becker", "/admin/elections/new")
+  await signInAs(page, "Tom Abbott", "/admin/elections/new")
   await page.getByLabel("Title").fill(title)
   await page.getByPlaceholder(/question/i).first().fill("Is anybody there?")
   await page.getByPlaceholder(/option/i).nth(0).fill("Yes")

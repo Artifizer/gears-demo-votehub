@@ -55,7 +55,7 @@ test("a manager watches the ballots arrive without polling", async ({ page, requ
   const id = await open(request, `Live ${Date.now().toString(36)}`, "after_release")
   // Until the Results Engine has heard of the opening, the page asks again.
   await expect(async () => void (await as(request, "nb.manager")("GET", `/results/v1/elections/${id}/live-state`))).toPass()
-  await signInLive(page, "Daniel Okafor", `/admin/elections/${id}`)
+  await signInLive(page, "Marcus Okafor", `/admin/elections/${id}`)
   await expect(page.getByText("0.0%", { exact: true })).toBeVisible()
   await page.waitForLoadState("load")
   await page.waitForTimeout(1_500)
@@ -71,7 +71,7 @@ test("a manager watches the ballots arrive without polling", async ({ page, requ
 
 test("a voter sees new elections, running results and releases as they happen", async ({ page, request }) => {
   const now = Date.now().toString(36)
-  await signInLive(page, "Maya Chen", "/me")
+  await signInLive(page, "Vera Chen", "/me")
   const followed = await open(request, `Running ${now}`, "live")
   const later = await open(request, `Later ${now}`, "after_release")
   await expect(page.getByText(`Running ${now}`)).toBeVisible()

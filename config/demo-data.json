@@ -56,9 +56,9 @@
       "users": [
         {
           "username": "nb.admin",
-          "email": "priya.raman@northbridge.example",
-          "first_name": "Priya",
-          "last_name": "Raman",
+          "email": "tara.allen@northbridge.example",
+          "first_name": "Tara",
+          "last_name": "Allen",
           "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
           "roles": [
             {
@@ -72,8 +72,8 @@
         },
         {
           "username": "nb.manager",
-          "email": "daniel.okafor@northbridge.example",
-          "first_name": "Daniel",
+          "email": "marcus.okafor@northbridge.example",
+          "first_name": "Marcus",
           "last_name": "Okafor",
           "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
           "roles": [],
@@ -83,9 +83,9 @@
         },
         {
           "username": "nb.eng.admin",
-          "email": "elena.novak@northbridge.example",
-          "first_name": "Elena",
-          "last_name": "Novak",
+          "email": "tina.archer@northbridge.example",
+          "first_name": "Tina",
+          "last_name": "Archer",
           "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
           "roles": [
             {
@@ -101,8 +101,8 @@
         },
         {
           "username": "nb.voter1",
-          "email": "maya.chen@northbridge.example",
-          "first_name": "Maya",
+          "email": "vera.chen@northbridge.example",
+          "first_name": "Vera",
           "last_name": "Chen",
           "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
           "roles": [],
@@ -112,8 +112,8 @@
         },
         {
           "username": "nb.voter2",
-          "email": "sam.patel@northbridge.example",
-          "first_name": "Sam",
+          "email": "victor.patel@northbridge.example",
+          "first_name": "Victor",
           "last_name": "Patel",
           "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
           "roles": [],
@@ -123,8 +123,8 @@
         },
         {
           "username": "nb.voter3",
-          "email": "leo.garcia@northbridge.example",
-          "first_name": "Leo",
+          "email": "vincent.garcia@northbridge.example",
+          "first_name": "Vincent",
           "last_name": "Garcia",
           "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
           "roles": [],
@@ -321,9 +321,9 @@
       "users": [
         {
           "username": "sg.admin",
-          "email": "tom.becker@southgate.example",
+          "email": "tom.abbott@southgate.example",
           "first_name": "Tom",
-          "last_name": "Becker",
+          "last_name": "Abbott",
           "tenant_id": "736f7574-6867-4000-8000-000000000001",
           "roles": [
             {

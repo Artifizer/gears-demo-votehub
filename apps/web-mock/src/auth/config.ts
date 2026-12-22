@@ -30,12 +30,12 @@ export interface DemoAccount {
 
 /** Users of config/demo-data.json that the development server accepts as `dev-<username>`. */
 export const DEMO_ACCOUNTS: DemoAccount[] = [
-  { username: "nb.admin", name: "Priya Raman", email: "priya.raman@northbridge.example", about: "Tenant admin · Northbridge University" },
-  { username: "nb.manager", name: "Daniel Okafor", email: "daniel.okafor@northbridge.example", about: "Election manager · Northbridge University" },
-  { username: "nb.eng.admin", name: "Elena Novak", email: "elena.novak@northbridge.example", about: "Tenant admin · Faculty of Engineering" },
-  { username: "nb.voter1", name: "Maya Chen", email: "maya.chen@northbridge.example", about: "Voter · Faculty of Engineering" },
-  { username: "nb.voter2", name: "Sam Patel", email: "sam.patel@northbridge.example", about: "Voter · Faculty of Engineering" },
-  { username: "nb.voter3", name: "Leo Garcia", email: "leo.garcia@northbridge.example", about: "Voter · Faculty of Engineering" },
-  { username: "sg.admin", name: "Tom Becker", email: "tom.becker@southgate.example", about: "Tenant admin · Southgate University" },
-  { username: "platform.admin", name: "Platform Administrator", email: "platform.admin@votehub.example", about: "Product admin · VoteHub" },
+  { username: "nb.admin", name: "Tara Allen", email: "tara.allen@northbridge.example", about: "Tenant admin · Northbridge University" },
+  { username: "nb.manager", name: "Marcus Okafor", email: "marcus.okafor@northbridge.example", about: "Election manager · Northbridge University" },
+  { username: "nb.eng.admin", name: "Tina Archer", email: "tina.archer@northbridge.example", about: "Tenant admin · Faculty of Engineering" },
+  { username: "nb.voter1", name: "Vera Chen", email: "vera.chen@northbridge.example", about: "Voter · Faculty of Engineering" },
+  { username: "nb.voter2", name: "Victor Patel", email: "victor.patel@northbridge.example", about: "Voter · Faculty of Engineering" },
+  { username: "nb.voter3", name: "Vincent Garcia", email: "vincent.garcia@northbridge.example", about: "Voter · Faculty of Engineering" },
+  { username: "sg.admin", name: "Tom Abbott", email: "tom.abbott@southgate.example", about: "Tenant admin · Southgate University" },
+  { username: "platform.admin", name: "Paul Adams", email: "platform.admin@votehub.example", about: "Product admin · VoteHub" },
 ]

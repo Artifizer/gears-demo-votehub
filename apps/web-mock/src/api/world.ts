@@ -41,10 +41,10 @@ const GROUPS: Record<string, string> = {
 
 /** Demo users → the persona of the mock seed whose votes and collections they take over. */
 const PERSONAS: Record<string, string> = {
-  "nb.voter1": "u-maya",
-  "nb.manager": "u-daniel",
-  "nb.admin": "u-priya",
-  "nb.voter2": "u-sam",
+  "nb.voter1": "u-vera",
+  "nb.manager": "u-marcus",
+  "nb.admin": "u-tara",
+  "nb.voter2": "u-victor",
   "sg.admin": "u-tom",
 }
 

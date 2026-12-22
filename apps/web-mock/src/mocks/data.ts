@@ -48,9 +48,9 @@ export const groups: Group[] = [
 
 export const users: User[] = [
   {
-    id: "u-maya",
-    name: "Maya Chen",
-    email: "maya.chen@northbridge.edu",
+    id: "u-vera",
+    name: "Vera Chen",
+    email: "vera.chen@northbridge.edu",
     tenantId: "nb-eng",
     title: "MEng student, Mechanical Engineering",
     groupIds: ["g-eng-students", "g-nb-students"],
@@ -62,9 +62,9 @@ export const users: User[] = [
     lastSignIn: at(-2 * HOUR),
   },
   {
-    id: "u-daniel",
-    name: "Daniel Okafor",
-    email: "daniel.okafor@northbridge.edu",
+    id: "u-marcus",
+    name: "Marcus Okafor",
+    email: "marcus.okafor@northbridge.edu",
     tenantId: "northbridge",
     title: "Elections officer, Student Affairs",
     groupIds: ["g-nb-staff"],
@@ -76,9 +76,9 @@ export const users: User[] = [
     lastSignIn: at(-20 * 60_000),
   },
   {
-    id: "u-priya",
-    name: "Priya Raman",
-    email: "priya.raman@northbridge.edu",
+    id: "u-tara",
+    name: "Tara Allen",
+    email: "tara.allen@northbridge.edu",
     tenantId: "northbridge",
     title: "IT administrator",
     groupIds: ["g-nb-staff"],
@@ -90,9 +90,9 @@ export const users: User[] = [
     lastSignIn: at(-1 * DAY),
   },
   {
-    id: "u-sam",
-    name: "Sam Patel",
-    email: "sam.patel@northbridge.edu",
+    id: "u-victor",
+    name: "Victor Patel",
+    email: "victor.patel@northbridge.edu",
     tenantId: "nb-eng",
     title: "Lab technician",
     groupIds: ["g-eng-staff", "g-nb-staff"],
@@ -102,8 +102,8 @@ export const users: User[] = [
   },
   {
     id: "u-tom",
-    name: "Tom Becker",
-    email: "tom.becker@southgate.ac",
+    name: "Tom Abbott",
+    email: "tom.abbott@southgate.ac",
     tenantId: "southgate",
     title: "Registrar",
     groupIds: [],
@@ -124,7 +124,7 @@ export const users: User[] = [
   },
   {
     id: "u-admin",
-    name: "Platform Administrator",
+    name: "Paul Adams",
     email: "admin@votehub.local",
     tenantId: "root",
     title: "VoteHub operations",
@@ -457,7 +457,7 @@ export const drafts: Election[] = [
 elections.push(...drafts)
 
 export const participations: Record<string, Participation[]> = {
-  "u-maya": [
+  "u-vera": [
     {
       electionId: "sustainability",
       votedAt: at(-2 * DAY - 3 * HOUR),
