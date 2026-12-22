@@ -1,0 +1,66 @@
+{{- $of := dict "root" $ "name" "postgres" "ports" (dict "postgres" 5432) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+data:
+  10-init.sql: |
+    {{- .Files.Get "files/init.sql" | nindent 4 }}
+{{- include "votehub.service" $of }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: {{- include "votehub.selector" $of | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "votehub.labels" $of | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: {{ .Values.images.postgres }}
+          args: ["postgres", "-c", "max_connections=300"]
+          securityContext: {{- include "votehub.container" . | nindent 12 }}
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: votehub }
+            - { name: POSTGRES_USER, value: votehub }
+            {{- include "votehub.secretEnv" (dict "root" $ "env" "POSTGRES_PASSWORD" "key" "postgresPassword") | nindent 12 }}
+          readinessProbe:
+            exec:
+              # Over TCP: the server that prepares a new volume listens on a socket only.
+              command: [pg_isready, -h, 127.0.0.1, -U, votehub, -d, votehub]
+            periodSeconds: 5
+          resources: {{- toYaml .Values.resources.postgres | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: init
+          configMap: { name: postgres }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.postgres.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.postgres.storage }}

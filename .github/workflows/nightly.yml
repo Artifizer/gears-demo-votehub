@@ -1,0 +1,63 @@
+name: Nightly
+
+# What takes too long for every pull request: the demo scenario on Kubernetes and 10,000
+# voters in one election.
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kubernetes:
+    name: demo scenario on Kubernetes (${{ matrix.sign-in }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        sign-in: [keycloak, demo]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # kind, helm and kubectl are part of the runner image.
+      - run: make helm-check
+      - run: make kind-up
+        env:
+          SIGN_IN: ${{ matrix.sign-in }}
+      - run: make kind-scenario
+      - name: Logs
+        if: failure()
+        run: make kind-logs
+      - name: Stop
+        if: always()
+        run: make kind-down
+
+  load:
+    name: 10,000 voters in one election
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          # Keep in step with rust-toolchain.toml.
+          toolchain: "1.98.1"
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          # Keep in step with ci.yml.
+          tool: protoc@3.34.1
+      - run: make load

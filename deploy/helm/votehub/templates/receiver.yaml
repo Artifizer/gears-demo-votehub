@@ -1,0 +1,46 @@
+{{- if .Values.receiver.enabled }}
+{{- $of := dict "root" $ "name" "receiver" "ports" (dict "http" 8074) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: receiver
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+data:
+  receiver.py: |
+    {{- .Files.Get "files/receiver.py" | nindent 4 }}
+{{- include "votehub.service" $of }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: receiver
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "votehub.selector" $of | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "votehub.labels" $of | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: receiver
+          image: {{ .Values.images.python }}
+          command: [python, /app/receiver.py]
+          securityContext: {{- include "votehub.container" . | nindent 12 }}
+          ports:
+            - { name: http, containerPort: 8074 }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+          resources: {{- toYaml .Values.resources.receiver | nindent 12 }}
+          volumeMounts:
+            - { name: app, mountPath: /app }
+      volumes:
+        - name: app
+          configMap: { name: receiver }
+{{- end }}

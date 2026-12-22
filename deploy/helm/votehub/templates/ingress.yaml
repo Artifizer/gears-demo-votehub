@@ -1,0 +1,39 @@
+{{- if .Values.ingress.enabled }}
+{{- if ne .Values.webUrl .Values.keycloakUrl }}
+{{- fail "with an ingress, webUrl and keycloakUrl have to be the same" }}
+{{- end }}
+{{- $host := (urlParse .Values.webUrl).host }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: votehub
+  labels: {{- include "votehub.labels" (dict "root" $ "name" "votehub") | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tlsSecret }}
+  tls:
+    - hosts: [{{ $host }}]
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ $host }}
+      http:
+        paths:
+          # Of Keycloak only VoteHub's realm and its page assets: the admin console and the
+          # master realm stay inside the cluster.
+          {{- range list "/realms/votehub" "/resources" }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend:
+              service: { name: keycloak, port: { name: http } }
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: web, port: { name: http } }
+{{- end }}

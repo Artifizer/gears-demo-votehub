@@ -1,0 +1,39 @@
+{{- $of := dict "root" $ "name" "web" "ports" (dict "http" 8078) }}
+{{- include "votehub.service" $of }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "votehub.selector" $of | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "votehub.labels" $of | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      {{- with .Values.images.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: web
+          image: {{ .Values.images.web }}:{{ include "votehub.tag" . }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 8078 }
+          env:
+            # nginx asks the cluster's DNS itself, which needs the full name.
+            - { name: VOTEHUB_API_URL, value: "http://server.{{ .Release.Namespace }}.svc.cluster.local:8077" }
+            - { name: SIGN_IN, value: {{ .Values.signIn }} }
+            - { name: OIDC_AUTHORITY, value: "{{ .Values.keycloakUrl }}/realms/votehub" }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+          resources: {{- toYaml .Values.resources.web | nindent 12 }}
