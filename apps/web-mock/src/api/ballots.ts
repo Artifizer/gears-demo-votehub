@@ -97,6 +97,14 @@ export const ballots = {
     return list.map((p) => toParticipation(p)).sort((a, b) => b.votedAt.localeCompare(a.votedAt))
   },
 
+  /** The user's open elections whose results are shown while voting runs. */
+  followed: async (userId: string): Promise<Election[]> => {
+    const open = (await voterElections.mine(userId)).filter((e) => e.status === "open")
+    // The questions and the visibility are in the ballot form.
+    const views = await Promise.all(open.map((e) => ballots.view(userId, e.id)))
+    return views.flatMap(({ election }) => (election?.resultsVisibility === "live" ? [election] : []))
+  },
+
   /** The latest released results of the user's elections. */
   results: async (userId: string): Promise<{ election: Election; result: ElectionResult }[]> => {
     if (!isLive("results")) return mockApi.myResults(userId)

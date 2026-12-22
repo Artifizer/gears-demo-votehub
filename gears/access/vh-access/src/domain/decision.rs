@@ -7,21 +7,25 @@
 //!   role's property: the request's `barrier_mode` cannot widen it.
 //! * An assignment outside the caller's own account is ignored: a user belongs to one
 //!   organization (VH-ORG-008).
+//! * A user hears the events of a topic by type: what a role may hear in the tenants where
+//!   it applies, and what is addressed to the user anywhere in their organization.
 //! * No assignment, or a failed dependency, never permits.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use authz_resolver_sdk::{
-    AuthZResolverError, Constraint, DenyReason, EvaluationRequest, EvaluationResponse,
+    AuthZResolverError, Constraint, DenyReason, EqPredicate, EvaluationRequest, EvaluationResponse,
     EvaluationResponseContext, InPredicate, Predicate, TenantMode,
 };
 use toolkit_macros::domain_model;
-use toolkit_security::pep_properties::{OWNER_TENANT_ID, RESOURCE_ID};
+use toolkit_security::pep_properties::{OWNER_ID, OWNER_TENANT_ID, RESOURCE_ID};
 use uuid::Uuid;
 use vh_access_sdk::models::Role;
 
-use super::policy::{Grantee, TENANT, USER, is_event_type, permits, permits_any_user};
+use super::policy::{
+    Audience, Grantee, TENANT, USER, audience_of, is_event_type, permits, permits_any_user,
+};
 use super::ports::{AssignmentStore, Directory, PortError};
 
 /// Account Management's in-process identity for its background work (cascades of a
@@ -31,6 +35,9 @@ const AM_SYSTEM: (&str, Uuid) = (
     "am.system",
     Uuid::from_u128(0x0000_0000_0000_cf01_0000_616d_7379_7374),
 );
+
+/// The property of a consume scope that Event Broker compares with an event's type.
+const EVENT_TYPE: &str = "event_type";
 
 /// A role held at a tenant.
 #[domain_model]
@@ -187,10 +194,15 @@ impl DecisionPoint {
             if permits_any_user(resource_type, action) {
                 tenants.insert(home);
             }
-            for held in self.held(subject.id, home).await? {
+            let all_held = self.held(subject.id, home).await?;
+            for held in &all_held {
                 if permits(held.grantee, resource_type, action) {
-                    tenants.extend(self.reach(held).await?);
+                    tenants.extend(self.reach(*held).await?);
                 }
+            }
+            let audience = audience_of(resource_type);
+            if action == "consume" && tenants.is_empty() && !audience.is_empty() {
+                return self.subscription(request, home, &all_held, audience).await;
             }
         }
         // The Event Broker asks for an event type in the caller's own tenant and names the
@@ -200,6 +212,57 @@ impl DecisionPoint {
             self.narrow_to_context(request, &mut tenants).await?;
         }
         Ok(respond(request, &tenants))
+    }
+
+    /// What a user hears of a topic: one constraint per event type, so that Event Broker
+    /// itself holds back the rest.
+    async fn subscription(
+        &self,
+        request: &EvaluationRequest,
+        home: Uuid,
+        held: &[Held],
+        audience: &[Audience],
+    ) -> Result<EvaluationResponse, PortError> {
+        let mut constraints = Vec::new();
+        for of_type in audience {
+            let mut tenants = BTreeSet::new();
+            let (event_type, addressed_to) = match *of_type {
+                Audience::Role(event_type) => {
+                    for held in held {
+                        if permits(held.grantee, event_type, "consume") {
+                            tenants.extend(self.reach(*held).await?);
+                        }
+                    }
+                    (event_type, None)
+                }
+                Audience::Recipient(event_type) => {
+                    let account = self.directory.account_of(home).await?;
+                    tenants.extend(self.directory.subtree(account, false).await?);
+                    (event_type, Some(request.subject.id))
+                }
+            };
+            self.narrow_to_context(request, &mut tenants).await?;
+            if tenants.is_empty() {
+                continue;
+            }
+            let mut predicates = vec![
+                Predicate::In(InPredicate::new(OWNER_TENANT_ID, tenants)),
+                Predicate::Eq(EqPredicate::new(EVENT_TYPE, event_type)),
+            ];
+            if let Some(user) = addressed_to {
+                predicates.push(Predicate::Eq(EqPredicate::new(OWNER_ID, user)));
+            }
+            constraints.push(Constraint { predicates });
+        }
+        // Without these properties the broker could not tell the types apart.
+        let supported = &request.context.supported_properties;
+        let is_enforceable = [OWNER_TENANT_ID, OWNER_ID, EVENT_TYPE]
+            .iter()
+            .all(|property| supported.iter().any(|name| name == property));
+        if constraints.is_empty() || !is_enforceable {
+            return Ok(deny(DenyReason::INSUFFICIENT_PERMISSIONS));
+        }
+        Ok(permit(constraints))
     }
 
     /// Keeps the tenants inside the request's tenant context (a root and its subtree).
@@ -276,6 +339,10 @@ fn respond(request: &EvaluationRequest, tenants: &BTreeSet<Uuid>) -> EvaluationR
     if constraints.is_empty() && request.context.require_constraints {
         return deny(DenyReason::INVALID_REQUEST);
     }
+    permit(constraints)
+}
+
+fn permit(constraints: Vec<Constraint>) -> EvaluationResponse {
     EvaluationResponse {
         decision: true,
         context: EvaluationResponseContext {

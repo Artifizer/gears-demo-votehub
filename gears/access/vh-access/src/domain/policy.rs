@@ -111,9 +111,12 @@ mod results {
 }
 /// Consumer groups of Event Broker without a name of their own.
 const CONSUMER_GROUP: &str = gts_id!("cf.core.events.consumer_group.v1~");
-/// Topics Results Engine consumes.
 const BALLOTS_TOPIC: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1");
 const LIFECYCLE_TOPIC: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1");
+const INVITATIONS_TOPIC: &str =
+    gts_id!("cf.core.events.topic.v1~vh.votehub.elections.invitations.v1");
+const LIVE_TOPIC: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.results.live.v1");
+const OUTCOMES_TOPIC: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.results.outcomes.v1");
 const AUDIT: &str = gts_id!("vh.votehub.audit.record.v1~");
 /// Base of every event type at the Event Broker.
 const EVENT: &str = gts_id!("cf.core.events.event.v1~");
@@ -122,6 +125,32 @@ const EVENT: &str = gts_id!("cf.core.events.event.v1~");
 #[must_use]
 pub fn is_event_type(resource_type: &str) -> bool {
     resource_type.len() > EVENT.len() && resource_type.starts_with(EVENT)
+}
+
+/// Event types users may subscribe to, by topic (DESIGN §8.5): browsers show them live.
+/// Which of them a user hears is decided per type, never for a topic as a whole.
+#[must_use]
+pub fn audience_of(topic: &str) -> &'static [Audience] {
+    match topic {
+        LIVE_TOPIC => &[
+            Audience::Role(results::TURNOUT_UPDATED),
+            Audience::Role(results::TALLY_UPDATED),
+            Audience::Role(results::PUBLIC_TALLY_UPDATED),
+        ],
+        INVITATIONS_TOPIC => &[Audience::Recipient(elections::INVITED)],
+        OUTCOMES_TOPIC => &[Audience::Recipient(results::RELEASED_TO_VOTER)],
+        _ => &[],
+    }
+}
+
+/// Who hears an event type.
+#[domain_model]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Audience {
+    /// Holders of a role with `consume` on the type, where the role applies.
+    Role(&'static str),
+    /// The user the event is addressed to, and nobody else.
+    Recipient(&'static str),
 }
 
 /// Whether it is an admin resource type of VoteHub: namespace `admin` of the package
@@ -135,8 +164,14 @@ fn is_admin_resource(resource_type: &str) -> bool {
 
 type Rule = (&'static str, &'static [&'static str]);
 
-/// Any signed-in user, in the user's own tenant.
-const ANY_USER: &[Rule] = &[(CATALOG, &["get"]), (PARTICIPATION, &["list"])];
+/// Any signed-in user, in the user's own tenant. The consumer group and the subscription of
+/// a browser tab give access to no event: that is decided by [`audience_of`].
+const ANY_USER: &[Rule] = &[
+    (CATALOG, &["get"]),
+    (PARTICIPATION, &["list"]),
+    (CONSUMER_GROUP, &["define", "consume"]),
+    (EVENT_REQUEST, &["consume"]),
+];
 
 const TENANT_ADMIN: &[Rule] = &[
     (TENANT, &["read", "list_children", "create", "update"]),
@@ -157,6 +192,8 @@ const TENANT_ADMIN: &[Rule] = &[
     (MESSAGE, &["list"]),
     (LICENSE, &["get", "update"]),
     (AUDIT, &["list"]),
+    (results::TURNOUT_UPDATED, &["consume"]),
+    (results::TALLY_UPDATED, &["consume"]),
 ];
 
 const ELECTION_STAFF: &[&str] = &[
@@ -187,6 +224,8 @@ const ELECTION_MANAGER: &[Rule] = &[
     (OVERVIEW, &["get"]),
     (EXPORT, &["create"]),
     (LICENSE, &["get"]),
+    (results::TURNOUT_UPDATED, &["consume"]),
+    (results::TALLY_UPDATED, &["consume"]),
 ];
 
 const VOTER: &[Rule] = &[
@@ -195,6 +234,7 @@ const VOTER: &[Rule] = &[
     (BALLOT, &["cast"]),
     (PARTICIPATION, &["list"]),
     (RESULT, &["get"]),
+    (results::PUBLIC_TALLY_UPDATED, &["consume"]),
 ];
 
 const OBSERVER: &[Rule] = &[
@@ -205,6 +245,8 @@ const OBSERVER: &[Rule] = &[
     (RESULT, &["get", "get_unreleased"]),
     (OVERVIEW, &["get"]),
     (LICENSE, &["get"]),
+    (results::TURNOUT_UPDATED, &["consume"]),
+    (results::TALLY_UPDATED, &["consume"]),
 ];
 
 const AUDITOR: &[Rule] = &[

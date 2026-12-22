@@ -11,3 +11,13 @@ export const VOTING_METHOD = {
   multiple: "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
   rating: "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1",
 } as const
+
+/** Event topics a browser listens to, and their event types (docs/arch/events-and-live-updates.md §5). */
+export const LIVE_TOPIC = "gts.cf.core.events.topic.v1~vh.votehub.results.live.v1"
+export const INVITATIONS_TOPIC = "gts.cf.core.events.topic.v1~vh.votehub.elections.invitations.v1"
+export const OUTCOMES_TOPIC = "gts.cf.core.events.topic.v1~vh.votehub.results.outcomes.v1"
+export const TURNOUT_UPDATED = "gts.cf.core.events.event.v1~vh.votehub.results.turnout_updated.v1~"
+export const TALLY_UPDATED = "gts.cf.core.events.event.v1~vh.votehub.results.tally_updated.v1~"
+export const PUBLIC_TALLY_UPDATED = "gts.cf.core.events.event.v1~vh.votehub.results.public_tally_updated.v1~"
+export const INVITED = "gts.cf.core.events.event.v1~vh.votehub.elections.invited.v1~"
+export const RELEASED_TO_VOTER = "gts.cf.core.events.event.v1~vh.votehub.results.released_to_voter.v1~"

@@ -8,24 +8,26 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
-import { SecrecyBadge } from "@/features/elections/election-meta"
+import { LiveIndicator, SecrecyBadge } from "@/features/elections/election-meta"
 import { date, number, percent } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { tenantById } from "@/mocks/api"
 import type { Election, ElectionResult, Question, QuestionResult } from "@/mocks/types"
 
-import { useMyResults } from "./queries"
+import { useFollowedElections, useLiveResult, useMyResults } from "./queries"
 
 export function ResultsPage() {
   const results = useMyResults()
+  const followed = useFollowedElections()
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Results"
-        description={isMock("results") ? "Released results of elections you were eligible for. New releases appear here live." : `The latest ${LATEST_RESULTS} released results of elections you were eligible for.`}
+        description={isMock("results") ? "Released results of elections you were eligible for. New releases appear here live." : `The latest ${LATEST_RESULTS} released results of elections you were eligible for. New releases appear here live.`}
         mock={isMock("results")}
       />
+      {followed.data?.map((election) => <LiveResult key={election.id} election={election} />)}
       {results.isPending ? (
         <Skeleton className="h-80 rounded-xl" />
       ) : results.data?.length === 0 ? (
@@ -43,15 +45,27 @@ export function ResultsPage() {
   )
 }
 
+/** The results of an open election that shows them while voting runs. */
+function LiveResult({ election }: { election: Election }) {
+  const { data: result } = useLiveResult(election)
+  return result && <ResultCard election={election} result={result} />
+}
+
 export function ResultCard({ election: e, result: r }: { election: Election; result: ElectionResult }) {
   const eligible = r.eligible ?? e.eligibleCount
+  const isRunning = e.status === "open"
   return (
     <Card id={e.id} className="scroll-mt-20">
       <CardHeader>
         <CardTitle className="text-lg">{e.title}</CardTitle>
         <CardDescription>
-          {tenantById(e.tenantId)?.name} · {r.releasedAt ? `released ${date(r.releasedAt)}` : "not released: voters do not see this yet"}
+          {tenantById(e.tenantId)?.name} · {stageText(e, r)}
         </CardDescription>
+        {isRunning && (
+          <CardAction>
+            <LiveIndicator />
+          </CardAction>
+        )}
         {isMock("results") && <CardAction>
           <Button variant="outline" size="sm">
             <Download />
@@ -68,15 +82,17 @@ export function ResultCard({ election: e, result: r }: { election: Election; res
             <p className="text-xs text-muted-foreground">Quorum{e.quorumPercent > 0 && ` (${e.quorumPercent}%)`}</p>
             <p className={cn("mt-0.5 flex items-center gap-1 text-sm font-semibold", r.quorumReached && "text-success-strong")}>
               {r.quorumReached && <BadgeCheck className="size-4" />}
-              {r.quorumReached ? "Reached" : "Not reached"}
+              {r.quorumReached ? "Reached" : isRunning ? "Not yet" : "Not reached"}
             </p>
           </div>
         </div>
         <div className="flex gap-2">
           <SecrecyBadge secrecy={e.secrecy} />
-          <Badge variant="outline" className="text-muted-foreground">
-            Totals reconciled
-          </Badge>
+          {!isRunning && (
+            <Badge variant="outline" className="text-muted-foreground">
+              Totals reconciled
+            </Badge>
+          )}
         </div>
         {r.suppressed && (
           <p role="note" className="text-sm text-muted-foreground">
@@ -97,6 +113,11 @@ export function ResultCard({ election: e, result: r }: { election: Election; res
       </CardContent>
     </Card>
   )
+}
+
+function stageText(e: Election, r: ElectionResult): string {
+  if (r.releasedAt) return `released ${date(r.releasedAt)}`
+  return e.status === "open" ? "counted so far, voting is still open" : "not released: voters do not see this yet"
 }
 
 function Metric({ label, value }: { label: string; value: string }) {

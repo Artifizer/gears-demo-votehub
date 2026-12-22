@@ -361,6 +361,11 @@ function Confirmation({ election: e, participation: p }: { election: Election; p
           <Button variant="outline" asChild>
             <Link to="/me/votes">My votes</Link>
           </Button>
+          {e.resultsVisibility === "live" && (
+            <Button variant="outline" asChild>
+              <Link to="/me/results">Live results</Link>
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>

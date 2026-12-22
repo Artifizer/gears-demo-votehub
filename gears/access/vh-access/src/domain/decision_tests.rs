@@ -328,3 +328,113 @@ async fn the_results_service_consumes_the_events_of_every_organization() {
     let root = ask(&point, consume(ROOT, TenantMode::RootOnly)).await;
     assert_eq!(root, Some(vec![ROOT]));
 }
+
+const LIVE: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.results.live.v1");
+const INVITATIONS: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.elections.invitations.v1");
+const TURNOUT: &str = gts_id!("cf.core.events.event.v1~vh.votehub.results.turnout_updated.v1~");
+const TALLY: &str = gts_id!("cf.core.events.event.v1~vh.votehub.results.tally_updated.v1~");
+const PUBLIC_TALLY: &str =
+    gts_id!("cf.core.events.event.v1~vh.votehub.results.public_tally_updated.v1~");
+const INVITED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.invited.v1~");
+
+/// The Event Broker's question for a browser of a user of `home` that listens to the
+/// organization `root` and everything below it.
+fn listen(home: Uuid, root: Uuid, topic: &str) -> EvaluationRequest {
+    let mut request = on(request(home, topic, "consume"), root);
+    request.context.tenant_context = Some(TenantContext {
+        mode: TenantMode::Subtree,
+        root_id: Some(root),
+        barrier_mode: BarrierMode::Respect,
+        tenant_status: None,
+    });
+    request.context.supported_properties = [
+        "owner_tenant_id",
+        "owner_id",
+        "event_type",
+        "event_subject_type",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    request
+}
+
+/// Each permitted event type with its tenants and the recipient it is limited to.
+async fn heard(
+    point: &DecisionPoint,
+    request: EvaluationRequest,
+) -> Vec<(String, Vec<Uuid>, Option<Uuid>)> {
+    let uuid = |value: &serde_json::Value| Uuid::parse_str(value.as_str().unwrap()).unwrap();
+    let response = point.evaluate(&request).await.unwrap();
+    assert_eq!(response.decision, !response.context.constraints.is_empty());
+    let read = |constraint: &authz_resolver_sdk::Constraint| {
+        let mut found = (String::new(), Vec::new(), None);
+        for predicate in &constraint.predicates {
+            match predicate {
+                Predicate::In(p) if p.property == "owner_tenant_id" => {
+                    found.1 = p.values.iter().map(uuid).collect();
+                }
+                Predicate::Eq(p) if p.property == "event_type" => {
+                    found.0 = p.value.as_str().unwrap().to_owned();
+                }
+                Predicate::Eq(p) if p.property == "owner_id" => found.2 = Some(uuid(&p.value)),
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+        found
+    };
+    response.context.constraints.iter().map(read).collect()
+}
+
+#[tokio::test]
+async fn staff_hear_turnout_and_tallies_where_their_role_applies() {
+    let faculty = vec![ENGINEERING];
+    for role in [Role::TenantAdmin, Role::ElectionManager, Role::Observer] {
+        let point = point(&[(role, ENGINEERING, PrincipalKind::User, USER)]);
+        assert_eq!(
+            heard(&point, listen(NORTH, NORTH, LIVE)).await,
+            [
+                (TURNOUT.to_owned(), faculty.clone(), None),
+                (TALLY.to_owned(), faculty.clone(), None),
+            ],
+            "{role:?}"
+        );
+    }
+    let auditor = point(&[(Role::Auditor, NORTH, PrincipalKind::User, USER)]);
+    assert!(heard(&auditor, listen(NORTH, NORTH, LIVE)).await.is_empty());
+}
+
+#[tokio::test]
+async fn a_voter_hears_public_tallies_only() {
+    let point = point(&[(Role::Voter, NORTH, PrincipalKind::User, USER)]);
+    let everywhere = vec![NORTH, ENGINEERING, SCIENCES];
+    assert_eq!(
+        heard(&point, listen(NORTH, NORTH, LIVE)).await,
+        [(PUBLIC_TALLY.to_owned(), everywhere, None)]
+    );
+    assert!(heard(&point, listen(NORTH, SOUTH, LIVE)).await.is_empty());
+}
+
+#[tokio::test]
+async fn a_user_hears_their_own_invitations_from_the_whole_organization() {
+    let point = point(&[]);
+    let heard_there = heard(&point, listen(ENGINEERING, NORTH, INVITATIONS)).await;
+    let [(event_type, tenants, recipient)] = heard_there.as_slice() else {
+        panic!("one type expected: {heard_there:?}");
+    };
+    assert_eq!(event_type, INVITED);
+    assert_eq!(*recipient, Some(USER));
+    assert!(tenants.contains(&NORTH) && !tenants.contains(&SOUTH));
+    assert!(
+        heard(&point, listen(ENGINEERING, SOUTH, INVITATIONS))
+            .await
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn a_broker_that_cannot_tell_types_apart_gets_no_subscription() {
+    let point = point(&[(Role::TenantAdmin, NORTH, PrincipalKind::User, USER)]);
+    let mut request = listen(NORTH, NORTH, LIVE);
+    request.context.supported_properties = vec!["owner_tenant_id".to_owned()];
+    assert!(heard(&point, request).await.is_empty());
+}
