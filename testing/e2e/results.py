@@ -68,13 +68,16 @@ def open_ballot(api: Api) -> None:
     api.call("nb.voter1", "GET", f"{RESULTS}/elections/{election_id}/live-state", want=403)
     results_of(api, election_id, "sg.admin", want=404)
 
-    before = api.call("nb.manager", "GET", f"{RESULTS}/overview")
     close(api, election_id)
     early = api.call("nb.manager", "POST", f"{ELECTIONS}/{election_id}:release", want=400)
     api.expect("not before the ballots are compared", "NOT_RECONCILED" in str(early), True)
     eventually(api, "the comparison", lambda: stage(api, election_id), "reconciled matched")
-    after = api.call("nb.manager", "GET", f"{RESULTS}/overview")
-    api.expect("one more to release", after["awaiting_release"] - before["awaiting_release"], 1)
+    # Every closed election, also the ones other checks left and the engine still hears of.
+    page = api.call("nb.manager", "GET", f"{ELECTIONS}?$filter=status%20eq%20'closed'&limit=100")
+    closed = [e["id"] for e in page.get("items", [])]
+    api.expect("this one is closed", election_id in closed, True)
+    eventually(api, "all of them to release", lambda: api.call(
+        "nb.manager", "GET", f"{RESULTS}/overview").get("awaiting_release"), len(closed))
     results = results_of(api, election_id)
     totals = results.get("reconciliation", {})
     api.expect("the totals", [totals.get(name) for name in ("participations", "ballots", "counted")], [3, 3, 3])

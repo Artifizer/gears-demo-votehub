@@ -20,7 +20,7 @@ toolkit-macros = { workspace = true }
 vh-results-sdk = { workspace = true, features = ["rest-client", "rest-server"] }
 vh-ballot-box-sdk = { workspace = true, features = ["rest-client"] }
 vh-elections-sdk = { workspace = true, features = ["rest-client"] }
-vh-gear-support = { workspace = true }
+vh-gear-support = { workspace = true, features = ["consumer"] }
 vh-methods-sdk = { workspace = true }
 
 anyhow = { workspace = true }

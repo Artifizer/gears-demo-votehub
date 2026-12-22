@@ -25,6 +25,10 @@ pub enum Grantee {
     /// tenant, reads elections, their voters and their stored ballots, and publishes its
     /// figures.
     ResultsService,
+    /// Notification Manager's own identity: consumes the lifecycle events, invitations and
+    /// outcomes of every tenant, reads elections, results and mail addresses, and keeps the
+    /// signing secrets of webhooks.
+    NotificationService,
 }
 
 impl Grantee {
@@ -36,6 +40,7 @@ impl Grantee {
             "election_service" => Some(Self::ElectionService),
             "ballot_service" => Some(Self::BallotService),
             "results_service" => Some(Self::ResultsService),
+            "notification_service" => Some(Self::NotificationService),
             role => Role::parse(role).map(Self::Role),
         }
     }
@@ -49,7 +54,8 @@ impl Grantee {
             Self::PlatformOperator
             | Self::ElectionService
             | Self::BallotService
-            | Self::ResultsService => true,
+            | Self::ResultsService
+            | Self::NotificationService => true,
         }
     }
 }
@@ -77,6 +83,8 @@ const DELIVERY: &str = gts_id!("vh.votehub.notifications.delivery.v1~");
 const MESSAGE: &str = gts_id!("vh.votehub.notifications.message.v1~");
 const CATALOG: &str = gts_id!("vh.votehub.licensing.catalog.v1~");
 const LICENSE: &str = gts_id!("vh.votehub.licensing.license.v1~");
+/// A secret of `CredStore`, of its type for free text.
+const SECRET: &str = gts_id!("cf.core.credstore.secret.v1~cf.core.credstore.generic.v1~");
 /// Acting for a tenant at Event Broker.
 const EVENT_REQUEST: &str = gts_id!("cf.core.events.request.v1~");
 /// Event types Election Manager publishes.
@@ -311,6 +319,18 @@ const RESULTS_SERVICE: &[Rule] = &[
     (results::RELEASED_TO_VOTER, &["produce"]),
 ];
 
+const NOTIFICATION_SERVICE: &[Rule] = &[
+    (USER, &["list"]),
+    (ELECTION, &["get"]),
+    (RESULT, &["get"]),
+    (SECRET, &["read", "write", "delete"]),
+    (CONSUMER_GROUP, &["define", "consume"]),
+    (LIFECYCLE_TOPIC, CONSUME_EVERYWHERE),
+    (INVITATIONS_TOPIC, CONSUME_EVERYWHERE),
+    (OUTCOMES_TOPIC, CONSUME_EVERYWHERE),
+    (EVENT_REQUEST, &["consume"]),
+];
+
 /// Organizations are self-managed, so consuming their events crosses barriers.
 const CONSUME_EVERYWHERE: &[&str] = &["consume", "consume_ignore_barrier"];
 
@@ -322,6 +342,7 @@ pub fn permits(grantee: Grantee, resource_type: &str, action: &str) -> bool {
         Grantee::ElectionService => ELECTION_SERVICE,
         Grantee::BallotService => BALLOT_SERVICE,
         Grantee::ResultsService => RESULTS_SERVICE,
+        Grantee::NotificationService => NOTIFICATION_SERVICE,
         Grantee::Role(Role::TenantAdmin) => TENANT_ADMIN,
         Grantee::Role(Role::ElectionManager) => ELECTION_MANAGER,
         Grantee::Role(Role::Voter) => VOTER,

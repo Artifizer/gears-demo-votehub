@@ -1,8 +1,20 @@
 import { useQuery } from "@tanstack/react-query"
-import { KeyRound, Loader2, Plus, Send, Webhook as WebhookIcon } from "lucide-react"
+import { KeyRound, Loader2, Plus, Send, Trash2, Webhook as WebhookIcon } from "lucide-react"
 import { useState } from "react"
+import { Link } from "react-router"
 
 import { PageHeader } from "@/components/common/page-header"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,27 +28,32 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { dateTime, relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { adminApi } from "@/api/admin"
-import { accountOf } from "@/mocks/admin-api"
-import type { Webhook, WebhookEvent } from "@/mocks/admin-data"
-import { elections } from "@/mocks/data"
+import { isLive, isMock } from "@/api/mode"
+import { accountOf, SECRET_LENGTH } from "@/mocks/admin-api"
+import type { Delivery, Webhook, WebhookEvent } from "@/mocks/admin-data"
 
 import { useAdminContext, useAdminMutation } from "../common"
 
-const EVENTS: WebhookEvent[] = ["election.opened", "election.closed", "election.reconciled", "results.released"]
+const EVENTS: WebhookEvent[] = ["election.opened", "election.closed", "results.released"]
 
-/** Webhooks (PRD §9, VH-TA-011): sent through the Outbound API Gateway with credentials from CredStore. */
+/** While the page is open: a delivery can take a while, and its retries do. */
+const REFRESH = isLive("notifications") ? 5_000 : false
+
+/** Webhooks (PRD §9, VH-TA-011): signed deliveries with secrets from CredStore. */
 export function WebhooksPage() {
   const { org, isAdmin } = useAdminContext()
   const hooks = useQuery({ queryKey: ["admin", "webhooks", org.id], queryFn: () => adminApi.webhooks(org.id) })
-  const history = useQuery({ queryKey: ["admin", "deliveries", org.id], queryFn: () => adminApi.deliveries(org.id) })
-  const name = (id: string) => hooks.data?.find((h) => h.id === id)?.name ?? id
+  const history = useQuery({ queryKey: ["admin", "deliveries", org.id], queryFn: () => adminApi.deliveries(org.id), refetchInterval: REFRESH })
+  const elections = useQuery({ queryKey: ["admin", "elections", org.id, ""], queryFn: () => adminApi.elections(org.id, "") })
+  const name = (d: Delivery) => d.webhook ?? hooks.data?.find((h) => h.id === d.webhookId)?.name ?? d.webhookId
+  const title = (d: Delivery) => elections.data?.find((e) => e.id === d.electionId)?.title
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Webhooks"
         description="Send election events to your systems. Secrets are stored in CredStore and never shown again."
-        mock
+        mock={isMock("notifications")}
         actions={isAdmin && <NewWebhook />}
       />
       {hooks.isPending ? (
@@ -44,6 +61,7 @@ export function WebhooksPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {hooks.data?.map((w) => <WebhookCard key={w.id} webhook={w} canEdit={isAdmin} />)}
+          {isAdmin && hooks.data?.length === 0 && <p className="text-sm text-muted-foreground">No webhook yet.</p>}
         </div>
       )}
 
@@ -67,20 +85,24 @@ export function WebhooksPage() {
               <TableRow key={d.id}>
                 <TableCell className="py-2.5 pl-6">
                   <p className="font-mono text-xs">{d.event}</p>
-                  <p className="text-xs text-muted-foreground">{d.electionId === "test" ? "Test delivery" : elections.find((e) => e.id === d.electionId)?.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {d.electionId === "test" ? "Test delivery" : <Link to={`/admin/elections/${d.electionId}`} className="hover:underline">{title(d)}</Link>}
+                  </p>
                 </TableCell>
-                <TableCell className="hidden text-sm sm:table-cell">{name(d.webhookId)}</TableCell>
+                <TableCell className="hidden text-sm sm:table-cell">{name(d)}</TableCell>
                 <TableCell>
                   <Badge
                     variant="secondary"
                     className={cn(
                       "font-mono",
-                      d.status < 300 ? "bg-success/12 text-success-strong" : "bg-destructive/10 text-destructive",
+                      d.outcome === "delivered" && "bg-success/12 text-success-strong",
+                      d.outcome === "failed" && "bg-destructive/10 text-destructive",
                     )}
                   >
                     {d.status}
                   </Badge>
-                  <span className="ml-2 text-xs text-muted-foreground">{d.durationMs} ms</span>
+                  {d.durationMs !== undefined && <span className="ml-2 text-xs text-muted-foreground">{d.durationMs} ms</span>}
+                  {d.outcome === "pending" && d.attempts > 0 && <span className="ml-2 text-xs text-muted-foreground">tried again soon</span>}
                 </TableCell>
                 <TableCell className="tabular hidden text-sm md:table-cell">{d.attempts}</TableCell>
                 <TableCell className="pr-6 text-right text-sm text-muted-foreground" title={dateTime(d.at)}>
@@ -97,7 +119,9 @@ export function WebhooksPage() {
 
 function WebhookCard({ webhook: w, canEdit }: { webhook: Webhook; canEdit: boolean }) {
   const toggle = useAdminMutation((enabled: boolean) => adminApi.setWebhookEnabled(w.id, enabled), (_r) => `${w.name} updated`)
-  const test = useAdminMutation(() => adminApi.testWebhook(w.id), (ok) => (ok ? `Test delivered to ${w.name}` : `${w.name} answered 502 — check the endpoint`))
+  const test = useAdminMutation(() => adminApi.testWebhook(w.id), (d) =>
+    d.outcome === "delivered" ? `Test delivered to ${w.name}` : `${w.name} did not take the test: ${d.status}`,
+  )
   return (
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3">
@@ -127,19 +151,86 @@ function WebhookCard({ webhook: w, canEdit }: { webhook: Webhook; canEdit: boole
             <span className="font-mono tracking-widest">••••••••</span>
           </span>
           {canEdit && (
-            <Button variant="ghost" size="xs">
-              Rotate
-            </Button>
+            <RotateSecret webhook={w} />
           )}
         </div>
         {canEdit && (
-          <Button variant="outline" size="sm" onClick={() => test.mutate(undefined)} disabled={test.isPending}>
-            {test.isPending ? <Loader2 className="animate-spin" /> : <Send />}
-            Send test delivery
-          </Button>
+          <div className="flex items-center justify-between gap-2">
+            <Button variant="outline" size="sm" onClick={() => test.mutate(undefined)} disabled={test.isPending}>
+              {test.isPending ? <Loader2 className="animate-spin" /> : <Send />}
+              Send test delivery
+            </Button>
+            <RemoveWebhook webhook={w} />
+          </div>
         )}
       </CardContent>
     </Card>
+  )
+}
+
+const tooShort = (secret: string) => secret.length < SECRET_LENGTH
+
+function SecretField({ id, value, onChange }: { id: string; value: string; onChange: (secret: string) => void }) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>Signing secret</Label>
+      <Input id={id} type="password" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
+      <p className="text-xs text-muted-foreground">At least {SECRET_LENGTH} characters; your endpoint checks the signature with it.</p>
+    </div>
+  )
+}
+
+function RotateSecret({ webhook: w }: { webhook: Webhook }) {
+  const [open, setOpen] = useState(false)
+  const [secret, setSecret] = useState("")
+  const rotate = useAdminMutation(() => adminApi.rotateWebhook(w.id, secret), `${w.name} signs with the new secret from now on`)
+  const change = (next: boolean) => {
+    setOpen(next)
+    setSecret("")
+  }
+  return (
+    <Dialog open={open} onOpenChange={change}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="xs" aria-label={`Rotate the secret of ${w.name}`}>
+          Rotate
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Rotate the secret of {w.name}</DialogTitle>
+          <DialogDescription>The next delivery is signed with the new secret. The old one is gone.</DialogDescription>
+        </DialogHeader>
+        <SecretField id={`rotate-${w.id}`} value={secret} onChange={setSecret} />
+        <DialogFooter>
+          <Button disabled={tooShort(secret) || rotate.isPending} onClick={() => rotate.mutate(undefined, { onSuccess: () => change(false) })}>
+            Rotate secret
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function RemoveWebhook({ webhook: w }: { webhook: Webhook }) {
+  const remove = useAdminMutation(() => adminApi.removeWebhook(w.id), `${w.name} deleted`)
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${w.name}`}>
+          <Trash2 />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete {w.name}?</AlertDialogTitle>
+          <AlertDialogDescription>Nothing more is sent to it and its secret is deleted. The delivery history stays.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={() => remove.mutate(undefined)}>Delete webhook</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
@@ -150,9 +241,10 @@ function NewWebhook() {
   const [url, setUrl] = useState("https://")
   const [secret, setSecret] = useState("")
   const [events, setEvents] = useState<WebhookEvent[]>(["results.released"])
-  const validUrl = /^https:\/\/[^\s/]+\.[^\s]+/.test(url)
+  // The server decides which hosts it calls; plain HTTP is for those its operator trusts.
+  const validUrl = (isLive("notifications") ? /^https?:\/\/[^\s/]+/ : /^https:\/\/[^\s/]+\.[^\s]+/).test(url)
   const create = useAdminMutation(
-    () => adminApi.createWebhook(user.id, { name, url, events, tenantId: accountOf(org.id)?.id ?? org.id }),
+    () => adminApi.createWebhook(user.id, { name, url, events, secret, tenantId: accountOf(org.id)?.id ?? org.id }),
     "Webhook added; the secret is stored in CredStore",
   )
   return (
@@ -177,10 +269,7 @@ function NewWebhook() {
             <Input id="w-url" value={url} onChange={(e) => setUrl(e.target.value)} className="font-mono text-sm" aria-invalid={url.length > 8 && !validUrl} />
             {url.length > 8 && !validUrl && <p className="text-sm text-destructive">Use an https:// URL</p>}
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="w-secret">Signing secret</Label>
-            <Input id="w-secret" type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} />
-          </div>
+          <SecretField id="w-secret" value={secret} onChange={setSecret} />
           <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm font-medium">Events</legend>
             {EVENTS.map((e) => (
@@ -193,7 +282,7 @@ function NewWebhook() {
         </div>
         <DialogFooter>
           <Button
-            disabled={!name || !validUrl || secret.length < 8 || events.length === 0 || create.isPending}
+            disabled={!name || !validUrl || tooShort(secret) || events.length === 0 || create.isPending}
             onClick={() => create.mutate(undefined, { onSuccess: () => { setOpen(false); setName(""); setUrl("https://"); setSecret("") } })}
           >
             Add webhook

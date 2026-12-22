@@ -41,7 +41,7 @@ const CONFIRM: Partial<Record<ElectionAction, { title: string; body: (e: Electio
   },
   release: {
     title: "Release the results?",
-    body: () => `Voters see the results in VoteHub${isMock("elections") ? " and the results.released event goes to your webhooks" : ""}. This cannot be undone.`,
+    body: () => `Voters see the results in VoteHub${isMock("elections") || isLive("notifications") ? " and the results.released event goes to your webhooks" : ""}. This cannot be undone.`,
     cta: "Release results",
   },
 }

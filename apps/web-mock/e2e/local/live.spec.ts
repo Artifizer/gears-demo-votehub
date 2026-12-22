@@ -53,6 +53,8 @@ async function signInLive(page: Page, name: string, path: string) {
 
 test("a manager watches the ballots arrive without polling", async ({ page, request }) => {
   const id = await open(request, `Live ${Date.now().toString(36)}`, "after_release")
+  // Until the Results Engine has heard of the opening, the page asks again.
+  await expect(async () => void (await as(request, "nb.manager")("GET", `/results/v1/elections/${id}/live-state`))).toPass()
   await signInLive(page, "Daniel Okafor", `/admin/elections/${id}`)
   await expect(page.getByText("0.0%", { exact: true })).toBeVisible()
   await page.waitForLoadState("load")
@@ -84,9 +86,10 @@ test("a voter sees new elections, running results and releases as they happen", 
 
   const manager = as(request, "nb.manager")
   await manager("POST", `/elections/v1/elections/${later}:close`)
-  await expect
-    .poll(async () => (await manager("GET", `/results/v1/elections/${later}/results`)).stage)
-    .toBe("reconciled")
+  // The answer is 404 until the Results Engine has heard of the election.
+  await expect(async () => {
+    expect((await manager("GET", `/results/v1/elections/${later}/results`)).stage).toBe("reconciled")
+  }).toPass()
   await manager("POST", `/elections/v1/elections/${later}:release`)
   await expect(page.getByText(`Later ${now}`)).toBeVisible()
 })

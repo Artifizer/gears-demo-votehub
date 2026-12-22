@@ -3196,12 +3196,24 @@ export interface components {
              */
             attempts: number;
             /**
+             * Format: date-time
+             * @description When the event reached Notification Manager.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Election the event is about; none for a test.
+             */
+            election_id?: string | null;
+            /**
              * Format: uuid
              * @description Event id (deliveries are keyed by it).
              */
             event_id: string;
             /** @description Event type delivered. */
             event_type: string;
+            /** @description Every attempt, the first one first. */
+            history: components["schemas"]["Attempt"][];
             /**
              * Format: uuid
              * @description Delivery id.
@@ -3213,17 +3225,51 @@ export interface components {
              */
             last_attempt_at?: string | null;
             /**
+             * Format: date-time
+             * @description When the next attempt is due, while it is pending.
+             */
+            next_attempt_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the webhook.
+             */
+            owner_tenant_id: string;
+            /**
              * Format: int32
              * @description HTTP status of the last attempt.
              */
             response_status?: number | null;
             /** @description Outcome. */
             status: components["schemas"]["DeliveryStatus"];
+            /** @description Whether an administrator asked for it with the test action. */
+            test: boolean;
             /**
              * Format: uuid
-             * @description Webhook id.
+             * @description Webhook id; the webhook may be deleted since.
              */
             webhook_id: string;
+            /** @description Name of the webhook when the event happened. */
+            webhook_name: string;
+        };
+        /** @description One attempt to deliver. */
+        Attempt: {
+            /**
+             * Format: date-time
+             * @description When it was made.
+             */
+            at: string;
+            /**
+             * Format: int64
+             * @description How long it took.
+             */
+            duration_ms: number;
+            /** @description Why there was no answer. */
+            error?: string | null;
+            /**
+             * Format: int32
+             * @description The HTTP status the endpoint answered with.
+             */
+            response_status?: number | null;
         };
         /**
          * @description Outcome of a delivery attempt.
@@ -3242,15 +3288,27 @@ export interface components {
             /** @description Channel, `email` today. */
             channel: string;
             /**
+             * Format: date-time
+             * @description When it is due, while it is pending: a reminder waits for the end of the voting.
+             */
+            due_at?: string | null;
+            /**
              * Format: uuid
              * @description Election the message is about, if any.
              */
             election_id?: string | null;
+            /** @description Why the last attempt failed. */
+            error?: string | null;
             /**
              * Format: uuid
              * @description Message id.
              */
             id: string;
+            /**
+             * Format: uuid
+             * @description Tenant of the election.
+             */
+            owner_tenant_id: string;
             /**
              * Format: uuid
              * @description Recipient user id.
@@ -3284,13 +3342,18 @@ export interface components {
             credential_ref?: string | null;
             /** @description Whether deliveries are made. */
             enabled: boolean;
-            /** @description Event types delivered (GTS event type ids). */
+            /**
+             * @description Event types delivered (GTS event type ids), of elections of the tenant and of the
+             *     tenants below it.
+             */
             event_types: string[];
             /**
              * Format: uuid
              * @description Webhook id.
              */
             id: string;
+            /** @description Name people know it by. */
+            name: string;
             /**
              * Format: uuid
              * @description Tenant that owns the webhook.
@@ -3303,8 +3366,15 @@ export interface components {
         NewWebhook: {
             /** @description Event types to deliver. */
             event_types: string[];
-            /** @description Signing secret (write-only); generated when absent. */
-            secret?: string | null;
+            /** @description Name people know it by. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the webhook; the caller's own when absent.
+             */
+            owner_tenant_id?: string | null;
+            /** @description Signing secret (write-only), known to the endpoint too: at least 16 characters. */
+            secret: string;
             /** @description HTTPS endpoint. */
             url: string;
         };
@@ -3314,6 +3384,8 @@ export interface components {
             enabled?: boolean | null;
             /** @description New event types. */
             event_types?: string[] | null;
+            /** @description New name. */
+            name?: string | null;
             /** @description New signing secret (write-only). */
             secret?: string | null;
             /** @description New endpoint. */

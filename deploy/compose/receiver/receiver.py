@@ -48,7 +48,7 @@ class Handler(BaseHTTPRequestHandler):
             "method": self.command,
             "path": self.path,
             "headers": {k: v for k, v in self.headers.items() if k.lower() != "authorization"},
-            "authorized": "authorization" in {k.lower() for k in self.headers},
+            "signed": "webhook-signature" in {k.lower() for k in self.headers},
             "body": body,
         }
         with _lock:
@@ -89,7 +89,7 @@ def page(items: list[dict]) -> str:
             m=html.escape(i["method"]),
             p=html.escape(i["path"]),
             t=html.escape(i["received_at"]),
-            a=" · signed" if i["authorized"] else "",
+            a=" · signed" if i["signed"] else "",
             b=html.escape(json.dumps(i["body"], indent=2, ensure_ascii=False)),
         )
         for i in items

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import {
   ArrowLeft,
   BadgeCheck,
@@ -17,6 +18,7 @@ import { Link, useParams } from "react-router"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { EmptyState } from "@/components/common/page-header"
+import { adminApi } from "@/api/admin"
 import { useLiveElection } from "@/api/live"
 import { COUNTS_TURNOUT, isLive, isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
@@ -31,7 +33,7 @@ import { ResultCard } from "@/features/me/results"
 import { dateTime, number, relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { reconciliation } from "@/mocks/admin-api"
-import { deliveries, webhooks } from "@/mocks/admin-data"
+import { webhooks } from "@/mocks/admin-data"
 import { tenantById } from "@/mocks/api"
 import { results } from "@/mocks/data"
 import type { Election, ElectionStatus } from "@/mocks/types"
@@ -399,6 +401,7 @@ function Release({ election: el }: { election: Election }) {
         </Card>
       )}
       {matched && result && <ResultCard election={el} result={result} />}
+      {el.status === "released" && isLive("notifications") && <SentToWebhooks election={el} />}
     </div>
   )
 }
@@ -430,7 +433,6 @@ function MockedRelease({ election: el }: { election: Election }) {
   const released = el.status === "released"
   const result = results.find((r) => r.electionId === el.id)
   const hooks = webhooks.filter((w) => w.events.includes("results.released"))
-  const sent = deliveries.filter((d) => d.electionId === el.id && d.event === "results.released")
 
   return (
     <div className="space-y-4">
@@ -465,28 +467,7 @@ function MockedRelease({ election: el }: { election: Election }) {
       {released && result ? (
         <div className="space-y-4">
           <ResultCard election={el} result={result} />
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Webhook className="size-4" /> Sent to webhooks
-              </CardTitle>
-              <CardDescription>results.released through the Outbound API Gateway, signed with credentials from CredStore</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {sent.length === 0 && <p className="text-sm text-muted-foreground">No webhook subscribes to results.released.</p>}
-              {sent.map((d) => (
-                <div key={d.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-                  <span>{hooks.find((h) => h.id === d.webhookId)?.name}</span>
-                  <span className="flex items-center gap-2">
-                    <Badge variant="secondary" className="bg-success/12 font-mono text-success-strong">
-                      {d.status}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">{d.durationMs} ms</span>
-                  </span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <SentToWebhooks election={el} />
         </div>
       ) : (
         <Card>
@@ -502,6 +483,42 @@ function MockedRelease({ election: el }: { election: Election }) {
         </Card>
       )}
     </div>
+  )
+}
+
+/** Where the released results went. */
+function SentToWebhooks({ election: el }: { election: Election }) {
+  const { org, isAdmin } = useAdminContext()
+  const history = useQuery({
+    queryKey: ["admin", "deliveries", org.id],
+    queryFn: () => adminApi.deliveries(org.id),
+    enabled: isAdmin || isMock("notifications"),
+  })
+  const sent = history.data?.filter((d) => d.electionId === el.id && d.event === "results.released")
+  if (!sent) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Webhook className="size-4" /> Sent to webhooks
+        </CardTitle>
+        <CardDescription>The totals, signed with secrets from CredStore</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {sent.length === 0 && <p className="text-sm text-muted-foreground">No webhook asked for released results.</p>}
+        {sent.map((d) => (
+          <div key={d.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+            <span>{d.webhook ?? webhooks.find((h) => h.id === d.webhookId)?.name}</span>
+            <Badge
+              variant="secondary"
+              className={cn("font-mono", d.outcome === "delivered" && "bg-success/12 text-success-strong", d.outcome === "failed" && "bg-destructive/10 text-destructive")}
+            >
+              {d.status}
+            </Badge>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   )
 }
 

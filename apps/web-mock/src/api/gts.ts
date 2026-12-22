@@ -21,3 +21,10 @@ export const TALLY_UPDATED = "gts.cf.core.events.event.v1~vh.votehub.results.tal
 export const PUBLIC_TALLY_UPDATED = "gts.cf.core.events.event.v1~vh.votehub.results.public_tally_updated.v1~"
 export const INVITED = "gts.cf.core.events.event.v1~vh.votehub.elections.invited.v1~"
 export const RELEASED_TO_VOTER = "gts.cf.core.events.event.v1~vh.votehub.results.released_to_voter.v1~"
+
+/** Event types a webhook can ask for, by the names people read. */
+export const WEBHOOK_EVENT = {
+  "election.opened": "gts.cf.core.events.event.v1~vh.votehub.elections.opened.v1~",
+  "election.closed": "gts.cf.core.events.event.v1~vh.votehub.elections.closed.v1~",
+  "results.released": "gts.cf.core.events.event.v1~vh.votehub.elections.released.v1~",
+} as const

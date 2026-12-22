@@ -270,7 +270,18 @@ gears:
       service_subject_id: "00000000-7668-5b42-9538-726573756c74"
   notifications:
     # Notification Manager: webhooks, deliveries, messages
-    config: {}
+    database:
+      server: "local"
+      file: "notifications.db"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Consumes events, reads addresses and keeps webhook secrets; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-6e6f74696679"
+      web_url: "http://localhost:5173/"
+      # `mail` names an SMTP relay ({host, port, from}); without one no mails are sent.
+      # For the receiver of the launcher: python3 deploy/compose/receiver/receiver.py
+      trusted_origins: ["http://localhost:8074"]
   method-single:
     # Voting method plugin: single choice
     config: {}
@@ -306,6 +317,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-726573756c74"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: results_service
+        - subject_id: "00000000-7668-5b42-9538-6e6f74696679"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: notification_service
   onboarding:
     # Onboarding: public self-service sign-up, invitations, demo data
     config:

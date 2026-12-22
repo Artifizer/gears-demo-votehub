@@ -8,8 +8,6 @@ use sea_orm::sea_query::Query;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, Condition, EntityTrait, Order, QueryFilter,
 };
-use toolkit::api::odata::parse_orderby;
-use toolkit_canonical_errors::CanonicalError;
 use toolkit_db::odata::{FieldMap, LimitCfg, paginate_with_odata};
 use toolkit_db::outbox::Wake;
 use toolkit_db::secure::{
@@ -18,15 +16,13 @@ use toolkit_db::secure::{
 };
 use toolkit_db::{DBProvider, DbError, DbTx};
 use toolkit_odata::filter::FieldKind;
-use toolkit_odata::{
-    CursorV1, Error as ODataError, ODataQuery, Page, SortDir, parse_filter_string,
-    short_filter_hash,
-};
+use toolkit_odata::{Error as ODataError, ODataQuery, Page, SortDir};
 use toolkit_security::AccessScope;
 use uuid::Uuid;
 use vh_elections_sdk::models::{
     Election, ElectionPage, ElectionStatus, ListQuery, VoterElectionPage,
 };
+use vh_gear_support::odata::ListParts;
 
 use super::entity::{election, eligible_group, option, question, voter};
 use super::mapping;
@@ -118,35 +114,15 @@ fn fields() -> FieldMap<election::Entity> {
         .insert("collection_group_id", C::CollectionGroupId, FieldKind::Uuid)
 }
 
-/// The list query in the toolkit's terms, checked as its own extractor checks it.
+/// The list query in the toolkit's terms.
 fn odata(query: &ListQuery) -> Result<ODataQuery, StoreError> {
-    let invalid = |err: ODataError| StoreError::Query(err.into());
-    let mut parsed = ODataQuery::new();
-    if let Some(filter) = query.filter.as_deref().filter(|f| !f.trim().is_empty()) {
-        let expr = parse_filter_string(filter)
-            .map_err(|err| StoreError::Query(CanonicalError::from(err)))?
-            .into_expr();
-        if let Some(hash) = short_filter_hash(Some(&expr)) {
-            parsed = parsed.with_filter_hash(hash);
-        }
-        parsed = parsed.with_filter(expr);
-    }
-    if query.cursor.is_some() && query.orderby.is_some() {
-        return Err(invalid(ODataError::OrderWithCursor));
-    }
-    if let Some(cursor) = &query.cursor {
-        let cursor = CursorV1::decode(cursor).map_err(|_| invalid(ODataError::InvalidCursor))?;
-        parsed = parsed.with_cursor(cursor);
-    } else {
-        let order = query.orderby.as_deref().unwrap_or("opens_at desc");
-        parsed = parsed.with_order(parse_orderby(order).map_err(invalid)?);
-    }
-    match query.limit {
-        Some(0) => return Err(invalid(ODataError::InvalidLimit)),
-        Some(limit) => parsed = parsed.with_limit(limit),
-        None => {}
-    }
-    Ok(parsed)
+    let parts = ListParts {
+        filter: query.filter.as_deref(),
+        orderby: query.orderby.as_deref(),
+        limit: query.limit,
+        cursor: query.cursor.as_deref(),
+    };
+    vh_gear_support::odata::parse(parts, "opens_at desc").map_err(StoreError::Query)
 }
 
 /// The rows of `E` that belong to the election.

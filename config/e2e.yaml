@@ -278,7 +278,24 @@ gears:
       sweep_interval_secs: 2
   notifications:
     # Notification Manager: webhooks, deliveries, messages
-    config: {}
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Consumes events, reads addresses and keeps webhook secrets; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-6e6f74696679"
+      # Both are run by testing/e2e/notifications.py; others find nobody there.
+      mail:
+        host: "127.0.0.1"
+        port: 8193
+        from: "votehub@votehub.example"
+      trusted_origins: ["http://127.0.0.1:8192"]
+      retry_delays_secs: [1, 1]
+      deliveries_per_minute: 12
   method-single:
     # Voting method plugin: single choice
     config: {}
@@ -316,6 +333,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-726573756c74"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: results_service
+        - subject_id: "00000000-7668-5b42-9538-6e6f74696679"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: notification_service
   onboarding:
     # Onboarding: public self-service sign-up, invitations, demo data
     config:

@@ -417,6 +417,43 @@
         ],
         "type": "object"
       },
+      "Attempt": {
+        "description": "One attempt to deliver.",
+        "properties": {
+          "at": {
+            "description": "When it was made.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "duration_ms": {
+            "description": "How long it took.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "error": {
+            "description": "Why there was no answer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "response_status": {
+            "description": "The HTTP status the endpoint answered with.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "duration_ms"
+        ],
+        "type": "object"
+      },
       "AuditOutcome": {
         "description": "Outcome of an audited change.",
         "enum": [
@@ -3060,6 +3097,19 @@
             "minimum": 0,
             "type": "integer"
           },
+          "created_at": {
+            "description": "When the event reached Notification Manager.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "election_id": {
+            "description": "Election the event is about; none for a test.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "event_id": {
             "description": "Event id (deliveries are keyed by it).",
             "format": "uuid",
@@ -3068,6 +3118,13 @@
           "event_type": {
             "description": "Event type delivered.",
             "type": "string"
+          },
+          "history": {
+            "description": "Every attempt, the first one first.",
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            },
+            "type": "array"
           },
           "id": {
             "description": "Delivery id.",
@@ -3082,6 +3139,19 @@
               "null"
             ]
           },
+          "next_attempt_at": {
+            "description": "When the next attempt is due, while it is pending.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_tenant_id": {
+            "description": "Tenant that owns the webhook.",
+            "format": "uuid",
+            "type": "string"
+          },
           "response_status": {
             "description": "HTTP status of the last attempt.",
             "format": "int32",
@@ -3095,19 +3165,32 @@
             "$ref": "#/components/schemas/DeliveryStatus",
             "description": "Outcome."
           },
+          "test": {
+            "description": "Whether an administrator asked for it with the test action.",
+            "type": "boolean"
+          },
           "webhook_id": {
-            "description": "Webhook id.",
+            "description": "Webhook id; the webhook may be deleted since.",
             "format": "uuid",
+            "type": "string"
+          },
+          "webhook_name": {
+            "description": "Name of the webhook when the event happened.",
             "type": "string"
           }
         },
         "required": [
           "id",
+          "owner_tenant_id",
           "webhook_id",
+          "webhook_name",
           "event_type",
           "event_id",
+          "test",
           "status",
-          "attempts"
+          "attempts",
+          "history",
+          "created_at"
         ],
         "type": "object"
       },
@@ -5890,6 +5973,14 @@
             "description": "Channel, `email` today.",
             "type": "string"
           },
+          "due_at": {
+            "description": "When it is due, while it is pending: a reminder waits for the end of the voting.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "election_id": {
             "description": "Election the message is about, if any.",
             "format": "uuid",
@@ -5898,8 +5989,20 @@
               "null"
             ]
           },
+          "error": {
+            "description": "Why the last attempt failed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "description": "Message id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "owner_tenant_id": {
+            "description": "Tenant of the election.",
             "format": "uuid",
             "type": "string"
           },
@@ -5927,6 +6030,7 @@
         },
         "required": [
           "id",
+          "owner_tenant_id",
           "recipient_id",
           "channel",
           "template",
@@ -6487,12 +6591,21 @@
             },
             "type": "array"
           },
-          "secret": {
-            "description": "Signing secret (write-only); generated when absent.",
+          "name": {
+            "description": "Name people know it by.",
+            "type": "string"
+          },
+          "owner_tenant_id": {
+            "description": "Tenant that owns the webhook; the caller's own when absent.",
+            "format": "uuid",
             "type": [
               "string",
               "null"
             ]
+          },
+          "secret": {
+            "description": "Signing secret (write-only), known to the endpoint too: at least 16 characters.",
+            "type": "string"
           },
           "url": {
             "description": "HTTPS endpoint.",
@@ -6500,8 +6613,10 @@
           }
         },
         "required": [
+          "name",
           "url",
-          "event_types"
+          "event_types",
+          "secret"
         ],
         "type": "object"
       },
@@ -12589,7 +12704,7 @@
             "type": "boolean"
           },
           "event_types": {
-            "description": "Event types delivered (GTS event type ids).",
+            "description": "Event types delivered (GTS event type ids), of elections of the tenant and of the\ntenants below it.",
             "items": {
               "type": "string"
             },
@@ -12598,6 +12713,10 @@
           "id": {
             "description": "Webhook id.",
             "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name people know it by.",
             "type": "string"
           },
           "owner_tenant_id": {
@@ -12613,6 +12732,7 @@
         "required": [
           "id",
           "owner_tenant_id",
+          "name",
           "url",
           "event_types",
           "enabled",
@@ -12660,6 +12780,13 @@
             },
             "type": [
               "array",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "New name.",
+            "type": [
+              "string",
               "null"
             ]
           },

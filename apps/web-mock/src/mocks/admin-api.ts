@@ -114,6 +114,11 @@ export interface AssignmentRow {
 
 export type AdminApi = typeof adminApi
 
+/** The shortest signing secret Notification Manager takes. */
+export const SECRET_LENGTH = 16
+
+export type NewWebhook = Pick<Webhook, "name" | "url" | "events" | "tenantId"> & { secret: string }
+
 export const adminApi = {
   elections: (orgId: string, userId: string) => {
     const user = users.find((u) => u.id === userId)
@@ -200,7 +205,7 @@ export const adminApi = {
         if (!results.some((r) => r.electionId === e.id)) results.push(resultFor(e))
         record(userId, e.tenantId, "Released results", e.title, undefined, ev("released"))
         for (const w of webhooks.filter((w) => w.enabled && w.events.includes("results.released") && subtree(w.tenantId).includes(e.tenantId))) {
-          deliveries.unshift({ id: `d-${Date.now()}-${w.id}`, webhookId: w.id, event: "results.released", electionId: e.id, status: 200, attempts: 1, durationMs: 90 + Math.round(Math.random() * 120), at: new Date().toISOString() })
+          deliveries.unshift({ id: `d-${Date.now()}-${w.id}`, webhookId: w.id, event: "results.released", electionId: e.id, status: 200, outcome: "delivered", attempts: 1, durationMs: 90 + Math.round(Math.random() * 120), at: new Date().toISOString() })
         }
         break
       }
@@ -350,8 +355,9 @@ export const adminApi = {
     const ids = webhooks.filter((w) => w.tenantId === (accountOf(orgId)?.id ?? orgId)).map((w) => w.id)
     return respond(deliveries.filter((d) => ids.includes(d.webhookId)))
   },
-  createWebhook: async (actorId: string, w: Omit<Webhook, "id" | "createdAt" | "credentialRef" | "enabled">) => {
+  createWebhook: async (actorId: string, { secret, ...w }: NewWebhook) => {
     await latency()
+    if (secret.length < SECRET_LENGTH) throw new ApiError(400, `The secret needs ${SECRET_LENGTH} characters`)
     const id = `wh-${Date.now()}`
     webhooks.push({ ...w, id, enabled: true, createdAt: new Date().toISOString(), credentialRef: `credstore://${w.tenantId}/webhooks/${id}` })
     record(actorId, w.tenantId, "Created webhook", w.name, w.events.join(", "))
@@ -361,11 +367,19 @@ export const adminApi = {
     const w = webhooks.find((x) => x.id === id)
     if (w) w.enabled = enabled
   },
+  rotateWebhook: async (id: string, secret: string) => {
+    await latency()
+    if (!webhooks.some((w) => w.id === id) || secret.length < SECRET_LENGTH) throw new ApiError(400, "The secret was not changed")
+  },
+  removeWebhook: async (id: string) => {
+    await latency()
+    webhooks.splice(0, webhooks.length, ...webhooks.filter((w) => w.id !== id))
+  },
   testWebhook: async (id: string) => {
     await new Promise((r) => setTimeout(r, 700))
     const ok = Math.random() > 0.2
-    deliveries.unshift({ id: `d-${Date.now()}`, webhookId: id, event: "results.released" as WebhookEvent, electionId: "test", status: ok ? 200 : 502, attempts: 1, durationMs: 80 + Math.round(Math.random() * 300), at: new Date().toISOString() })
-    return ok
+    deliveries.unshift({ id: `d-${Date.now()}`, webhookId: id, event: "results.released" as WebhookEvent, electionId: "test", status: ok ? 200 : 502, outcome: ok ? "delivered" : "failed", attempts: 1, durationMs: 80 + Math.round(Math.random() * 300), at: new Date().toISOString() })
+    return deliveries[0]
   },
 
   audit: (orgId: string) => respond(audit.filter((a) => subtree(accountOf(orgId)?.id ?? orgId).includes(a.tenantId)) as AuditRecord[]),

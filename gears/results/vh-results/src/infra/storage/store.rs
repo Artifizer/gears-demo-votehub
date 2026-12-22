@@ -13,6 +13,7 @@ use toolkit_db::secure::{
 use toolkit_db::{DBProvider, DbError, DbTx};
 use toolkit_security::AccessScope;
 use uuid::Uuid;
+use vh_gear_support::consumer::GroupStore;
 use vh_results_sdk::models::TurnoutHour;
 
 use super::entity::{consumer_group, figures, hour, processed_event, tally};
@@ -87,36 +88,29 @@ impl SqlResultsStore {
         }
         Ok(applied)
     }
+}
 
-    /// The consumer group stored under `name`.
-    ///
-    /// # Errors
-    /// The database failed.
-    pub async fn consumer_group(&self, name: &str) -> Result<Option<Uuid>, StoreError> {
-        let conn = self.db.conn().map_err(|e| failed(&e))?;
+#[async_trait]
+impl GroupStore for SqlResultsStore {
+    async fn consumer_group(&self, name: &str) -> anyhow::Result<Option<Uuid>> {
+        let conn = self.db.conn()?;
         let row = consumer_group::Entity::find()
             .secure()
             .scope_with(&AccessScope::allow_all())
             .filter(Condition::all().add(consumer_group::Column::Name.eq(name)))
             .one(&conn)
-            .await
-            .map_err(|e| failed(&e))?;
+            .await?;
         Ok(row.map(|row| row.group_id))
     }
 
-    /// Stores the consumer group of `name` in place of `known` and returns the one in
-    /// effect: another server may have stored its own first.
-    ///
-    /// # Errors
-    /// The database failed.
-    pub async fn keep_consumer_group(
+    async fn keep_consumer_group(
         &self,
         name: &str,
         known: Option<Uuid>,
         group_id: Uuid,
-    ) -> Result<Uuid, StoreError> {
+    ) -> anyhow::Result<Uuid> {
         use consumer_group::Column as C;
-        let conn = self.db.conn().map_err(|e| failed(&e))?;
+        let conn = self.db.conn()?;
         let everything = AccessScope::allow_all();
         if let Some(known) = known {
             consumer_group::Entity::update_many()
@@ -129,8 +123,7 @@ impl SqlResultsStore {
                 .secure()
                 .scope_with(&everything)
                 .exec(&conn)
-                .await
-                .map_err(|e| failed(&e))?;
+                .await?;
         } else {
             let row = consumer_group::ActiveModel {
                 name: Set(name.to_owned()),
@@ -138,19 +131,18 @@ impl SqlResultsStore {
             };
             let stored = consumer_group::Entity::insert(row)
                 .secure()
-                .scope_unchecked(&everything)
-                .map_err(|e| failed(&e))?
+                .scope_unchecked(&everything)?
                 .exec(&conn)
                 .await;
             match stored {
                 Ok(_) => {}
                 Err(err) if err.is_unique_violation() => {}
-                Err(err) => return Err(failed(&err)),
+                Err(err) => return Err(err.into()),
             }
         }
         self.consumer_group(name)
             .await?
-            .ok_or_else(|| StoreError::Failed("the consumer group is not stored".to_owned()))
+            .ok_or_else(|| anyhow::anyhow!("the consumer group is not stored"))
     }
 }
 

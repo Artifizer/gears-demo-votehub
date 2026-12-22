@@ -16,9 +16,12 @@ pub struct Webhook {
     pub id: Uuid,
     /// Tenant that owns the webhook.
     pub owner_tenant_id: Uuid,
+    /// Name people know it by.
+    pub name: String,
     /// HTTPS endpoint.
     pub url: String,
-    /// Event types delivered (GTS event type ids).
+    /// Event types delivered (GTS event type ids), of elections of the tenant and of the
+    /// tenants below it.
     pub event_types: Vec<String>,
     /// Whether deliveries are made.
     pub enabled: bool,
@@ -32,21 +35,27 @@ pub struct Webhook {
 /// A webhook to create. `Debug` hides the secret.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct NewWebhook {
+    /// Tenant that owns the webhook; the caller's own when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_tenant_id: Option<Uuid>,
+    /// Name people know it by.
+    pub name: String,
     /// HTTPS endpoint.
     pub url: String,
     /// Event types to deliver.
     pub event_types: Vec<String>,
-    /// Signing secret (write-only); generated when absent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub secret: Option<String>,
+    /// Signing secret (write-only), known to the endpoint too: at least 16 characters.
+    pub secret: String,
 }
 
 impl fmt::Debug for NewWebhook {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("NewWebhook")
+            .field("owner_tenant_id", &self.owner_tenant_id)
+            .field("name", &self.name)
             .field("url", &self.url)
             .field("event_types", &self.event_types)
-            .field("secret", &self.secret.as_ref().map(|_| "<redacted>"))
+            .field("secret", &"<redacted>")
             .finish()
     }
 }
@@ -54,6 +63,9 @@ impl fmt::Debug for NewWebhook {
 /// Changes to a webhook; absent fields stay. `Debug` hides the secret.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct WebhookPatch {
+    /// New name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// New endpoint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
@@ -71,6 +83,7 @@ pub struct WebhookPatch {
 impl fmt::Debug for WebhookPatch {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("WebhookPatch")
+            .field("name", &self.name)
             .field("url", &self.url)
             .field("event_types", &self.event_types)
             .field("enabled", &self.enabled)
@@ -101,17 +114,41 @@ pub enum DeliveryStatus {
     Failed,
 }
 
+/// One attempt to deliver.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct Attempt {
+    /// When it was made.
+    pub at: DateTime<Utc>,
+    /// The HTTP status the endpoint answered with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_status: Option<u16>,
+    /// Why there was no answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// How long it took.
+    pub duration_ms: u64,
+}
+
 /// A webhook delivery (also the answer of a test delivery).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct Delivery {
     /// Delivery id.
     pub id: Uuid,
-    /// Webhook id.
+    /// Tenant that owns the webhook.
+    pub owner_tenant_id: Uuid,
+    /// Webhook id; the webhook may be deleted since.
     pub webhook_id: Uuid,
+    /// Name of the webhook when the event happened.
+    pub webhook_name: String,
     /// Event type delivered.
     pub event_type: String,
     /// Event id (deliveries are keyed by it).
     pub event_id: Uuid,
+    /// Election the event is about; none for a test.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub election_id: Option<Uuid>,
+    /// Whether an administrator asked for it with the test action.
+    pub test: bool,
     /// Outcome.
     pub status: DeliveryStatus,
     /// Attempts made.
@@ -122,6 +159,13 @@ pub struct Delivery {
     /// When the last attempt was made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_attempt_at: Option<DateTime<Utc>>,
+    /// When the next attempt is due, while it is pending.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_attempt_at: Option<DateTime<Utc>>,
+    /// Every attempt, the first one first.
+    pub history: Vec<Attempt>,
+    /// When the event reached Notification Manager.
+    pub created_at: DateTime<Utc>,
 }
 
 /// One page of deliveries.
@@ -139,6 +183,8 @@ pub struct DeliveryPage {
 pub struct Message {
     /// Message id.
     pub id: Uuid,
+    /// Tenant of the election.
+    pub owner_tenant_id: Uuid,
     /// Recipient user id.
     pub recipient_id: Uuid,
     /// Channel, `email` today.
@@ -150,6 +196,12 @@ pub struct Message {
     pub election_id: Option<Uuid>,
     /// Outcome.
     pub status: DeliveryStatus,
+    /// Why the last attempt failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// When it is due, while it is pending: a reminder waits for the end of the voting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub due_at: Option<DateTime<Utc>>,
     /// When it was sent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sent_at: Option<DateTime<Utc>>,
@@ -209,7 +261,7 @@ mod tests {
     #[test]
     fn debug_hides_the_secret() {
         let new = NewWebhook {
-            secret: Some("s3cr3t".to_owned()),
+            secret: "s3cr3t".to_owned(),
             ..NewWebhook::default()
         };
         let patch = WebhookPatch {

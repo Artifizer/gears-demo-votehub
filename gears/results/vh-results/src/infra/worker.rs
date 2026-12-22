@@ -12,9 +12,10 @@ use tokio_util::sync::CancellationToken;
 use toolkit::client_hub::ClientHub;
 use toolkit::lifecycle::ReadySignal;
 use toolkit_canonical_errors::CanonicalError;
+use vh_gear_support::consumer::Running;
 
 use super::events::BrokerSink;
-use super::events::consumer::{Consumption, Running};
+use super::events::consumer::Consumption;
 use crate::domain::Engine;
 
 /// Live figures of an election are published at most four times a second (DESIGN §8.2).
@@ -74,43 +75,15 @@ impl Worker {
         if let Some(consumer) = consumer {
             ready.notify();
             tokio::join!(
-                self.keep_consuming(consumer, &cancel),
+                vh_gear_support::consumer::keep(consumer, self.sweep_interval, &cancel, || {
+                    self.start_consumer()
+                }),
                 self.keep_publishing(&self.consumption.changed, &cancel),
                 self.keep_working(&cancel),
             );
         }
         outbox.stop().await;
         Ok(())
-    }
-
-    /// Replaces a consumer that has ended.
-    async fn keep_consuming(&self, mut consumer: Running, cancel: &CancellationToken) {
-        while !is_over(cancel, self.sweep_interval).await {
-            if !consumer.is_dead() {
-                continue;
-            }
-            tracing::warn!("the event consumer has ended and is started again");
-            consumer.stop().await;
-            let Some(started) = self.restart_consumer(cancel).await else {
-                return;
-            };
-            consumer = started;
-        }
-        consumer.stop().await;
-    }
-
-    /// A new consumer, however long the broker takes; none at the shutdown.
-    async fn restart_consumer(&self, cancel: &CancellationToken) -> Option<Running> {
-        while !cancel.is_cancelled() {
-            tokio::select! {
-                () = cancel.cancelled() => {}
-                started = self.start_consumer() => match started {
-                    Ok(started) => return Some(started),
-                    Err(err) => tracing::error!(error = %err, "no event consumer"),
-                },
-            }
-        }
-        None
     }
 
     async fn keep_publishing(&self, changed: &Notify, cancel: &CancellationToken) {

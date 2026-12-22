@@ -12,6 +12,7 @@ import { adminElections } from "./elections"
 import { DEPARTMENT_TYPE, USER_GROUP_TYPE, USER_TYPE } from "./gts"
 import { isLive } from "./mode"
 import { assignments, closure, descendants, memberships, people, rememberGroups, tenantUsers, toTenant, userGroups } from "./platform"
+import { webhooks } from "./webhooks"
 import { replace } from "./world"
 
 /** Elections of a tenant and those below it, from the real gear or the mock. */
@@ -202,4 +203,5 @@ export const adminApi: AdminApi = {
   ...(isLive("access") && roles),
   ...(isLive("licensing") && licensing),
   ...(isLive("elections") && adminElections),
+  ...(isLive("notifications") && webhooks),
 }

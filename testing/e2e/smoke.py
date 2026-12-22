@@ -34,6 +34,7 @@ import urllib.request
 import ballots
 import elections
 import identity
+import notifications
 import results
 
 DEFAULT_URL = "http://127.0.0.1:8187"  # api-gateway.bind_addr in config/e2e.yaml
@@ -127,9 +128,9 @@ def checks(base: str) -> list[str]:
 def stubs(base: str) -> list[str]:
     """A gear that is not built yet says so."""
     failures: list[str] = []
-    status, ctype, body = get(f"{base}/cf/notifications/v1/webhooks", "dev-nb.admin")
+    status, ctype, body = get(f"{base}/cf/product-admin/v1/overview", "dev-platform.admin")
     if status != 501 or "problem+json" not in ctype:
-        failures.append(f"/cf/notifications/v1/webhooks: HTTP {status}, {ctype!r} (want a 501 problem)")
+        failures.append(f"/cf/product-admin/v1/overview: HTTP {status}, {ctype!r} (want a 501 problem)")
     return failures
 
 
@@ -156,7 +157,7 @@ def main() -> int:
         if not args.public_only:
             wait_demo_data(base, args.timeout)
             failures += stubs(base)
-            for part in (identity, elections, ballots, results):
+            for part in (identity, elections, ballots, results, notifications):
                 failures += part.checks(base)
     except RuntimeError as err:
         failures = [str(err)]

@@ -77,7 +77,7 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
       label: "Settings",
       items: [
         { roles: ["tenant_admin"], title: "License & usage", to: "/admin/license", icon: CreditCard },
-        { roles: ["tenant_admin", "auditor"], title: "Webhooks", to: "/admin/webhooks", icon: Webhook, mock: true },
+        { roles: ["tenant_admin", "auditor"], title: "Webhooks", to: "/admin/webhooks", icon: Webhook },
         { roles: ["tenant_admin", "auditor"], title: "Audit", to: "/admin/audit", icon: History, mock: true },
       ],
     },

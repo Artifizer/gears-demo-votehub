@@ -150,3 +150,34 @@ fn the_results_service_counts_and_publishes_and_changes_nothing() {
         assert!(!may(role, ballots, "consume"), "{role:?}");
     }
 }
+
+#[test]
+fn the_notification_service_reads_addresses_and_secrets_and_no_ballot() {
+    let service = Grantee::parse("notification_service").unwrap();
+    let ballots = gts_id!("cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1");
+    let outcomes = gts_id!("cf.core.events.topic.v1~vh.votehub.results.outcomes.v1");
+    let secret = gts_id!("cf.core.credstore.secret.v1~cf.core.credstore.generic.v1~");
+    assert!(service.crosses_barriers());
+    for (resource, action) in [
+        (USER, "list"),
+        (ELECTION, "get"),
+        (secret, "read"),
+        (outcomes, "consume_ignore_barrier"),
+    ] {
+        assert!(permits(service, resource, action), "{resource} {action}");
+    }
+    for (resource, action) in [
+        (ballots, "consume"),
+        (SEALED_BALLOT, "list"),
+        (ELECTION, "release"),
+        (USER, "update"),
+    ] {
+        assert!(!permits(service, resource, action), "{resource} {action}");
+    }
+    for role in TENANT_ROLES
+        .into_iter()
+        .chain([Role::ProductAdmin, Role::ProductSupport])
+    {
+        assert!(!may(role, secret, "read"), "{role:?}");
+    }
+}

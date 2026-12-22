@@ -7,6 +7,7 @@ use async_trait::async_trait;
 use toolkit_db::DbTx;
 use uuid::Uuid;
 use vh_elections_sdk::models::Secrecy;
+use vh_gear_support::consumer::GroupStore;
 
 use super::InTransaction;
 use crate::domain::engine::Fact;

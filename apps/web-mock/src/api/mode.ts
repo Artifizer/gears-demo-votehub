@@ -17,7 +17,7 @@ export type Gear =
 type Mode = "mock" | "live"
 
 /** Gears whose screens have no live adapter yet: they arrive in plan phase 7. */
-const NOT_BUILT: Gear[] = ["notifications", "product-admin"]
+const NOT_BUILT: Gear[] = ["product-admin"]
 
 const env = import.meta.env as Record<string, string | undefined>
 

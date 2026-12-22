@@ -1,5 +1,8 @@
 import { BadgeCheck, Crown, Download, Star, Trophy } from "lucide-react"
 
+import { useEffect } from "react"
+import { useLocation } from "react-router"
+
 import { LATEST_RESULTS } from "@/api/ballots"
 import { isMock } from "@/api/mode"
 import { EmptyState, PageHeader } from "@/components/common/page-header"
@@ -19,6 +22,12 @@ import { useFollowedElections, useLiveResult, useMyResults } from "./queries"
 export function ResultsPage() {
   const results = useMyResults()
   const followed = useFollowedElections()
+  const { hash } = useLocation()
+  const isLoaded = !results.isPending
+  // Mails link to one election; its card is there once the results are.
+  useEffect(() => {
+    if (isLoaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash, isLoaded])
 
   return (
     <div className="space-y-6">
