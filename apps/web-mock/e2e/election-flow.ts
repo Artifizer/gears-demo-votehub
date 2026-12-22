@@ -1,5 +1,7 @@
 // One election through the screens of the real Election Manager and Ballot Box, on any server.
 
+import { readFile } from "node:fs/promises"
+
 import { expect, type Browser, type Page } from "@playwright/test"
 
 /** Signs a demo user of Northbridge in and opens the page. */
@@ -110,6 +112,12 @@ export async function runElection(browser: Browser, signIn: SignIn, secret = fal
   await manager.getByRole("button", { name: "Release results" }).first().click()
   await manager.getByRole("alertdialog").getByRole("button", { name: "Release results" }).click()
   await expect(manager.getByText("Results released: ")).toBeVisible()
+  const exported = manager.waitForEvent("download")
+  await manager.getByRole("button", { name: "Download CSV" }).click()
+  const file = await readFile(await (await exported).path(), "utf8")
+  expect(file).toContain(title)
+  // The figures of one secret ballot are held back.
+  expect(file).toMatch(secret ? /,Ada,,,,\r\n/ : /,Ada,1,1,100\.00,\r\n/)
 
   await voter.reload()
   await notMocked(voter)

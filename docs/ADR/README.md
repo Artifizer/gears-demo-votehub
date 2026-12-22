@@ -26,3 +26,4 @@ application for [gears-rust#6713](https://github.com/constructorfabric/gears-rus
 | [0017](0017-groups-on-resource-group.md) | User groups, election audiences and collections on Resource Group | proposed |
 | [0018](0018-self-service-sign-up-on-keycloak-and-am.md) | Self-service sign-up, email confirmation, password reset and social login | proposed |
 | [0019](0019-elections-polls-and-surveys-one-model.md) | Elections, polls and surveys are one model with a kind | proposed |
+| [0020](0020-production-frontend-from-the-mock-ui.md) | The production frontend grows out of the mock UI | proposed |

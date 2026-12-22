@@ -1,10 +1,11 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import {
   ArrowLeft,
   BadgeCheck,
   Check,
   CircleAlert,
   Clock,
+  Download,
   Lock,
   Pencil,
   Scale,
@@ -16,11 +17,13 @@ import {
 import type { ReactNode } from "react"
 import { Link, useParams } from "react-router"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { toast } from "sonner"
 
 import { EmptyState } from "@/components/common/page-header"
 import { adminApi } from "@/api/admin"
 import { useLiveElection } from "@/api/live"
 import { COUNTS_TURNOUT, isLive, isMock } from "@/api/mode"
+import { downloadResults } from "@/api/results"
 import { Markdown } from "@/components/common/markdown"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Badge } from "@/components/ui/badge"
@@ -359,7 +362,29 @@ function comparison(totals: NonNullable<ReturnType<typeof useStaffResults>["data
   return `${count(participations, "participation")}, ${count(ballots, "ballot")}, ${number(counted)} counted. The totals differ, so the results cannot be released.`
 }
 
+/** The released sums as a file, for those who run the election. */
+function ExportResults({ election: el }: { election: Election }) {
+  const download = useMutation({
+    mutationFn: () => downloadResults(el.id),
+    onError: (e) => toast.error("Could not export the results", { description: e.message }),
+  })
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="font-medium">Export results</p>
+          <p className="text-sm text-muted-foreground">The totals of every option as a CSV file, without voters or single ballots.</p>
+        </div>
+        <Button variant="outline" onClick={() => download.mutate()} disabled={download.isPending}>
+          <Download /> Download CSV
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
 function Release({ election: el }: { election: Election }) {
+  const { canManageElections } = useAdminContext()
   const { data } = useStaffResults(el)
   const closed = el.status === "closed" || el.status === "released"
   const totals = data?.reconciliation
@@ -404,6 +429,7 @@ function Release({ election: el }: { election: Election }) {
         </Card>
       )}
       {matched && result && <ResultCard election={el} result={result} />}
+      {el.status === "released" && matched && canManageElections && <ExportResults election={el} />}
       {el.status === "released" && isLive("notifications") && <SentToWebhooks election={el} />}
     </div>
   )

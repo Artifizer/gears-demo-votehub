@@ -3985,7 +3985,7 @@ export interface components {
             /** @description GTS type path of the resource type. */
             resource_type: string;
         };
-        /** @description An export to start. */
+        /** @description An export to make. */
         NewExport: {
             /** @description Format. */
             format: components["schemas"]["ExportFormat"];
@@ -3994,36 +3994,29 @@ export interface components {
          * @description Format of a results export.
          * @enum {string}
          */
-        ExportFormat: "csv" | "json" | "pdf";
-        /** @description A results export. */
+        ExportFormat: "csv";
+        /**
+         * @description The released results of an election as a file. It holds sums only, never a ballot or a
+         *     voter (VH-RES-016).
+         */
         Export: {
+            /** @description The file's text. */
+            content: string;
             /**
              * Format: date-time
-             * @description When it was requested.
+             * @description When it was made.
              */
             created_at: string;
-            /** @description Download location once ready. */
-            download_url?: string | null;
             /**
              * Format: uuid
              * @description Election id.
              */
             election_id: string;
+            /** @description Suggested name of the file. */
+            file_name: string;
             /** @description Format. */
             format: components["schemas"]["ExportFormat"];
-            /**
-             * Format: uuid
-             * @description Export id.
-             */
-            id: string;
-            /** @description State. */
-            status: components["schemas"]["ExportStatus"];
         };
-        /**
-         * @description State of an export.
-         * @enum {string}
-         */
-        ExportStatus: "pending" | "ready" | "failed";
         /**
          * @description Live figures and the event sequence they reflect: the starting point for live
          *     updates from `results.live`.

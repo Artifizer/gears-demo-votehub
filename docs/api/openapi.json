@@ -4453,44 +4453,36 @@
         "type": "string"
       },
       "Export": {
-        "description": "A results export.",
+        "description": "The released results of an election as a file. It holds sums only, never a ballot or a\nvoter (VH-RES-016).",
         "properties": {
-          "created_at": {
-            "description": "When it was requested.",
-            "format": "date-time",
+          "content": {
+            "description": "The file's text.",
             "type": "string"
           },
-          "download_url": {
-            "description": "Download location once ready.",
-            "type": [
-              "string",
-              "null"
-            ]
+          "created_at": {
+            "description": "When it was made.",
+            "format": "date-time",
+            "type": "string"
           },
           "election_id": {
             "description": "Election id.",
             "format": "uuid",
             "type": "string"
           },
+          "file_name": {
+            "description": "Suggested name of the file.",
+            "type": "string"
+          },
           "format": {
             "$ref": "#/components/schemas/ExportFormat",
             "description": "Format."
-          },
-          "id": {
-            "description": "Export id.",
-            "format": "uuid",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ExportStatus",
-            "description": "State."
           }
         },
         "required": [
-          "id",
           "election_id",
           "format",
-          "status",
+          "file_name",
+          "content",
           "created_at"
         ],
         "type": "object"
@@ -4498,18 +4490,7 @@
       "ExportFormat": {
         "description": "Format of a results export.",
         "enum": [
-          "csv",
-          "json",
-          "pdf"
-        ],
-        "type": "string"
-      },
-      "ExportStatus": {
-        "description": "State of an export.",
-        "enum": [
-          "pending",
-          "ready",
-          "failed"
+          "csv"
         ],
         "type": "string"
       },
@@ -6682,7 +6663,7 @@
         "type": "object"
       },
       "NewExport": {
-        "description": "An export to start.",
+        "description": "An export to make.",
         "properties": {
           "format": {
             "$ref": "#/components/schemas/ExportFormat",

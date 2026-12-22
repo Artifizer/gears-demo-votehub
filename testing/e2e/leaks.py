@@ -24,7 +24,7 @@ from elections import ELECTIONS
 from identity import NORTH, Api
 from notifications import CLOSED, HOOKS, OPENED
 from product_admin import ADMIN
-from results import VOTERS, cast, eventually, stage
+from results import VOTERS, cast, eventually, export, stage
 from smoke import VOTEHUB_APIS, wait_demo_data, wait_ready
 from web_server import server
 
@@ -117,6 +117,10 @@ def main() -> int:
         answered |= search(api, "after the close", form, election_id, hook, voters)
         api.call("nb.manager", "POST", f"{ELECTIONS}/{election_id}:release")
         answered |= search(api, "after the release", form, election_id, hook, voters)
+        # The only operation that reads results without being a GET.
+        file = export(api, election_id).get("content", "")
+        api.expect("rows of the export", file.count("\r\n") > 1, True)
+        api.expect("voters in the export", [v for v in (*voters, *VOTERS) if v in file], [])
         # Without this a test that is refused everywhere would find nothing either.
         api.expect("operations nobody could read", set(operations(api)) - answered, INTERNAL)
     for failure in api.failures:

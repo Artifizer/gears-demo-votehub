@@ -154,7 +154,7 @@ no tallies at all; once *k* ballots were cast the tallies are shown whole.
 | Audit | audit records name the action (`ballot cast`, `results released`), never choices | audit schema has no choice field |
 | Notifications and webhooks | aggregates only, small groups suppressed (VH-INT-005) | payload schemas |
 | Admin resources | no admin resource exposes sealed ballots or participations with choices | `AdminResourcesV1` implementations; admin leak test |
-| Exports | aggregates only | export schema |
+| Exports | aggregates only, small groups suppressed: the same view as on screen | unit tests of `vh-results`; `results.py`, `leaks.py` |
 
 Open ballots follow the same log, trace, notification and audit rules (VH-NFR-SEC-007);
 only managers and auditors may export per-voter choices of open elections, and that is a
@@ -195,7 +195,7 @@ e2e` and of CI, casts a secret ballot and searches the logs, the broker and ever
 for the choice: while the election runs no database holds it in readable form; after closing
 only `ballots_sealed` and the Results Engine's tallies may hold it. `testing/e2e/leaks.py`
 reads every GET operation of the API, Product Admin included, as every kind of user and finds
-no choice. The export of results is not built (it answers `501`).
+no choice. It also looks for voters in the exported results.
 
 ### Tests
 
@@ -204,7 +204,7 @@ no choice. The export of results is not built (it answers `501`).
 | schema | unit | `ballots_sealed` has no voter, time or sequence column; no FK or index to `participations` |
 | encryption and mixing | unit | pending choices are unreadable and of equal length; after the close all ballots have new ids and one random order |
 | uniqueness | DB | concurrent casts by one voter: one accepted, the rest `409` |
-| API leak | e2e (`leaks.py`: every GET operation, as seven users) | for a secret election, no endpoint, export or receipt relates a voter to choices, for every role including product admin |
+| API leak | e2e (`leaks.py`: every GET operation, as seven users, and the export) | for a secret election, no endpoint, export or receipt relates a voter to choices, for every role including product admin |
 | events leak | e2e (`events.py`, `live.py`) | every event of a secret election, read from Event Broker, has no choice and no voter field next to choices; no tally events |
 | logs leak | e2e (`events.py`) | the e2e run's logs and traces contain none of the distinct choice values cast |
 | admin leak | e2e (`leaks.py`) | no admin resource type returns sealed ballots or choices |

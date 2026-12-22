@@ -16,6 +16,10 @@ use super::super::test_support::{
     ADA, ELECTION, GRACE, World, chair_counts, happened, noon, seconds, user, voter_enforcer,
 };
 
+const CSV: NewExport = NewExport {
+    format: ExportFormat::Csv,
+};
+
 /// An election with `ballots` ballots for Ada, closed and reconciled.
 async fn reconciled(secrecy: Secrecy, ballots: usize) -> World {
     let world = World::new(secrecy).await;
@@ -48,12 +52,9 @@ async fn every_method_asks_the_pdp() {
         .unwrap();
     service.results(&caller, ELECTION).await.unwrap();
     service.overview(&caller).await.unwrap();
-    let export = NewExport {
-        format: ExportFormat::Csv,
-    };
     assert!(matches!(
-        service.export(&caller, ELECTION, export).await,
-        Err(CanonicalError::Unimplemented { .. })
+        service.export(&caller, ELECTION, CSV).await,
+        Err(CanonicalError::FailedPrecondition { .. })
     ));
     let expected = [
         (gts_id!("vh.votehub.results.turnout.v1~"), "get"),
@@ -197,6 +198,51 @@ async fn a_voter_follows_a_live_open_ballot_only() {
             assert_eq!(results.stage, ResultsStage::Provisional);
         }
     }
+}
+
+/// VH-RES-016.
+#[tokio::test]
+async fn results_are_exported_once_they_are_released() {
+    let world = reconciled(Secrecy::Open, 3).await;
+    let service = world.service(RecordingPdp::permitting().enforcer());
+    let early = service.export(&user(1), ELECTION, CSV).await;
+    assert!(
+        matches!(&early, Err(err @ CanonicalError::FailedPrecondition { .. })
+            if format!("{err:?}").contains("NOT_RELEASED")),
+        "{early:?}"
+    );
+
+    // Even before the engine hears of the release.
+    world.change(|election| {
+        election.status = ElectionStatus::Released;
+        election.released_at = Some(noon());
+    });
+    let export = service.export(&user(1), ELECTION, CSV).await.unwrap();
+    assert_eq!(export.file_name, format!("results-{ELECTION}.csv"));
+    let row = "Council,2026-05-04T12:00:00+00:00,5,3,true,false,1,Chair?,Ada,3,3,100.00,";
+    assert!(export.content.contains(row), "{}", export.content);
+
+    let refused = world.service(RecordingPdp::denying().enforcer());
+    assert!(is_denied(
+        &refused.export(&user(1), ELECTION, CSV).await,
+        ""
+    ));
+    let unknown = service.export(&user(1), Uuid::from_u128(9), CSV).await;
+    assert!(matches!(unknown, Err(CanonicalError::NotFound { .. })));
+}
+
+/// VH-ANO-013.
+#[tokio::test]
+async fn an_export_holds_back_a_tally_of_very_few_secret_ballots() {
+    let world = reconciled(Secrecy::Secret, 2).await;
+    world.release(noon()).await;
+    let service = world.service(RecordingPdp::permitting().enforcer());
+    let export = service.export(&user(1), ELECTION, CSV).await.unwrap();
+    assert!(
+        export.content.contains(",1,Chair?,Ada,,,,\r\n"),
+        "{}",
+        export.content
+    );
 }
 
 #[tokio::test]

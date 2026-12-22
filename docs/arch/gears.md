@@ -146,8 +146,8 @@ Enforcement cannot share a process, so OAGW is not linked yet),
 ## 2. VoteHub gears
 
 Every gear below compiles, is linked into `votehub-server` and is listed
-in every environment of `Gears.toml` and `config/*.yaml`. All of them are implemented; only
-the export of results answers `501 Unimplemented` (after the MVP). The merged OpenAPI document is exported to
+in every environment of `Gears.toml` and `config/*.yaml`. All of them are implemented.
+The merged OpenAPI document is exported to
 [`docs/api/openapi.json`](../api/openapi.json) (`make openapi`, `make openapi-check`).
 
 Conventions for every gear (AGENTS.md "Gear conventions"): `gears/<name>/vh-<name>-sdk`
@@ -225,7 +225,7 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | | |
 |---|---|
 | Crates | `vh-results`, `vh-results-sdk` (gear `results`) |
-| Contract | `ResultsApi`: `get_live_state` (figures + `seq`), `get_turnout`, `get_results` (stage `provisional`/`reconciled`/`released`, quorum, the compared totals for staff), `list_turnout`, `get_overview`, `create_export` (`501`, after the MVP). The fallback SSE relay `GET /elections/{id}/live` (ADR-0016) is a streaming route the contract macros do not describe; it is not built |
+| Contract | `ResultsApi`: `get_live_state` (figures + `seq`), `get_turnout`, `get_results` (stage `provisional`/`reconciled`/`released`, quorum, the compared totals for staff), `list_turnout`, `get_overview`, `create_export` (released results as a CSV text, not stored). The fallback SSE relay `GET /elections/{id}/live` (ADR-0016) is a streaming route the contract macros do not describe; it is not built |
 | REST (`/cf/results/v1`) | `GET /elections/{election_id}/live-state`, `/turnout`, `/results`, `GET /turnout` (all elections, paged), `GET /overview`, `POST /elections/{election_id}/exports` |
 | GTS types owned | `gts.vh.votehub.results.turnout.v1~`, `gts.vh.votehub.results.result.v1~`, `gts.vh.votehub.results.overview.v1~`, `gts.vh.votehub.results.export.v1~`; topics `gts.cf.core.events.topic.v1~vh.votehub.results.live.v1` (retention one day), `gts.cf.core.events.topic.v1~vh.votehub.results.outcomes.v1`; event types `turnout_updated`, `tally_updated`, `public_tally_updated`, `reconciled`, `released_to_voter` (`vh.votehub.results.<event>.v1~` under the event base); admin type `gts.vh.votehub.admin.result.v1~` |
 | PEP | turnout `get`; result `get` (released) / `get_unreleased`; overview `get`; export `create` |

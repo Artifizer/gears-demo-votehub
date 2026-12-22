@@ -48,6 +48,6 @@ pub mod actions {
     pub const GET: &str = "get";
     /// Read results before release.
     pub const GET_UNRELEASED: &str = "get_unreleased";
-    /// Start an export.
+    /// Export released results.
     pub const CREATE: &str = "create";
 }

@@ -6,6 +6,8 @@ secret ballot shows no tally before its totals match, nor one of very few ballot
 """
 from __future__ import annotations
 
+import csv
+import io
 import time
 
 from ballots import BOX, close, fill, opened
@@ -54,6 +56,15 @@ def counts(results: dict, form: dict) -> list[list[int]]:
     return [[found.get(q["id"], {}).get(o["id"]) for o in q["options"]] for q in form["questions"]]
 
 
+def export(api: Api, election_id: str, user: str = "nb.manager", want: int = 200) -> dict:
+    return api.call(user, "POST", f"{RESULTS}/elections/{election_id}/exports", {"format": "csv"}, want=want)
+
+
+def exported(api: Api, election_id: str) -> list[dict[str, str]]:
+    """The rows of the exported file."""
+    return list(csv.DictReader(io.StringIO(export(api, election_id).get("content", ""), newline="")))
+
+
 def open_ballot(api: Api) -> None:
     election_id = opened(api, "Counted openly")
     form = cast(api, election_id, {"nb.voter1": 0, "nb.voter2": 0, "nb.voter3": 1})
@@ -84,6 +95,9 @@ def open_ballot(api: Api) -> None:
     refused = results_of(api, election_id, "nb.voter1", want=403)
     api.expect("why a voter has to wait", "NOT_RELEASED" in str(refused), True)
 
+    early = export(api, election_id, want=400)
+    api.expect("no export before the release", "NOT_RELEASED" in str(early), True)
+
     released = api.call("nb.manager", "POST", f"{ELECTIONS}/{election_id}:release")
     api.expect("released", (released.get("status"), bool(released.get("released_at"))), ("released", True))
     api.call("nb.manager", "POST", f"{ELECTIONS}/{election_id}:release", want=400)
@@ -94,6 +108,12 @@ def open_ballot(api: Api) -> None:
     api.expect("the average", round(average, 3), 3.333)
     api.expect("the totals are not for voters", seen.get("reconciliation"), None)
     results_of(api, election_id, "sg.admin", want=404)
+
+    rows = exported(api, election_id)
+    api.expect("the export", [(row["votes"], row["answers"], row["percent"], row["average"]) for row in rows],
+               [("2", "3", "66.67", ""), ("1", "3", "33.33", ""), ("3", "3", "", "3.33")])
+    export(api, election_id, "nb.voter1", want=403)
+    export(api, election_id, "sg.admin", want=404)
 
 
 def live(api: Api) -> None:
@@ -126,6 +146,8 @@ def few_secret_ballots(api: Api) -> None:
     for user in ("nb.manager", "nb.voter1"):
         found = results_of(api, election_id, user)
         api.expect(f"held back from {user}", (found.get("suppressed"), found.get("questions", [])), (True, []))
+    held_back = {(row["suppressed"], row["votes"], row["answers"], row["average"]) for row in exported(api, election_id)}
+    api.expect("held back from the export", held_back, {("true", "", "", "")})
 
 
 def nobody_votes(api: Api) -> None:

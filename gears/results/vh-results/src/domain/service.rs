@@ -18,8 +18,8 @@ use vh_elections_sdk::models::{ElectionStatus, ResultsVisibility, Secrecy};
 use vh_gear_support::pep::{ACCESS_DENIED, COLLECTED_PROPERTIES};
 use vh_results_sdk::gts::{EXPORT_TYPE, OVERVIEW_TYPE, RESULT_TYPE, TURNOUT_TYPE, actions};
 use vh_results_sdk::models::{
-    BallotDay, ElectionResults, Export, LiveState, NewExport, Overview, PageQuery, QuestionTally,
-    Reconciliation, ReconciliationStatus, ResultsStage, Turnout, TurnoutPage,
+    BallotDay, ElectionResults, Export, ExportFormat, LiveState, NewExport, Overview, PageQuery,
+    QuestionTally, Reconciliation, ReconciliationStatus, ResultsStage, Turnout, TurnoutPage,
 };
 use vh_results_sdk::{
     ExportResourceError, OverviewResourceError, ResultResourceError, TurnoutResourceError,
@@ -254,23 +254,58 @@ impl ResultsService {
             .collect())
     }
 
-    /// See [`vh_results_sdk::ResultsApi::create_export`]: after the MVP (VH-RES-016).
+    /// See [`vh_results_sdk::ResultsApi::create_export`].
     ///
     /// # Errors
-    /// `PermissionDenied`; `Unimplemented`.
+    /// `NotFound`, `FailedPrecondition` before the release, `PermissionDenied`, `Internal`.
     pub async fn export(
         &self,
         ctx: &SecurityContext,
         election_id: Uuid,
-        _export: NewExport,
+        export: NewExport,
     ) -> Result<Export, CanonicalError> {
-        self.authorize(ctx, &EXPORT, actions::CREATE, Some(election_id), || {
-            ExportResourceError::permission_denied()
-                .with_reason(ACCESS_DENIED)
+        let scope = self
+            .authorize(ctx, &EXPORT, actions::CREATE, Some(election_id), || {
+                ExportResourceError::permission_denied()
+                    .with_reason(ACCESS_DENIED)
+                    .create()
+            })
+            .await?;
+        let missing = || {
+            ExportResourceError::not_found("no such election has opened")
+                .with_resource(election_id.to_string())
                 .create()
+        };
+        let mut figures = self
+            .store
+            .find(&scope, election_id)
+            .await?
+            .ok_or_else(missing)?;
+        let election = self.elections.get(election_id).await?.ok_or_else(missing)?;
+        if election.status != ElectionStatus::Released || !is_matched(&figures) {
+            return Err(ExportResourceError::failed_precondition()
+                .with_precondition_violation(
+                    election_id.to_string(),
+                    "only released results can be exported",
+                    NOT_RELEASED,
+                )
+                .create());
+        }
+        // The event of the release may still be on its way.
+        figures.phase = Phase::Released;
+        figures.released_at = figures.released_at.or(election.released_at);
+        // The same view as on screen, so a tally that is held back stays so (VH-ANO-013).
+        let results = self.view(&figures);
+        let content = match export.format {
+            ExportFormat::Csv => super::export::csv(&election, &results),
+        };
+        Ok(Export {
+            election_id,
+            format: export.format,
+            file_name: format!("results-{election_id}.csv"),
+            content,
+            created_at: Utc::now(),
         })
-        .await?;
-        Err(ExportResourceError::unimplemented("exports of results are not available yet").create())
     }
 
     /// The tallies anyone may see now, and whether they are held back for good.
