@@ -27,7 +27,7 @@ use crate::infra::elections::HubElections;
 use crate::infra::events::BrokerSink;
 use crate::infra::methods::HubMethods;
 use crate::infra::storage::migrations::Migrator;
-use crate::infra::storage::{AdminCounters, SqlBallotStore};
+use crate::infra::storage::{AdminCounters, BallotSeal, SqlBallotStore};
 
 /// Ballot Box.
 ///
@@ -124,6 +124,7 @@ impl Gear for BallotBox {
             Arc::new(SqlBallotStore::new(
                 Arc::new(DBProvider::<DbError>::new(db.clone())),
                 Arc::clone(&events) as _,
+                Arc::new(BallotSeal::new(&config.sealing_key)?),
             )),
             Arc::new(HubElections(Arc::clone(&hub))),
             Arc::new(HubMethods(Arc::clone(&hub))),

@@ -26,6 +26,7 @@ vh-product-admin-sdk = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 authz-resolver-sdk = { workspace = true, features = ["rest-client"] }
+aws-lc-rs = { workspace = true }
 axum = { workspace = true }
 chrono = { workspace = true }
 # `deps`: the gear whose client this gear takes from the `ClientHub`.

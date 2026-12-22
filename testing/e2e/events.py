@@ -61,7 +61,7 @@ def tables_with(database: pathlib.Path, needle: str) -> set[str]:
     return found
 
 
-def vote(api: Api, secrecy: str) -> tuple[str, str]:
+def vote(api: Api, home: pathlib.Path, secrecy: str) -> tuple[str, str]:
     """Runs an election with one ballot; returns its id and the option voted for."""
     created = api.call("nb.manager", "POST", ELECTIONS, election(f"Events {secrecy}", secrecy=secrecy)).get("id")
     for action in ("schedule", "open"):
@@ -70,8 +70,13 @@ def vote(api: Api, secrecy: str) -> tuple[str, str]:
     ballot = fill(form)
     api.call("nb.voter1", "POST", f"{BOX}/elections/{created}/ballots", ballot)
     api.call("nb.voter1", "POST", f"{BOX}/elections/{created}/ballots", ballot, want=409)
+    choice = ballot["choices"][0]["value"]["option_id"]
+    if secrecy == "secret":
+        # The database can tell which rows were written together, so the choice is encrypted.
+        found = tables_with(next(home.rglob("ballot-box.db")), choice)
+        api.expect("tables with a secret choice while voting", found, set())
     api.call("nb.manager", "POST", f"{ELECTIONS}/{created}:close")
-    return created, ballot["choices"][0]["value"]["option_id"]
+    return created, choice
 
 
 def stored_by(broker: pathlib.Path, source: str, elections: list[str]) -> int:
@@ -174,8 +179,8 @@ def main() -> int:
         try:
             wait_demo_data(server.base, 60)
             api = Api(server.base)
-            open_id, open_choice = vote(api, "open")
-            election_id, secret_choice = vote(api, "secret")
+            open_id, open_choice = vote(api, home, "open")
+            election_id, secret_choice = vote(api, home, "secret")
             deliveries(api, home, [open_id, election_id])
             leaks(api, home, election_id, open_choice, secret_choice)
             interruptions(api, server)

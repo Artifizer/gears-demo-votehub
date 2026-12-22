@@ -29,8 +29,8 @@ use vh_methods_sdk::VotingMethodV1;
 use super::BallotService;
 use super::ports::{Ballot, Elections, Methods, StoreError};
 use crate::infra::events::EventSink;
-use crate::infra::storage::SqlBallotStore;
 use crate::infra::storage::migrations::Migrator;
+use crate::infra::storage::{BallotSeal, SqlBallotStore};
 
 pub const ELECTION: Uuid = Uuid::from_u128(0xe1);
 /// Tenant of the election, which is also the home of [`voter`].
@@ -183,6 +183,7 @@ impl World {
         let store = Arc::new(SqlBallotStore::new(
             Arc::new(DBProvider::<DbError>::new(db.clone())),
             Arc::clone(&events) as _,
+            Arc::new(BallotSeal::new("the sealing key of the tests").unwrap()),
         ));
         let elections = Arc::new(FakeElections(Mutex::new(election(secrecy))));
         let service = Arc::new(BallotService::new(

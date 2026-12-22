@@ -29,6 +29,11 @@ die() {
 
 need_env() {
   [ -f "$env_file" ] || die "$env_file is missing: run '$here/votehub.sh setup' first"
+  # Files made before VoteHub encrypted secret ballots lack the key.
+  if ! grep -q '^BALLOT_SEALING_KEY=' "$env_file"; then
+    printf '\nBALLOT_SEALING_KEY=%s\n' "$(openssl rand -hex 24)" >>"$env_file"
+    echo "Added BALLOT_SEALING_KEY to $env_file: update your copy of the file."
+  fi
 }
 
 compose() {
@@ -71,7 +76,7 @@ create_env() {
   while IFS= read -r line; do
     case $line in
       VOTEHUB_DOMAIN=) line+=$name ;;
-      POSTGRES_PASSWORD= | KEYCLOAK_*= | PLATFORM_ADMIN_*=) line+=$(openssl rand -hex 24) ;;
+      POSTGRES_PASSWORD= | KEYCLOAK_*= | PLATFORM_ADMIN_*= | BALLOT_SEALING_KEY=) line+=$(openssl rand -hex 24) ;;
     esac
     printf '%s\n' "$line"
   done <"$here/.env.example" >"$draft"

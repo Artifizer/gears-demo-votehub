@@ -8,14 +8,16 @@ use sea_orm::sea_query::{Expr, ExprTrait};
 use sea_orm::{ActiveValue::Set, ColumnTrait, Condition, EntityTrait, Order, QueryFilter};
 use toolkit_db::outbox::Wake;
 use toolkit_db::secure::{
-    ScopeError, SecureEntityExt, SecureInsertExt, SecureOnConflict, SecureUpdateExt,
+    ScopeError, SecureDeleteExt, SecureEntityExt, SecureInsertExt, SecureOnConflict,
+    SecureUpdateExt, secure_insert_many,
 };
 use toolkit_db::{DBProvider, DbError, DbTx};
 use toolkit_security::AccessScope;
 use uuid::Uuid;
 use vh_ballot_box_sdk::models::{Choice, SealedBallot};
 
-use super::entity::{open_ballot, participation, sealed_ballot, voter_counter};
+use super::entity::{open_ballot, participation, pending_ballot, sealed_ballot, voter_counter};
+use super::seal::BallotSeal;
 use crate::domain::ports::{Ballot, BallotStore, CastError, Counts, StoreError, Voted};
 use crate::infra::events::EventSink;
 
@@ -23,13 +25,18 @@ use crate::infra::events::EventSink;
 pub struct SqlBallotStore {
     db: Arc<DBProvider<DbError>>,
     events: Arc<dyn EventSink>,
+    seal: Arc<BallotSeal>,
 }
 
 impl SqlBallotStore {
-    /// A store on `db`.
+    /// A store on `db`; `seal` encrypts the secret ballots of running elections.
     #[must_use]
-    pub fn new(db: Arc<DBProvider<DbError>>, events: Arc<dyn EventSink>) -> Self {
-        Self { db, events }
+    pub fn new(
+        db: Arc<DBProvider<DbError>>,
+        events: Arc<dyn EventSink>,
+        seal: Arc<BallotSeal>,
+    ) -> Self {
+        Self { db, events, seal }
     }
 }
 
@@ -40,6 +47,12 @@ fn failed(err: &dyn std::fmt::Display) -> StoreError {
 impl From<DbError> for CastError {
     fn from(err: DbError) -> Self {
         Self::Store(failed(&err))
+    }
+}
+
+impl From<DbError> for StoreError {
+    fn from(err: DbError) -> Self {
+        failed(&err)
     }
 }
 
@@ -117,17 +130,17 @@ async fn keep_choices(
     tx: &DbTx<'_>,
     scope: &AccessScope,
     ballot: &Ballot,
+    seal: &BallotSeal,
 ) -> Result<(), CastError> {
-    let choices_json = serde_json::to_string(&ballot.choices).map_err(|e| failed(&e))?;
     let id = Set(Uuid::new_v4());
     if ballot.secret {
-        let row = sealed_ballot::ActiveModel {
+        let row = pending_ballot::ActiveModel {
             id,
             owner_tenant_id: Set(ballot.owner_tenant_id),
             election_id: Set(ballot.election_id),
-            choices_json: Set(choices_json),
+            choices_sealed: Set(seal.seal(ballot.election_id, &ballot.choices)?),
         };
-        sealed_ballot::Entity::insert(row.clone())
+        pending_ballot::Entity::insert(row.clone())
             .secure()
             .scope_with_model(scope, &row)
             .map_err(|e| write_failed(&e))?
@@ -135,6 +148,7 @@ async fn keep_choices(
             .await
             .map_err(|_| ballot_not_stored())?;
     } else {
+        let choices_json = serde_json::to_string(&ballot.choices).map_err(|e| failed(&e))?;
         let row = open_ballot::ActiveModel {
             id,
             owner_tenant_id: Set(ballot.owner_tenant_id),
@@ -151,6 +165,85 @@ async fn keep_choices(
             .map_err(|_| ballot_not_stored())?;
     }
     Ok(())
+}
+
+/// Moves the pending ballots of an election that is over to the sealed ones. All ballots
+/// of the election are written anew in one transaction, in the order of new random ids:
+/// neither the transaction nor the place of a row leads to a participation (ADR-0006).
+async fn mix(
+    tx: &DbTx<'_>,
+    scope: &AccessScope,
+    election_id: Uuid,
+    seal: &BallotSeal,
+) -> Result<(), StoreError> {
+    let of_pending = Condition::all().add(pending_ballot::Column::ElectionId.eq(election_id));
+    let of_mixed = Condition::all().add(sealed_ballot::Column::ElectionId.eq(election_id));
+    let pending = pending_ballot::Entity::find()
+        .secure()
+        .scope_with(scope)
+        .filter(of_pending.clone())
+        .all(tx)
+        .await
+        .map_err(|e| failed(&e))?;
+    if pending.is_empty() {
+        return Ok(());
+    }
+    // A ballot that was accepted during the close joins those already mixed.
+    let mixed = sealed_ballot::Entity::find()
+        .secure()
+        .scope_with(scope)
+        .filter(of_mixed.clone())
+        .all(tx)
+        .await
+        .map_err(|e| failed(&e))?;
+    let deleted = pending_ballot::Entity::delete_many()
+        .secure()
+        .scope_with(scope)
+        .filter(of_pending)
+        .exec(tx)
+        .await
+        .map_err(|e| failed(&e))?
+        .rows_affected
+        + sealed_ballot::Entity::delete_many()
+            .secure()
+            .scope_with(scope)
+            .filter(of_mixed)
+            .exec(tx)
+            .await
+            .map_err(|e| failed(&e))?
+            .rows_affected;
+    // Somebody else mixed them or added one meanwhile; the caller asks again.
+    if usize::try_from(deleted) != Ok(pending.len() + mixed.len()) {
+        return Err(StoreError::Failed(
+            "the ballots changed while they were mixed".to_owned(),
+        ));
+    }
+    let mut all = Vec::with_capacity(pending.len() + mixed.len());
+    for row in pending {
+        let choices = seal.open(election_id, &row.choices_sealed)?;
+        let choices = serde_json::to_string(&choices).map_err(|_| ballot_not_stored())?;
+        all.push((Uuid::new_v4(), row.owner_tenant_id, choices));
+    }
+    all.extend(
+        mixed
+            .into_iter()
+            .map(|row| (Uuid::new_v4(), row.owner_tenant_id, row.choices_json)),
+    );
+    all.sort_unstable_by_key(|(id, ..)| *id);
+    let rows = all
+        .into_iter()
+        .map(
+            |(id, owner_tenant_id, choices_json)| sealed_ballot::ActiveModel {
+                id: Set(id),
+                owner_tenant_id: Set(owner_tenant_id),
+                election_id: Set(election_id),
+                choices_json: Set(choices_json),
+            },
+        )
+        .collect();
+    secure_insert_many::<sealed_ballot::Entity>(rows, scope, tx)
+        .await
+        .map_err(|_| ballot_not_stored())
 }
 
 /// A database may quote the row it refuses, so its message is not passed on.
@@ -178,6 +271,7 @@ impl BallotStore for SqlBallotStore {
     async fn cast(&self, scope: &AccessScope, ballot: Ballot) -> Result<(), CastError> {
         let scope = scope.clone();
         let events = Arc::clone(&self.events);
+        let seal = Arc::clone(&self.seal);
         let wakes: Vec<Wake> = self
             .db
             .db()
@@ -185,7 +279,7 @@ impl BallotStore for SqlBallotStore {
                 Box::pin(async move {
                     take_part(tx, &scope, &ballot).await?;
                     take_place(tx, &scope, &ballot).await?;
-                    keep_choices(tx, &scope, &ballot).await?;
+                    keep_choices(tx, &scope, &ballot, &seal).await?;
                     Ok::<_, CastError>(events.accepted(tx, &ballot).await?)
                 })
             })
@@ -299,12 +393,20 @@ impl BallotStore for SqlBallotStore {
             .await
             .map_err(|e| failed(&e))?;
         let ballots = if secret {
+            let pending = pending_ballot::Entity::find()
+                .secure()
+                .scope_with(scope)
+                .filter(Condition::all().add(pending_ballot::Column::ElectionId.eq(election_id)))
+                .count(&conn)
+                .await
+                .map_err(|e| failed(&e))?;
             sealed_ballot::Entity::find()
                 .secure()
                 .scope_with(scope)
                 .filter(Condition::all().add(sealed_ballot::Column::ElectionId.eq(election_id)))
                 .count(&conn)
                 .await
+                .map(|mixed| mixed + pending)
         } else {
             open_ballot::Entity::find()
                 .secure()
@@ -328,6 +430,16 @@ impl BallotStore for SqlBallotStore {
         after: Option<Uuid>,
         limit: u64,
     ) -> Result<Vec<SealedBallot>, StoreError> {
+        // Once per reading: ids must not change between its pages.
+        if secret && after.is_none() {
+            let (own, seal) = (scope.clone(), Arc::clone(&self.seal));
+            self.db
+                .db()
+                .transaction_ref_mapped(move |tx| {
+                    Box::pin(async move { mix(tx, &own, election_id, &seal).await })
+                })
+                .await?;
+        }
         let conn = self.db.conn().map_err(|e| failed(&e))?;
         if secret {
             use sealed_ballot::Column as C;

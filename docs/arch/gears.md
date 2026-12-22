@@ -218,7 +218,7 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | Depends on | AuthZ Resolver, Event Broker, Types Registry; `vh-elections` (who may vote on what, asked in the caller's name), the voting methods |
 | Behaviour | participation, place in the voter limit, ballot and event are one transaction. The gear publishes as its own service identity, the configured `ballot_service` ([authorization.md](authorization.md#5-configuration)) |
 | Consumes | nothing: Election Manager is asked at every ballot |
-| Tables | `vh_ballot_box_participations` (unique `election_id, voter_id`), `vh_ballot_box_ballots_open`, `vh_ballot_box_ballots_sealed`, `vh_ballot_box_voter_counters`, the ToolKit outbox and the broker's producer registration |
+| Tables | `vh_ballot_box_participations` (unique `election_id, voter_id`), `vh_ballot_box_ballots_open`, `vh_ballot_box_ballots_pending`, `vh_ballot_box_ballots_sealed`, `vh_ballot_box_voter_counters`, the ToolKit outbox and the broker's producer registration |
 
 ### 2.3 Results Engine
 

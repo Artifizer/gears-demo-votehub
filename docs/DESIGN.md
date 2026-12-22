@@ -418,7 +418,8 @@ same is told so.
 |-------|-------------|-------|
 | `participations` | id, election_id, owner_tenant_id, voter_id, accepted_on (date), accepted_at (open ballots only) | the receipt is made from the random id; **unique (election_id, voter_id)** — the database enforces one accepted ballot even under concurrent requests |
 | `ballots_open` | id, election_id, owner_tenant_id, voter_id, choices_json | open (non-secret) elections |
-| `ballots_sealed` | id (UUIDv4), election_id, owner_tenant_id, choices_json | secret elections: **no voter id, no timestamp, no sequence** |
+| `ballots_pending` | id (UUIDv4), election_id, owner_tenant_id, choices_sealed | running secret elections: choices **encrypted** with a key kept outside the database |
+| `ballots_sealed` | id (UUIDv4), election_id, owner_tenant_id, choices_json | secret elections that are over, mixed: **no voter id, no timestamp, no sequence** |
 | `voter_counters` | election_id, accepted, voter_limit | conditional increment enforces the plan's voter limit |
 | outbox | toolkit-db outbox tables | acceptance events committed with the ballot |
 
@@ -471,7 +472,7 @@ sequenceDiagram
     BB->>DB: BEGIN
     BB->>DB: INSERT participation — unique violation ⇒ 409 already_voted
     BB->>DB: UPDATE voter_counters … WHERE accepted < voter_limit — 0 rows ⇒ 429
-    BB->>DB: INSERT ballots_open | ballots_sealed
+    BB->>DB: INSERT ballots_open | ballots_pending (encrypted)
     BB->>DB: outbox ballot.accepted (open: with choices; secret: no choices, no voter)
     BB->>DB: COMMIT
     BB-->>V: 200 {participation receipt}
@@ -609,6 +610,8 @@ sequenceDiagram
 
 * participation (who voted) and choices (what was chosen) live in different tables with
   no shared key, and sealed ballots have random ids, no voter column, no timestamps;
+* until the election is over the choices are encrypted with a key kept outside the database;
+  then all ballots of the election are mixed and written anew in one transaction;
 * acceptance events for secret elections carry no choices and no voter id beyond what
   turnout needs; choices reach the Results Engine only after close, in random order;
 * choices never appear in notifications, logs, traces (VoteHub's tracing layer allow-lists span
@@ -616,9 +619,8 @@ sequenceDiagram
 * results with fewer than *k* ballots per breakdown are suppressed (*k* = 3, a deployment setting, PRD VH-ANO-013);
 * there is no resubmission at all (PRD D4); for secret ballots it would be impossible anyway, since nothing finds "your" sealed ballot.
 
-Residual risk, stated in the demo: a database superuser with access to storage internals
-(row order, WAL) could attempt correlation. Mitigation ideas (mixing pool) are listed in
-the ADR as future work.
+Residual risk, stated in the demo: whoever holds both the key and the database (or a backup)
+of a running election, or controls the server, could relate voters to choices.
 
 ---
 

@@ -260,6 +260,8 @@ gears:
       root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
       # Publishes accepted ballots; its role is in access.bootstrap_assignments.
       service_subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
+      # Encrypts the secret ballots of running elections; never kept in the database.
+      sealing_key: "${VOTEHUB_BALLOT_SEALING_KEY}"
   results:
     # Results Engine: turnout, tallies, reconciliation
     database:

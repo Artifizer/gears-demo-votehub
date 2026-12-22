@@ -166,7 +166,7 @@ outcome, time range).
 
 Not even `product_admin` can see, and no admin resource has a field for:
 
-* **ballot choices** — `ballots_open.choices_json`, `ballots_sealed`, unreleased tallies;
+* **ballot choices** — `ballots_open.choices_json`, `ballots_pending`, `ballots_sealed`, unreleased tallies;
   for secret ballots, nothing that links a voter to a sealed ballot (ADR-0006);
 * who voted in a particular election (participation lists) — counts only;
 * eligibility member lists — counts only;

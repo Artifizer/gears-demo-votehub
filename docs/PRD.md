@@ -263,7 +263,7 @@ Only registered users vote. An election is **sent to groups** (§7).
 | VH-ANO-011 | Voters see the secrecy mode before voting, in plain words. | MVP |
 | VH-ANO-012 | The secrecy mode is frozen at opening. | MVP |
 | VH-ANO-013 | Small-group protection: in secret elections, any breakdown with fewer than *k* ballots (default 3, a deployment setting) is suppressed. | MVP |
-| VH-ANO-015 | The product makes **no claim of cryptographic anonymity**; the residual risk (a database superuser) is stated in the voter help and the presenter guide. | MVP |
+| VH-ANO-015 | The product makes **no claim of cryptographic anonymity**; the residual risk (an operator who holds both the database and the ballot sealing key) is stated in the voter help and the presenter guide. | MVP |
 
 ### 4.6 Results, reconciliation and release
 

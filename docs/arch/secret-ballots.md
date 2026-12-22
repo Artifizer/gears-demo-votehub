@@ -14,7 +14,8 @@ consumer — can tell what a given person chose. This guide states the guarantee
 flow keeps it, what never contains ballot choices, the tests that prove it, and the risk
 that remains.
 
-The guarantee is **separation, not cryptography**. VoteHub makes no claim of
+The guarantee is **separation**, not end-to-end cryptography: encryption keeps the operator's
+database from undoing the separation, but the server itself is trusted. VoteHub makes no claim of
 cryptographic anonymity (VH-ANO-015); blind signatures, mix-nets and homomorphic tallying
 were rejected for a platform demo (ADR-0006).
 
@@ -40,13 +41,33 @@ For an election whose secrecy is `secret` (frozen at opening, VH-ANO-012):
 | Table | Columns | Holds |
 |-------|---------|-------|
 | `participations` | `id` (UUIDv4), `election_id`, `owner_tenant_id`, `voter_id`, `accepted_on` (DATE); `accepted_at` stays empty | who voted, day precision only; `UNIQUE (election_id, voter_id)` |
-| `ballots_sealed` | `id` (UUIDv4), `election_id`, `owner_tenant_id`, `choices_json` | what was chosen; no voter, no time, no sequence |
+| `ballots_pending` | `id` (UUIDv4), `election_id`, `owner_tenant_id`, `choices_sealed` | what was chosen in a running election, encrypted (§2.2) |
+| `ballots_sealed` | `id` (UUIDv4), `election_id`, `owner_tenant_id`, `choices_json` | what was chosen in an election that is over, mixed (§2.2); no voter, no time, no sequence |
 | `voter_counters` | `election_id`, `accepted`, `voter_limit` | the plan's voter limit, a count only |
 | outbox (toolkit-db) | event rows | `accepted` events without choices or voter id |
 
 `ballots_open` (with `voter_id`, `choices_json`) is used only by open elections; its time is
 in `participations.accepted_at`. A schema test asserts that `ballots_sealed` has no voter, time or sequence
 column and that no index or foreign key links it to `participations`.
+
+### 2.2 Encryption and mixing
+
+A ballot and its participation must be written in one transaction, or one could exist
+without the other. But PostgreSQL shows the transaction of a row (`xmin`) to everybody who
+may `SELECT`, and rows lie in the table, and in a dump, in the order they came. Separate
+tables alone would therefore not separate anything from a reader of the database. So:
+
+1. **While the election runs** the choices are in `ballots_pending`, encrypted with
+   AES-256-GCM under `ballot-box.sealing_key`. The key comes from the environment and is
+   never stored in the database. The text is filled up to a multiple of 4 KiB, so that its
+   length does not tell how many options were chosen.
+2. **When it is over**, the Results Engine's first read mixes the ballots: one transaction
+   deletes the pending ballots of the election and writes all of them to `ballots_sealed`,
+   with new random ids and in the order of these ids. All rows share that transaction. A
+   ballot accepted during the close is mixed with those already there, which are written anew.
+
+The migration that added this also rewrote the ballots stored before it in random order.
+Backups made before it still hold them as they were.
 
 ## 3. Flows
 
@@ -66,7 +87,7 @@ sequenceDiagram
     BB->>DB: BEGIN
     BB->>DB: INSERT participations (unique) — conflict ⇒ 409 already_voted
     BB->>DB: UPDATE voter_counters … WHERE accepted < voter_limit — 0 rows ⇒ 429
-    BB->>DB: INSERT ballots_sealed (random id, choices only)
+    BB->>DB: INSERT ballots_pending (random id, encrypted choices)
     BB->>DB: outbox accepted {election_id, secret} — no choices, no voter
     BB->>DB: COMMIT
     BB-->>V: 200 participation receipt (election, time, receipt id)
@@ -94,6 +115,7 @@ pulls sealed ballots through Ballot Box's contract `sealed_ballots(election)`:
 * the call is allowed only for Results Engine's service principal (PEP: `list`
   on `gts.vh.votehub.ballot_box.sealed_ballot.v1~`, held by `results_service` alone) and, for secret
   ballots, only once the election is closed;
+* the first page mixes the ballots (§2.2);
 * it pages through the ballots in **random order**, that of their random UUIDv4 ids, never
   in insertion order;
 * the stream carries no voter, receipt or timestamp.
@@ -143,19 +165,20 @@ only managers and auditors may export per-voter choices of open elections, and t
 | Setting | Where | Default |
 |---------|-------|---------|
 | `k` (small-group threshold) | Results Engine gear config, per deployment | 3 |
+| `sealing_key` | Ballot Box gear config, from the environment (`BALLOT_SEALING_KEY` of the deployments) | none: required, 32 characters or more |
 | secret ballots licensed | `gts.cf.core.lic.res.v1~vh.votehub.elections.secret_ballots.v1~` via License Resolver | Town Hall, Referendum |
 | secrecy of an election | election definition; frozen at opening | `open` |
 
 ## 6. Residual risk
 
-A **database superuser** with access to storage internals — physical row order, the WAL,
-replication streams, backups taken mid-election — could try to correlate a
-`participations` row and a `ballots_sealed` row inserted in the same transaction. VoteHub
-states this in the voter help and the presenter guide (VH-ANO-015).
+Reading the database is not enough. Whoever holds **both the sealing key and the database**
+of a running election — or a backup, a replica or the WAL from that time — can relate a
+`participations` row to its `ballots_pending` row and decrypt it. So keep the key apart from
+the backups. Whoever controls the server sees each ballot as it arrives. VoteHub states this
+in the voter help and the presenter guide (VH-ANO-015).
 
-Future mitigation (ADR-0006): a mixing pool that holds sealed ballots and inserts them in
-shuffled batches outside the participation transaction. Not in the MVP: it complicates
-the exactly-once and reconciliation story, and the issue asks for no cryptographic claim.
+Losing or changing the key while a secret election runs makes its ballots unreadable: they
+cannot be counted or released until the key is back.
 
 Other limits stated plainly:
 
@@ -169,7 +192,7 @@ Other limits stated plainly:
 
 Ballot Box stores and publishes as described here. `testing/e2e/events.py`, part of `make
 e2e` and of CI, casts a secret ballot and searches the logs, the broker and every database
-for the choice: only `ballots_sealed` and, after closing, the Results Engine's tallies may hold
+for the choice: while the election runs no database holds it in readable form; after closing only `ballots_sealed` and, after closing, the Results Engine's tallies may hold
 it. The Results Engine counts as described here; the export and admin checks follow with those
 gears.
 
@@ -178,6 +201,7 @@ gears.
 | Test | Level | Asserts |
 |------|-------|---------|
 | schema | unit | `ballots_sealed` has no voter, time or sequence column; no FK or index to `participations` |
+| encryption and mixing | unit | pending choices are unreadable and of equal length; after the close all ballots have new ids and one random order |
 | uniqueness | DB | concurrent casts by one voter: one accepted, the rest `409` |
 | API leak | e2e (Playwright API) | for a secret election, no endpoint, export or receipt relates a voter to choices, for every role including product admin |
 | events leak | e2e | every event of a secret election, read from Event Broker, has no choice and no voter field next to choices; no tally events |
