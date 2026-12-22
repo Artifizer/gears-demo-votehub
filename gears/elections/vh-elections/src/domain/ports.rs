@@ -106,6 +106,8 @@ pub struct Change {
     pub snapshot: Option<BTreeSet<Uuid>>,
     /// Published once the change is committed.
     pub notices: Vec<Notice>,
+    /// Key of the edit, when a product administrator makes the change.
+    pub admin_edit: Option<Uuid>,
 }
 
 /// Elections the scheduler looks for.

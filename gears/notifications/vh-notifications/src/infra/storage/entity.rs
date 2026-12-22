@@ -28,6 +28,7 @@ pub mod webhook {
         pub enabled: bool,
         pub credential_ref: Option<String>,
         pub created_at: DateTime<Utc>,
+        pub last_admin_edit: Option<Uuid>,
     }
 
     /// No relations.

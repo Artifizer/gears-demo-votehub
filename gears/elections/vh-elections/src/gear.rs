@@ -19,16 +19,18 @@ use toolkit_contract::policy::PolicyStack;
 use toolkit_db::{DBProvider, Db, DbError};
 use toolkit_security::SecurityContext;
 use vh_elections_sdk::ElectionsApi;
+use vh_gear_support::admin::Provider;
 
 use crate::config::ElectionsConfig;
 use crate::contract::ElectionsLocalClient;
 use crate::domain::ElectionService;
+use crate::gts::{ADMIN_ELECTION, NAMESPACE};
 use crate::infra::events::BrokerSink;
 use crate::infra::methods::HubMethods;
 use crate::infra::platform::HubPlatform;
 use crate::infra::results::HubResults;
-use crate::infra::storage::SqlElectionStore;
 use crate::infra::storage::migrations::Migrator;
+use crate::infra::storage::{AdminElections, SqlElectionStore};
 
 /// Election Manager.
 ///
@@ -178,12 +180,15 @@ impl Gear for Elections {
             "elections initialized twice"
         );
         self.wire_elections_api(ctx).await?;
-        vh_gear_support::admin::register_provider(
-            ctx,
-            "elections",
-            crate::gts::NAMESPACE,
-            crate::gts::ADMIN_TYPES,
-        );
+        let hub = ctx.client_hub();
+        let elections = Arc::new(AdminElections {
+            db: Arc::new(DBProvider::<DbError>::new(ctx.db_required()?.db())),
+            service: hub.get::<ElectionService>()?,
+        });
+        Provider::new("elections", PolicyEnforcer::from_hub(hub))
+            .view(&ADMIN_ELECTION, Arc::clone(&elections) as _)
+            .figures_from(elections)
+            .register(ctx, NAMESPACE);
         tracing::info!("elections initialized");
         Ok(())
     }

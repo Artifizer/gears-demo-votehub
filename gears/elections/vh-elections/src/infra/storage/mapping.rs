@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use sea_orm::ActiveValue::Set;
+use sea_orm::ActiveValue::{NotSet, Set};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -61,6 +61,7 @@ pub fn election_row(change: &Change) -> Result<election::ActiveModel, StoreError
         updated_at: Set(e.updated_at),
         released_at: Set(e.released_at),
         released_by: Set(e.released_by),
+        last_admin_edit: change.admin_edit.map_or(NotSet, |key| Set(Some(key))),
     })
 }
 

@@ -198,6 +198,33 @@ impl LicensingService {
         self.describe(account.account_id, Some(held)).await
     }
 
+    /// The plan and overrides a product administrator chose, whom the caller has authorized
+    /// in `scope`; `held` names the revision they replace. Elections that are over a new
+    /// limit stay as they are, as after a downgrade.
+    ///
+    /// # Errors
+    /// `Aborted` when the plan changed meanwhile, `Internal`.
+    pub async fn replace_as_product_admin(
+        &self,
+        scope: &AccessScope,
+        held: &AccountPlan,
+    ) -> Result<(), CanonicalError> {
+        let is_replaced = self
+            .store
+            .replace(scope, held)
+            .await
+            .map_err(|err| internal(&err))?;
+        if is_replaced {
+            tracing::info!(account_id = %held.account_id, plan = ?held.plan, "account plan changed");
+            return Ok(());
+        }
+        Err(
+            LicenseResourceError::aborted("the plan was changed by someone else; load it again")
+                .with_reason("CONCURRENT_CHANGE")
+                .create(),
+        )
+    }
+
     async fn account(&self, tenant_id: Uuid) -> Result<Uuid, CanonicalError> {
         self.accounts
             .account_of(tenant_id)
@@ -241,7 +268,11 @@ impl LicensingService {
         .await
     }
 
-    async fn describe(
+    /// The licence `held` gives an account.
+    ///
+    /// # Errors
+    /// `Internal`.
+    pub async fn describe(
         &self,
         account_id: Uuid,
         held: Option<AccountPlan>,

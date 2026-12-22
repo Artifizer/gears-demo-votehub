@@ -17,15 +17,17 @@ use toolkit_contract::policy::PolicyStack;
 use toolkit_db::{DBProvider, Db, DbError};
 use toolkit_security::SecurityContext;
 use vh_ballot_box_sdk::BallotBoxApi;
+use vh_gear_support::admin::Provider;
 
 use crate::config::BallotBoxConfig;
 use crate::contract::BallotBoxLocalClient;
 use crate::domain::BallotService;
+use crate::gts::{ADMIN_BALLOT_COUNTER, NAMESPACE};
 use crate::infra::elections::HubElections;
 use crate::infra::events::BrokerSink;
 use crate::infra::methods::HubMethods;
-use crate::infra::storage::SqlBallotStore;
 use crate::infra::storage::migrations::Migrator;
+use crate::infra::storage::{AdminCounters, SqlBallotStore};
 
 /// Ballot Box.
 ///
@@ -141,12 +143,12 @@ impl Gear for BallotBox {
             "ballot-box initialized twice"
         );
         self.wire_ballot_box_api(ctx).await?;
-        vh_gear_support::admin::register_provider(
-            ctx,
-            "ballot-box",
-            crate::gts::NAMESPACE,
-            crate::gts::ADMIN_TYPES,
-        );
+        let counters = AdminCounters(Arc::new(DBProvider::<DbError>::new(
+            ctx.db_required()?.db(),
+        )));
+        Provider::new("ballot-box", PolicyEnforcer::from_hub(ctx.client_hub()))
+            .view(&ADMIN_BALLOT_COUNTER, Arc::new(counters))
+            .register(ctx, NAMESPACE);
         tracing::info!("ballot-box initialized");
         Ok(())
     }

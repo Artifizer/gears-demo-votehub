@@ -65,11 +65,28 @@ impl PlanStore for MemoryStore {
             overrides: Overrides::default(),
             assigned_by,
             assigned_at: DateTime::<Utc>::UNIX_EPOCH,
+            revision: 0,
+            last_admin_edit: None,
         };
         let mut rows = self.0.lock().unwrap();
         rows.retain(|p| p.account_id != account_id);
         rows.push(row.clone());
         Ok(row)
+    }
+
+    async fn replace(&self, _: &AccessScope, held: &AccountPlan) -> Result<bool, PortError> {
+        let mut rows = self.0.lock().unwrap();
+        let row = rows
+            .iter_mut()
+            .find(|p| p.account_id == held.account_id && p.revision == held.revision);
+        let Some(row) = row else {
+            return Ok(false);
+        };
+        *row = AccountPlan {
+            revision: held.revision + 1,
+            ..held.clone()
+        };
+        Ok(true)
     }
 
     async fn assign_if_absent(

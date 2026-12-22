@@ -19,12 +19,14 @@ workspace = true
 toolkit-macros = { workspace = true }
 vh-elections-sdk = { workspace = true, features = ["rest-client", "rest-server"] }
 vh-access-sdk = { workspace = true, features = ["rest-client"] }
-vh-gear-support = { workspace = true }
+vh-gear-support = { workspace = true, features = ["rows"] }
 vh-licensing-sdk = { workspace = true, features = ["rest-client"] }
 vh-methods-sdk = { workspace = true }
 vh-results-sdk = { workspace = true, features = ["rest-client"] }
 
 account-management-sdk = { workspace = true }
+vh-product-admin-sdk = { workspace = true }
+
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 authz-resolver-sdk = { workspace = true, features = ["rest-client"] }

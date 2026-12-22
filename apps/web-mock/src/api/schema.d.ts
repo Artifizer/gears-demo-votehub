@@ -3474,7 +3474,7 @@ export interface components {
         };
         /** @description A product-admin audit record (product-administration.md §3.4). */
         AuditRecord: {
-            /** @description `update`, `change_plan` or `set_overrides`. */
+            /** @description What was done: `update`. */
             action: string;
             /**
              * Format: uuid
@@ -3488,6 +3488,8 @@ export interface components {
             at: string;
             /** @description Before/after of the changed fields. */
             changes: components["schemas"]["FieldChange"][];
+            /** @description Why the gear refused the change. */
+            error?: string | null;
             /**
              * Format: uuid
              * @description Record id (`UUIDv7`).
@@ -3507,6 +3509,8 @@ export interface components {
              * @description Resource changed.
              */
             target_id: string;
+            /** @description Its title or name at the time, where it has one. */
+            target_label?: string | null;
             /** @description Admin resource type changed. */
             target_type: string;
         };
@@ -3524,7 +3528,7 @@ export interface components {
          * @enum {string}
          */
         AuditOutcome: "pending" | "applied" | "rejected";
-        /** @description Platform-wide figures (VH-SA-001). */
+        /** @description Platform-wide figures (VH-SA-001). The days are the last 30, today included. */
         PlatformOverview: {
             /** @description Accounts per plan id. */
             accounts_per_plan: {
@@ -3535,21 +3539,20 @@ export interface components {
              * @description Elections scheduled or open.
              */
             active_elections: number;
+            /** @description Ballots cast per day. */
+            ballots_per_day: components["schemas"]["DayCount"][];
             /**
              * Format: int64
-             * @description Ballots cast today (UTC).
+             * @description Tenants below the organizations.
              */
-            ballots_today: number;
+            departments: number;
             /**
              * Format: int64
-             * @description Sign-ups today (UTC).
+             * @description Organizations.
              */
-            signups_today: number;
-            /**
-             * Format: int64
-             * @description Tenants.
-             */
-            tenants: number;
+            organizations: number;
+            /** @description Organizations created per day. */
+            signups_per_day: components["schemas"]["DayCount"][];
             /**
              * Format: int64
              * @description All elections.
@@ -3557,9 +3560,22 @@ export interface components {
             total_elections: number;
             /**
              * Format: int64
-             * @description Users.
+             * @description Users, the platform's own included.
              */
             users: number;
+        };
+        /** @description How many on one day. */
+        DayCount: {
+            /**
+             * Format: int64
+             * @description How many.
+             */
+            count: number;
+            /**
+             * Format: date
+             * @description The day (UTC).
+             */
+            day: string;
         };
         /** @description The registry: every provider's admin resource types. */
         AdminRegistry: {
@@ -3625,7 +3641,7 @@ export interface components {
         AdminUpdate: {
             /**
              * Format: uuid
-             * @description Idempotency key (the audit record id).
+             * @description Chosen by the caller, once per change; it becomes the id of the audit record.
              */
             idempotency_key: string;
             /** @description JSON merge patch of editable fields only. */

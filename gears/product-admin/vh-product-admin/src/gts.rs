@@ -20,22 +20,23 @@ pub const FILES: &[GtsFile] = vh_gear_support::gts_files![
     "schemas/types/gts.vh.votehub.audit.record.v1~.schema.json",
 ];
 
-/// Admin resource types of this gear (docs/arch/product-administration.md §2), served by
-/// its `AdminResourcesV1` provider; their schemas are in [`FILES`].
-pub const ADMIN_TYPES: &[AdminType] = &[AdminType {
+/// The admin resource type of the audit (docs/arch/product-administration.md §3.4).
+pub const ADMIN_AUDIT_RECORD: AdminType = AdminType {
     type_id: gts_id!("vh.votehub.admin.audit_record.v1~"),
     display_name: "Admin audit",
     fields: &[
-        "actor_id",
-        "action",
-        "target_type",
-        "target_id",
-        "reason",
-        "outcome",
         "at",
+        "actor_id",
+        "target_type",
+        "target_label",
+        "outcome",
+        "reason",
     ],
+    details: &["action", "target_id", "changes", "error"],
     editable: &[],
-}];
+    searchable: &["target_label", "reason"],
+    filterable: &["at", "actor_id", "target_type", "target_id", "outcome"],
+};
 
 /// GTS namespace of the gear: names its admin provider instance.
 pub const NAMESPACE: &str = "admin";

@@ -18,6 +18,10 @@ const OTHER: Uuid = Uuid::from_u128(2);
 const ADMIN: Uuid = Uuid::from_u128(3);
 
 async fn store() -> SqlPlanStore {
+    SqlPlanStore::new(database().await)
+}
+
+pub async fn database() -> Arc<DBProvider<DbError>> {
     let dsn = format!(
         "sqlite:file:vh_licensing_{}?mode=memory&cache=shared",
         Uuid::new_v4()
@@ -35,7 +39,7 @@ async fn store() -> SqlPlanStore {
     run_migrations_for_testing(&db, Migrator::migrations())
         .await
         .unwrap();
-    SqlPlanStore::new(Arc::new(DBProvider::<DbError>::new(db)))
+    Arc::new(DBProvider::<DbError>::new(db))
 }
 
 #[tokio::test]

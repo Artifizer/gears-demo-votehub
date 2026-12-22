@@ -207,6 +207,7 @@ pub struct World {
     pub mailer: Arc<FakeMailer>,
     pub sender: Arc<Sender>,
     pub dispatcher: Dispatcher,
+    pub db: Arc<DBProvider<DbError>>,
 }
 
 impl World {
@@ -220,7 +221,8 @@ impl World {
         run_migrations_for_testing(&db, Migrator::migrations())
             .await
             .unwrap();
-        let store = SqlNotificationStore::new(Arc::new(DBProvider::<DbError>::new(db)));
+        let db = Arc::new(DBProvider::<DbError>::new(db));
+        let store = SqlNotificationStore::new(Arc::clone(&db));
         let results = json!({
             "election_id": ELECTION,
             "stage": "released",
@@ -274,6 +276,7 @@ impl World {
             mailer,
             sender,
             dispatcher,
+            db,
         }
     }
 

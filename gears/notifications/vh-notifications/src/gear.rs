@@ -14,6 +14,7 @@ use toolkit::{DatabaseCapability, Gear, GearCtx, RestApiCapability};
 use toolkit_contract::policy::PolicyStack;
 use toolkit_db::{DBProvider, DbError};
 use toolkit_security::SecurityContext;
+use vh_gear_support::admin::Provider;
 use vh_notifications_sdk::NotificationsApi;
 
 use crate::config::NotificationsConfig;
@@ -21,13 +22,14 @@ use crate::contract::NotificationsLocalClient;
 use crate::domain::ports::Mailer;
 use crate::domain::sending::Channels;
 use crate::domain::{Dispatcher, NotificationService, Sender};
+use crate::gts::{ADMIN_DELIVERY, ADMIN_WEBHOOK, NAMESPACE};
 use crate::infra::events::Consumption;
 use crate::infra::http::HttpOutbound;
 use crate::infra::platform::HubPlatform;
 use crate::infra::secrets::HubSecrets;
 use crate::infra::smtp::SmtpMailer;
-use crate::infra::storage::SqlNotificationStore;
 use crate::infra::storage::migrations::Migrator;
+use crate::infra::storage::{AdminDeliveries, AdminWebhooks, SqlNotificationStore};
 use crate::infra::worker::Worker;
 
 /// Notification Manager.
@@ -148,12 +150,16 @@ impl Gear for Notifications {
             "notifications initialized twice"
         );
         self.wire_notifications_api(ctx).await?;
-        vh_gear_support::admin::register_provider(
-            ctx,
-            "notifications",
-            crate::gts::NAMESPACE,
-            crate::gts::ADMIN_TYPES,
-        );
+        let hub = ctx.client_hub();
+        let db = Arc::new(DBProvider::<DbError>::new(ctx.db_required()?.db()));
+        let webhooks = AdminWebhooks {
+            db: Arc::clone(&db),
+            service: hub.get::<NotificationService>()?,
+        };
+        Provider::new("notifications", PolicyEnforcer::from_hub(hub))
+            .view(&ADMIN_WEBHOOK, Arc::new(webhooks))
+            .view(&ADMIN_DELIVERY, Arc::new(AdminDeliveries(db)))
+            .register(ctx, NAMESPACE);
         tracing::info!("notifications initialized");
         Ok(())
     }

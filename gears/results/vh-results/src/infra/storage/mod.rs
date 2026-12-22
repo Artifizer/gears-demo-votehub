@@ -14,8 +14,10 @@
 //! For a secret ballot nothing here holds a choice before the totals are compared, and
 //! then only sums.
 
+pub mod admin;
 pub mod entity;
 pub mod migrations;
 pub mod store;
 
+pub use admin::AdminResults;
 pub use store::{InTransaction, SqlResultsStore};

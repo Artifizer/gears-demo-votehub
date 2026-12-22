@@ -78,6 +78,9 @@ gears:
       tokens:
         - token: "dev-platform.admin"
           identity: { subject_id: "00000000-7668-5b42-9538-61646d696e00", subject_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953" }
+        # Product support: signs in here only.
+        - token: "dev-support"
+          identity: { subject_id: "00000000-7668-5b42-9538-737570706f72", subject_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953" }
         - token: "dev-nb.admin"
           identity: { subject_id: "6b439f3c-85b8-56dd-8f87-38c31c84e3dd", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000001" }
         - token: "dev-nb.manager"
@@ -321,6 +324,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-61646d696e00"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: product_admin
+        - subject_id: "00000000-7668-5b42-9538-737570706f72"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_support
         - subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: platform_operator
@@ -336,6 +342,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-6e6f74696679"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: notification_service
+        - subject_id: "00000000-7668-5b42-9538-7061646d696e"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin_service
   onboarding:
     # Onboarding: public self-service sign-up, invitations, demo data
     config:
@@ -352,4 +361,12 @@ gears:
     config: {}
   product-admin:
     # Product Admin: admin-resource registry, audit
-    config: {}
+    database:
+      dsn: "sqlite::memory:"
+      pool:
+        min_conns: 1
+        max_conns: 1
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      service_subject_id: "00000000-7668-5b42-9538-7061646d696e"
+      audit_reconcile_interval_secs: 1

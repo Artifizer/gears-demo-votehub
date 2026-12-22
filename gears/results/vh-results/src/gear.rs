@@ -14,19 +14,21 @@ use toolkit::{DatabaseCapability, Gear, GearCtx, RestApiCapability};
 use toolkit_contract::policy::PolicyStack;
 use toolkit_db::{DBProvider, DbError};
 use toolkit_security::SecurityContext;
+use vh_gear_support::admin::Provider;
 use vh_results_sdk::ResultsApi;
 
 use crate::config::ResultsConfig;
 use crate::contract::ResultsLocalClient;
 use crate::domain::engine::Timing;
 use crate::domain::{Engine, ResultsService};
+use crate::gts::{ADMIN_RESULT, NAMESPACE};
 use crate::infra::ballots::HubBallots;
 use crate::infra::elections::HubElections;
 use crate::infra::events::BrokerSink;
 use crate::infra::events::consumer::Consumption;
 use crate::infra::methods::HubMethods;
-use crate::infra::storage::SqlResultsStore;
 use crate::infra::storage::migrations::Migrator;
+use crate::infra::storage::{AdminResults, SqlResultsStore};
 use crate::infra::worker::Worker;
 
 /// Results Engine.
@@ -119,6 +121,10 @@ impl Gear for Results {
             elections,
             config.min_secret_ballots,
         )));
+        let results = Arc::new(AdminResults {
+            db: Arc::new(DBProvider::<DbError>::new(db.clone())),
+            store: store.clone(),
+        });
         let worker = Worker {
             hub,
             events,
@@ -133,12 +139,10 @@ impl Gear for Results {
         };
         anyhow::ensure!(self.worker.set(worker).is_ok(), "results initialized twice");
         self.wire_results_api(ctx).await?;
-        vh_gear_support::admin::register_provider(
-            ctx,
-            "results",
-            crate::gts::NAMESPACE,
-            crate::gts::ADMIN_TYPES,
-        );
+        Provider::new("results", PolicyEnforcer::from_hub(ctx.client_hub()))
+            .view(&ADMIN_RESULT, Arc::clone(&results) as _)
+            .figures_from(results)
+            .register(ctx, NAMESPACE);
         tracing::info!("results initialized");
         Ok(())
     }

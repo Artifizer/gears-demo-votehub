@@ -26,28 +26,40 @@ pub const FILES: &[GtsFile] = vh_gear_support::gts_files![
     "schemas/types/gts.vh.votehub.notifications.webhook.v1~.schema.json",
 ];
 
-/// Admin resource types of this gear (docs/arch/product-administration.md §2), served by
-/// its `AdminResourcesV1` provider; their schemas are in [`FILES`].
-pub const ADMIN_TYPES: &[AdminType] = &[
-    AdminType {
-        type_id: gts_id!("vh.votehub.admin.webhook_endpoint.v1~"),
-        display_name: "Webhook endpoints",
-        fields: &["url", "event_types", "enabled", "last_delivery_status"],
-        editable: &["enabled"],
-    },
-    AdminType {
-        type_id: gts_id!("vh.votehub.admin.delivery.v1~"),
-        display_name: "Webhook deliveries",
-        fields: &[
-            "webhook_id",
-            "event_type",
-            "status",
-            "attempts",
-            "response_status",
-        ],
-        editable: &[],
-    },
-];
+/// The admin resource type of a webhook (docs/arch/product-administration.md §2.2).
+pub const ADMIN_WEBHOOK: AdminType = AdminType {
+    type_id: gts_id!("vh.votehub.admin.webhook_endpoint.v1~"),
+    display_name: "Webhook endpoints",
+    fields: &["name", "url", "enabled", "last_delivery_status"],
+    details: &["event_types", "created_at"],
+    editable: &["enabled"],
+    searchable: &["name", "url"],
+    filterable: &["name", "enabled", "created_at"],
+};
+/// The admin resource type of a delivery.
+pub const ADMIN_DELIVERY: AdminType = AdminType {
+    type_id: gts_id!("vh.votehub.admin.delivery.v1~"),
+    display_name: "Webhook deliveries",
+    fields: &[
+        "webhook_name",
+        "event_type",
+        "status",
+        "attempts",
+        "response_status",
+        "created_at",
+    ],
+    details: &["webhook_id", "election_id", "test", "last_attempt_at"],
+    editable: &[],
+    searchable: &["webhook_name"],
+    filterable: &[
+        "webhook_id",
+        "event_type",
+        "election_id",
+        "test",
+        "status",
+        "created_at",
+    ],
+};
 
 /// GTS namespace of the gear: names its admin provider instance.
 pub const NAMESPACE: &str = "notifications";

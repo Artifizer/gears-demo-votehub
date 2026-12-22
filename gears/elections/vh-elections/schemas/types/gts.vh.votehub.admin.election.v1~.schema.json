@@ -12,13 +12,6 @@
       "type": "string",
       "format": "uuid"
     },
-    "collection_group_id": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "format": "uuid"
-    },
     "title": {
       "type": "string"
     },
@@ -50,6 +43,16 @@
       "type": "string",
       "format": "date-time"
     },
+    "results_visibility": {
+      "type": "string"
+    },
+    "quorum_kind": {
+      "type": "string"
+    },
+    "quorum_value": {
+      "type": "integer",
+      "minimum": 0
+    },
     "voter_limit": {
       "type": "integer",
       "minimum": 0
@@ -57,6 +60,14 @@
     "eligible_count": {
       "type": "integer",
       "minimum": 0
+    },
+    "collection_group_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "released_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [

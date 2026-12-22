@@ -19,8 +19,9 @@ workspace = true
 toolkit-macros = { workspace = true }
 vh-ballot-box-sdk = { workspace = true, features = ["rest-client", "rest-server"] }
 vh-elections-sdk = { workspace = true, features = ["rest-client"] }
-vh-gear-support = { workspace = true }
+vh-gear-support = { workspace = true, features = ["rows"] }
 vh-methods-sdk = { workspace = true }
+vh-product-admin-sdk = { workspace = true }
 
 anyhow = { workspace = true }
 async-trait = { workspace = true }
@@ -42,6 +43,7 @@ toolkit-gts = { workspace = true }
 toolkit = { workspace = true }
 toolkit-canonical-errors = { workspace = true }
 toolkit-contract = { workspace = true, features = ["runtime-client", "rest-server"] }
+toolkit-odata = { workspace = true }
 toolkit-security = { workspace = true }
 tracing = { workspace = true }
 types-registry-sdk = { workspace = true, features = ["rest-client"] }

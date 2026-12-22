@@ -149,12 +149,14 @@ pub trait NotificationStore: Send + Sync {
         scope: &AccessScope,
         webhook: &Webhook,
     ) -> Result<(), StoreError>;
-    /// Stores a changed webhook; `false` when it changed since `revision`.
+    /// Stores a changed webhook; `false` when it changed since `revision`. `admin_edit` is
+    /// the key of the edit when a product administrator makes it.
     async fn update_webhook(
         &self,
         scope: &AccessScope,
         webhook: &Webhook,
         revision: i64,
+        admin_edit: Option<Uuid>,
     ) -> Result<bool, StoreError>;
     /// Deletes a webhook; its deliveries stay.
     async fn delete_webhook(&self, scope: &AccessScope, id: Uuid) -> Result<(), StoreError>;

@@ -9,9 +9,11 @@
 //! | `vh_elections_eligibility_snapshot` | eligible voters, written once at opening |
 //! | outbox tables | lifecycle and invitation events, written with the change they announce |
 
+pub mod admin;
 pub mod entity;
 mod mapping;
 pub mod migrations;
 pub mod store;
 
+pub use admin::AdminElections;
 pub use store::SqlElectionStore;

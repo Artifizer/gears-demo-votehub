@@ -245,6 +245,7 @@ pub struct World {
     pub events: Arc<Published>,
     pub elections: Arc<FakeElections>,
     pub ballots: Arc<FakeBallots>,
+    pub db: Arc<DBProvider<DbError>>,
 }
 
 pub async fn database() -> Db {
@@ -267,10 +268,8 @@ pub async fn database() -> Db {
 impl World {
     pub async fn new(secrecy: Secrecy) -> Self {
         let events = Arc::new(Published::default());
-        let store = SqlResultsStore::new(
-            Arc::new(DBProvider::<DbError>::new(database().await)),
-            Arc::clone(&events) as _,
-        );
+        let db = Arc::new(DBProvider::<DbError>::new(database().await));
+        let store = SqlResultsStore::new(Arc::clone(&db), Arc::clone(&events) as _);
         let elections = Arc::new(FakeElections {
             election: Mutex::new(election(secrecy)),
             voters: Mutex::new((1..=5).map(Uuid::from_u128).collect()),
@@ -290,6 +289,7 @@ impl World {
             events,
             elections,
             ballots,
+            db,
         }
     }
 

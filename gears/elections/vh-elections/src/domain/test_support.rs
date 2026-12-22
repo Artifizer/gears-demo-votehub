@@ -198,6 +198,7 @@ pub struct World {
     pub events: Arc<Recorder>,
     pub platform: Arc<FakePlatform>,
     pub results: Arc<FakeResults>,
+    pub db: Arc<DBProvider<DbError>>,
 }
 
 impl World {
@@ -230,8 +231,9 @@ impl World {
             on_take: Mutex::default(),
             service: Mutex::default(),
         });
+        let db = Arc::new(DBProvider::<DbError>::new(db));
         let store = Arc::new(SqlElectionStore::new(
-            Arc::new(DBProvider::<DbError>::new(db)),
+            Arc::clone(&db),
             Arc::clone(&events) as _,
         ));
         let results = Arc::new(FakeResults(Mutex::new(Outcome::Pending)));
@@ -248,6 +250,7 @@ impl World {
             events,
             platform,
             results,
+            db,
         }
     }
 

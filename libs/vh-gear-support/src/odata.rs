@@ -5,6 +5,7 @@ use toolkit_canonical_errors::CanonicalError;
 use toolkit_odata::{
     CursorV1, Error as ODataError, ODataQuery, parse_filter_string, short_filter_hash,
 };
+use vh_product_admin_sdk::models::AdminQuery;
 
 /// The parts of a list query as a contract carries them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -17,6 +18,17 @@ pub struct ListParts<'a> {
     pub limit: Option<u64>,
     /// `next_cursor` of the previous page.
     pub cursor: Option<&'a str>,
+}
+
+impl<'a> From<&'a AdminQuery> for ListParts<'a> {
+    fn from(query: &'a AdminQuery) -> Self {
+        Self {
+            filter: query.filter.as_deref(),
+            orderby: query.orderby.as_deref(),
+            limit: query.limit,
+            cursor: query.cursor.as_deref(),
+        }
+    }
 }
 
 /// Parses `parts`, checked as the toolkit's own extractor checks them; `order` is the

@@ -11,9 +11,11 @@
 //! | `vh_notifications_consumer_groups` | the gear's consumer group at Event Broker, kept across restarts |
 //! | `evbk_consumer_offsets` | how far each partition is consumed, written with what an event led to |
 
+pub mod admin;
 pub mod entity;
 mod mapping;
 pub mod migrations;
 pub mod store;
 
+pub use admin::{AdminDeliveries, AdminWebhooks};
 pub use store::{InTransaction, SqlNotificationStore};

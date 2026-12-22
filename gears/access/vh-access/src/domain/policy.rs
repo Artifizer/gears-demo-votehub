@@ -29,6 +29,9 @@ pub enum Grantee {
     /// outcomes of every tenant, reads elections, results and mail addresses, and keeps the
     /// signing secrets of webhooks.
     NotificationService,
+    /// Product Admin's own identity: finishes changes of product administrators that were
+    /// interrupted, on the admin resource types only.
+    ProductAdminService,
 }
 
 impl Grantee {
@@ -41,6 +44,7 @@ impl Grantee {
             "ballot_service" => Some(Self::BallotService),
             "results_service" => Some(Self::ResultsService),
             "notification_service" => Some(Self::NotificationService),
+            "product_admin_service" => Some(Self::ProductAdminService),
             role => Role::parse(role).map(Self::Role),
         }
     }
@@ -55,7 +59,8 @@ impl Grantee {
             | Self::ElectionService
             | Self::BallotService
             | Self::ResultsService
-            | Self::NotificationService => true,
+            | Self::NotificationService
+            | Self::ProductAdminService => true,
         }
     }
 }
@@ -343,6 +348,9 @@ pub fn permits(grantee: Grantee, resource_type: &str, action: &str) -> bool {
         Grantee::BallotService => BALLOT_SERVICE,
         Grantee::ResultsService => RESULTS_SERVICE,
         Grantee::NotificationService => NOTIFICATION_SERVICE,
+        Grantee::ProductAdminService => {
+            return is_admin_resource(resource_type) && matches!(action, "list" | "get" | "update");
+        }
         Grantee::Role(Role::TenantAdmin) => TENANT_ADMIN,
         Grantee::Role(Role::ElectionManager) => ELECTION_MANAGER,
         Grantee::Role(Role::Voter) => VOTER,

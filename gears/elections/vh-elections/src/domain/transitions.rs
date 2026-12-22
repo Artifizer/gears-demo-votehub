@@ -34,6 +34,7 @@ impl Change {
             definition: false,
             snapshot: None,
             notices: Vec::new(),
+            admin_edit: None,
         }
     }
 }

@@ -1,4 +1,6 @@
-//! Adapters of Product Admin to storage and events.
+//! Adapters of Product Admin: storage, the other gears and the platform.
 
-pub mod events;
+pub mod directory;
+pub mod providers;
 pub mod storage;
+pub mod worker;

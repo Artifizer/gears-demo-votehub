@@ -38,6 +38,7 @@ pub mod election {
         pub updated_at: DateTime<Utc>,
         pub released_at: Option<DateTime<Utc>>,
         pub released_by: Option<Uuid>,
+        pub last_admin_edit: Option<Uuid>,
     }
 
     /// No relations: the store joins by hand, within one tenant.

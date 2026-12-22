@@ -9,7 +9,8 @@ pub struct Migrator;
 #[async_trait::async_trait]
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        let mut all: Vec<Box<dyn MigrationTrait>> = vec![Box::new(CreateElections)];
+        let mut all: Vec<Box<dyn MigrationTrait>> =
+            vec![Box::new(CreateElections), Box::new(AddAdminEdit)];
         all.extend(toolkit_db::outbox::outbox_migrations());
         all.extend(event_broker_sdk::producer_registration_migrations());
         all
@@ -22,6 +23,43 @@ struct CreateElections;
 impl MigrationName for CreateElections {
     fn name(&self) -> &'static str {
         "m0001_vh_elections"
+    }
+}
+
+/// The key of the last edit by a product administrator
+/// (docs/arch/product-administration.md §3.4).
+struct AddAdminEdit;
+
+impl MigrationName for AddAdminEdit {
+    fn name(&self) -> &'static str {
+        "m0002_vh_elections_admin_edit"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddAdminEdit {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsElections as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .add_column(ColumnDef::new(T::LastAdminEdit).uuid().null())
+                    .to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsElections as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .drop_column(T::LastAdminEdit)
+                    .to_owned(),
+            )
+            .await
     }
 }
 
@@ -48,6 +86,7 @@ enum VhElectionsElections {
     UpdatedAt,
     ReleasedAt,
     ReleasedBy,
+    LastAdminEdit,
 }
 
 #[derive(DeriveIden)]

@@ -4,9 +4,9 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::Utc;
-use sea_orm::sea_query::Expr;
+use sea_orm::sea_query::{Expr, ExprTrait};
 use sea_orm::{ActiveValue::Set, ColumnTrait, Condition, EntityTrait, QueryFilter};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use toolkit_db::secure::{ScopeError, SecureEntityExt, SecureInsertExt, SecureUpdateExt};
 use toolkit_db::{DBProvider, DbError};
 use toolkit_security::AccessScope;
@@ -17,15 +17,32 @@ use super::entity::{ActiveModel, Column, Entity, Model};
 use crate::domain::ports::{AccountPlan, Overrides, PlanStore, PortError};
 
 /// [`Overrides`] as stored: a JSON object without the absent limits.
-#[derive(Default, Deserialize)]
+#[derive(Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct StoredOverrides {
+    #[serde(skip_serializing_if = "Option::is_none")]
     voters_per_election: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     active_elections: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     secret_ballots: Option<bool>,
 }
 
+/// [`Overrides`] as JSON.
+///
+/// # Errors
+/// When they cannot be written.
+pub fn overrides_json(overrides: Overrides) -> Result<serde_json::Value, PortError> {
+    serde_json::to_value(StoredOverrides {
+        voters_per_election: overrides.voters_per_election,
+        active_elections: overrides.active_elections,
+        secret_ballots: overrides.secret_ballots,
+    })
+    .map_err(|err| failed(&err))
+}
+
 /// Account plans in the gear's database.
+#[derive(Clone)]
 pub struct SqlPlanStore {
     db: Arc<DBProvider<DbError>>,
 }
@@ -51,6 +68,8 @@ impl SqlPlanStore {
             overrides: Set("{}".to_owned()),
             assigned_by: Set(assigned_by),
             assigned_at: Set(Utc::now()),
+            revision: Set(0),
+            last_admin_edit: Set(None),
         };
         let conn = self.db.conn().map_err(|e| failed(&e))?;
         let inserted = Entity::insert(active.clone())
@@ -106,6 +125,7 @@ impl PlanStore for SqlPlanStore {
                 .col_expr(Column::Plan, Expr::value(plan_name(plan)))
                 .col_expr(Column::AssignedBy, Expr::value(assigned_by))
                 .col_expr(Column::AssignedAt, Expr::value(Utc::now()))
+                .col_expr(Column::Revision, Expr::col(Column::Revision).add(1))
                 .filter(Condition::all().add(Column::OwnerTenantId.eq(account_id)))
                 .secure()
                 .scope_with(scope)
@@ -114,6 +134,29 @@ impl PlanStore for SqlPlanStore {
                 .map_err(|e| failed(&e))?;
         }
         self.held(scope, account_id).await
+    }
+
+    async fn replace(&self, scope: &AccessScope, held: &AccountPlan) -> Result<bool, PortError> {
+        let overrides = overrides_json(held.overrides)?.to_string();
+        let conn = self.db.conn().map_err(|e| failed(&e))?;
+        let replaced = Entity::update_many()
+            .col_expr(Column::Plan, Expr::value(plan_name(held.plan)))
+            .col_expr(Column::Overrides, Expr::value(overrides))
+            .col_expr(Column::AssignedBy, Expr::value(held.assigned_by))
+            .col_expr(Column::AssignedAt, Expr::value(held.assigned_at))
+            .col_expr(Column::Revision, Expr::value(held.revision + 1))
+            .col_expr(Column::LastAdminEdit, Expr::value(held.last_admin_edit))
+            .filter(
+                Condition::all()
+                    .add(Column::OwnerTenantId.eq(held.account_id))
+                    .add(Column::Revision.eq(held.revision)),
+            )
+            .secure()
+            .scope_with(scope)
+            .exec(&conn)
+            .await
+            .map_err(|e| failed(&e))?;
+        Ok(replaced.rows_affected > 0)
     }
 
     async fn assign_if_absent(
@@ -132,7 +175,8 @@ fn failed(err: &dyn std::fmt::Display) -> PortError {
     PortError(format!("account plan store: {err}"))
 }
 
-const fn plan_name(plan: PlanId) -> &'static str {
+#[must_use]
+pub const fn plan_name(plan: PlanId) -> &'static str {
     match plan {
         PlanId::ShowOfHands => "show_of_hands",
         PlanId::TownHall => "town_hall",
@@ -140,7 +184,11 @@ const fn plan_name(plan: PlanId) -> &'static str {
     }
 }
 
-fn to_model(row: &Model) -> Result<AccountPlan, PortError> {
+/// The plan a row holds.
+///
+/// # Errors
+/// When the row names an unknown plan or override.
+pub fn to_model(row: &Model) -> Result<AccountPlan, PortError> {
     let plan = [PlanId::ShowOfHands, PlanId::TownHall, PlanId::Referendum]
         .into_iter()
         .find(|plan| plan_name(*plan) == row.plan)
@@ -162,9 +210,11 @@ fn to_model(row: &Model) -> Result<AccountPlan, PortError> {
         },
         assigned_by: row.assigned_by,
         assigned_at: row.assigned_at,
+        revision: row.revision,
+        last_admin_edit: row.last_admin_edit,
     })
 }
 
 #[cfg(test)]
 #[path = "repo_tests.rs"]
-mod repo_tests;
+pub(super) mod repo_tests;

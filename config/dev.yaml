@@ -320,6 +320,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-6e6f74696679"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: notification_service
+        - subject_id: "00000000-7668-5b42-9538-7061646d696e"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin_service
   onboarding:
     # Onboarding: public self-service sign-up, invitations, demo data
     config:
@@ -334,4 +337,9 @@ gears:
     config: {}
   product-admin:
     # Product Admin: admin-resource registry, audit
-    config: {}
+    database:
+      server: "local"
+      file: "product_admin.db"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      service_subject_id: "00000000-7668-5b42-9538-7061646d696e"

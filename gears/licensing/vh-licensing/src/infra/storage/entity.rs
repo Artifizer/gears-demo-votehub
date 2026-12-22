@@ -26,6 +26,10 @@ pub struct Model {
     pub assigned_by: Uuid,
     /// When.
     pub assigned_at: DateTime<Utc>,
+    /// Counts the changes.
+    pub revision: i64,
+    /// Key of the last edit by a product administrator.
+    pub last_admin_edit: Option<Uuid>,
 }
 
 /// No relations: accounts are platform tenants.

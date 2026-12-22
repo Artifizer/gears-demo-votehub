@@ -2,7 +2,7 @@
 //! methods.
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde_json::Value;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
@@ -222,6 +222,14 @@ pub trait ResultsStore: Recorder {
 
     /// The turnout history of an election, oldest hour first.
     async fn history(&self, figures: &Figures) -> Result<Vec<TurnoutHour>, StoreError>;
+
+    /// Ballots accepted per day (UTC) since `since` in the elections in scope, oldest
+    /// first; days without a ballot are left out.
+    async fn ballots_per_day(
+        &self,
+        scope: &AccessScope,
+        since: DateTime<Utc>,
+    ) -> Result<Vec<(NaiveDate, u64)>, StoreError>;
 
     /// Totals for the overview.
     async fn totals(&self, scope: &AccessScope) -> Result<Totals, StoreError>;

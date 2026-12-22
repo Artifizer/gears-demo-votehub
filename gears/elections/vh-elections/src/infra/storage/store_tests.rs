@@ -86,6 +86,7 @@ async fn a_scope_hides_other_tenants_and_a_stale_change_is_refused() {
         definition: true,
         snapshot: None,
         notices: Vec::new(),
+        admin_edit: None,
     };
     assert!(!store.save(&foreign, change()).await.unwrap());
     assert!(!store.delete(&foreign, &stored).await.unwrap());
@@ -117,6 +118,7 @@ async fn a_large_electorate_is_frozen_in_chunks() {
         definition: false,
         snapshot: Some(voters),
         notices: Vec::new(),
+        admin_edit: None,
     };
     change.election.eligible_count = Some(2500);
     assert!(world.store.save(&own, change).await.unwrap());

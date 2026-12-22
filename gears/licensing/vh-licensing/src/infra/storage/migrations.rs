@@ -8,7 +8,11 @@ pub struct Migrator;
 #[async_trait::async_trait]
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        vec![Box::new(CreateAccountPlans), Box::new(CreateUsage)]
+        vec![
+            Box::new(CreateAccountPlans),
+            Box::new(CreateUsage),
+            Box::new(AddEdits),
+        ]
     }
 }
 
@@ -29,6 +33,8 @@ enum VhLicensingAccountPlans {
     Overrides,
     AssignedBy,
     AssignedAt,
+    Revision,
+    LastAdminEdit,
 }
 
 #[async_trait::async_trait]
@@ -68,6 +74,48 @@ impl MigrationTrait for CreateAccountPlans {
                     .to_owned(),
             )
             .await
+    }
+}
+
+/// What edits by product administrators need: a count of the changes and the key of the
+/// last edit (docs/arch/product-administration.md §3.4). `SQLite` adds one column at a time.
+struct AddEdits;
+
+impl MigrationName for AddEdits {
+    fn name(&self) -> &'static str {
+        "m0003_vh_licensing_edits"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddEdits {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhLicensingAccountPlans as T;
+        let mut revision = ColumnDef::new(T::Revision);
+        revision.big_integer().not_null().default(0);
+        let mut last_edit = ColumnDef::new(T::LastAdminEdit);
+        last_edit.uuid().null();
+        for column in [revision, last_edit] {
+            manager
+                .alter_table(Table::alter().table(T::Table).add_column(column).to_owned())
+                .await?;
+        }
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhLicensingAccountPlans as T;
+        for column in [T::Revision, T::LastAdminEdit] {
+            manager
+                .alter_table(
+                    Table::alter()
+                        .table(T::Table)
+                        .drop_column(column)
+                        .to_owned(),
+                )
+                .await?;
+        }
+        Ok(())
     }
 }
 

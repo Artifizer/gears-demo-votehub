@@ -1,11 +1,15 @@
 //! [`ResultsStore`] on the secure ORM.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use sea_orm::sea_query::{Expr, ExprTrait, OnConflict};
-use sea_orm::{ActiveValue::Set, ColumnTrait, Condition, EntityTrait, Order, QueryFilter};
+use sea_orm::{
+    ActiveValue::Set, ColumnTrait, Condition, EntityTrait, FromQueryResult, Order, QueryFilter,
+    QuerySelect,
+};
 use toolkit_db::outbox::Wake;
 use toolkit_db::secure::{
     DBRunner, SecureDeleteExt, SecureEntityExt, SecureInsertExt, SecureUpdateExt,
@@ -27,6 +31,13 @@ use crate::infra::events::EventSink;
 pub struct SqlResultsStore {
     db: Arc<DBProvider<DbError>>,
     events: Arc<dyn EventSink>,
+}
+
+/// The ballots of one hour in several elections.
+#[derive(FromQueryResult)]
+struct InHour {
+    hour: DateTime<Utc>,
+    accepted: i64,
 }
 
 /// Something else to write in the transaction of a change: the consumer's position.
@@ -508,6 +519,37 @@ impl ResultsStore for SqlResultsStore {
                 accepted: count(row.accepted),
             })
             .collect())
+    }
+
+    async fn ballots_per_day(
+        &self,
+        scope: &AccessScope,
+        since: DateTime<Utc>,
+    ) -> Result<Vec<(NaiveDate, u64)>, StoreError> {
+        use hour::Column as C;
+        let conn = self.db.conn().map_err(|e| failed(&e))?;
+        // The hours of all elections, added up to days here: databases cut dates in
+        // their own ways.
+        let hours: Vec<InHour> = hour::Entity::find()
+            .secure()
+            .scope_with(scope)
+            .filter(Condition::all().add(C::Hour.gte(since)))
+            .project_all(&conn, |select| {
+                let sum = Expr::col(C::Accepted).sum().cast_as("bigint");
+                select
+                    .select_only()
+                    .column(C::Hour)
+                    .column_as(sum, "accepted")
+                    .group_by(C::Hour)
+                    .into_model()
+            })
+            .await
+            .map_err(|e| failed(&e))?;
+        let mut days = BTreeMap::new();
+        for InHour { hour, accepted } in hours {
+            *days.entry(hour.date_naive()).or_default() += count(accepted);
+        }
+        Ok(days.into_iter().collect())
     }
 
     async fn totals(&self, scope: &AccessScope) -> Result<Totals, StoreError> {

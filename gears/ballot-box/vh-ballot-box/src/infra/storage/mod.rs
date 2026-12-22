@@ -9,8 +9,10 @@
 //! | `vh_ballot_box_voter_counters` | ballots accepted per election, held below the plan's voter limit |
 //! | outbox tables | `accepted` events, written with the ballot |
 
+pub mod admin;
 pub mod entity;
 pub mod migrations;
 pub mod store;
 
+pub use admin::AdminCounters;
 pub use store::SqlBallotStore;

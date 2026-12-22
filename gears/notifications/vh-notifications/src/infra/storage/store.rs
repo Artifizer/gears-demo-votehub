@@ -6,17 +6,17 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use sea_orm::sea_query::{Expr, ExprTrait};
 use sea_orm::{ActiveValue::Set, ColumnTrait, Condition, EntityTrait, Order, QueryFilter};
-use toolkit_db::odata::{FieldMap, LimitCfg, paginate_with_odata};
+use toolkit_db::odata::FieldMap;
 use toolkit_db::secure::{
     ScopableEntity, SecureDeleteExt, SecureEntityExt, SecureInsertExt, SecureUpdateExt,
 };
 use toolkit_db::{DBProvider, DbError, DbTx};
 use toolkit_odata::filter::FieldKind;
-use toolkit_odata::{Error as ODataError, Page, SortDir};
 use toolkit_security::AccessScope;
 use uuid::Uuid;
 use vh_gear_support::consumer::GroupStore;
-use vh_gear_support::odata::{ListParts, parse};
+use vh_gear_support::odata::ListParts;
+use vh_gear_support::rows::{Listing, PageError, page};
 use vh_notifications_sdk::models::{
     Delivery, DeliveryPage, DeliveryStatus, ListQuery, MessagePage, Webhook, WebhookPage,
 };
@@ -27,12 +27,6 @@ use crate::domain::mail::Template;
 use crate::domain::ports::{
     DueDelivery, DueMessage, Effects, MessageOutcome, NotificationStore, Outgoing, Recorder,
     StoreError, Stored,
-};
-
-/// Rows per page.
-const PAGES: LimitCfg = LimitCfg {
-    default: 25,
-    max: 100,
 };
 
 /// The gear's database.
@@ -55,6 +49,15 @@ fn failed(err: &dyn std::fmt::Display) -> StoreError {
 impl From<DbError> for StoreError {
     fn from(err: DbError) -> Self {
         failed(&err)
+    }
+}
+
+impl From<PageError> for StoreError {
+    fn from(err: PageError) -> Self {
+        match err {
+            PageError::Query(err) => Self::Query(err),
+            PageError::Failed(err) => Self::Failed(err),
+        }
     }
 }
 
@@ -103,7 +106,7 @@ impl SqlNotificationStore {
         &self,
         scope: &AccessScope,
         query: &ListQuery,
-        (fields, order): (&FieldMap<E>, &str),
+        listing: &Listing<'_, E>,
         map: fn(E::Model) -> Result<D, StoreError>,
     ) -> Result<(Vec<D>, Option<String>), StoreError>
     where
@@ -117,45 +120,36 @@ impl SqlNotificationStore {
             limit: query.limit,
             cursor: query.cursor.as_deref(),
         };
-        let query = parse(parts, order).map_err(StoreError::Query)?;
         let conn = self.db.conn()?;
-        let select = E::find().secure().scope_with(scope).into_inner();
-        let page: Page<E::Model> = paginate_with_odata(
-            select,
-            &conn,
-            &query,
-            fields,
-            ("id", SortDir::Desc),
-            PAGES,
-            |row| row,
-        )
-        .await
-        .map_err(|err| match err {
-            ODataError::Db(err) => failed(&err),
-            err => StoreError::Query(err.into()),
-        })?;
-        let items = page.items.into_iter().map(map).collect::<Result<_, _>>()?;
-        Ok((items, page.page_info.next_cursor))
+        let (rows, next_cursor) = page(&conn, scope, Condition::all(), parts, listing).await?;
+        let items = rows.into_iter().map(map).collect::<Result<_, _>>()?;
+        Ok((items, next_cursor))
     }
 }
 
 /// Fields webhooks can be filtered and ordered by.
-fn webhook_fields() -> FieldMap<webhook::Entity> {
+#[must_use]
+pub fn webhook_listing() -> Listing<'static, webhook::Entity> {
     use webhook::Column as C;
-    FieldMap::<webhook::Entity>::new()
+    let fields = FieldMap::<webhook::Entity>::new()
         .insert_with_extractor("id", C::Id, FieldKind::Uuid, |m| m.id.to_string())
         .insert_with_extractor("name", C::Name, FieldKind::String, |m| m.name.clone())
         .insert("enabled", C::Enabled, FieldKind::Bool)
         .insert("owner_tenant_id", C::OwnerTenantId, FieldKind::Uuid)
         .insert_with_extractor("created_at", C::CreatedAt, FieldKind::DateTimeUtc, |m| {
             m.created_at.to_rfc3339()
-        })
+        });
+    Listing {
+        fields,
+        order: "created_at desc",
+    }
 }
 
 /// Fields deliveries can be filtered and ordered by.
-fn delivery_fields() -> FieldMap<delivery::Entity> {
+#[must_use]
+pub fn delivery_listing() -> Listing<'static, delivery::Entity> {
     use delivery::Column as C;
-    FieldMap::<delivery::Entity>::new()
+    let fields = FieldMap::<delivery::Entity>::new()
         .insert_with_extractor("id", C::Id, FieldKind::Uuid, |m| m.id.to_string())
         .insert("webhook_id", C::WebhookId, FieldKind::Uuid)
         .insert("event_id", C::EventId, FieldKind::Uuid)
@@ -166,13 +160,17 @@ fn delivery_fields() -> FieldMap<delivery::Entity> {
         .insert_with_extractor("status", C::Status, FieldKind::String, |m| m.status.clone())
         .insert_with_extractor("created_at", C::CreatedAt, FieldKind::DateTimeUtc, |m| {
             m.created_at.to_rfc3339()
-        })
+        });
+    Listing {
+        fields,
+        order: "created_at desc",
+    }
 }
 
 /// Fields messages can be filtered and ordered by.
-fn message_fields() -> FieldMap<message::Entity> {
+fn message_listing() -> Listing<'static, message::Entity> {
     use message::Column as C;
-    FieldMap::<message::Entity>::new()
+    let fields = FieldMap::<message::Entity>::new()
         .insert_with_extractor("id", C::Id, FieldKind::Uuid, |m| m.id.to_string())
         .insert("election_id", C::ElectionId, FieldKind::Uuid)
         .insert("recipient_id", C::RecipientId, FieldKind::Uuid)
@@ -181,7 +179,11 @@ fn message_fields() -> FieldMap<message::Entity> {
         .insert_with_extractor("status", C::Status, FieldKind::String, |m| m.status.clone())
         .insert_with_extractor("created_at", C::CreatedAt, FieldKind::DateTimeUtc, |m| {
             m.created_at.to_rfc3339()
-        })
+        });
+    Listing {
+        fields,
+        order: "created_at desc",
+    }
 }
 
 /// Remembers an event; `false` when it is known. One consumer reads an election's events,
@@ -269,7 +271,7 @@ impl NotificationStore for SqlNotificationStore {
         scope: &AccessScope,
         query: &ListQuery,
     ) -> Result<WebhookPage, StoreError> {
-        let by = (&webhook_fields(), "created_at desc");
+        let by = &webhook_listing();
         let (items, next_cursor) = self.page(scope, query, by, mapping::webhook).await?;
         Ok(WebhookPage { items, next_cursor })
     }
@@ -315,10 +317,15 @@ impl NotificationStore for SqlNotificationStore {
         scope: &AccessScope,
         webhook: &Webhook,
         revision: i64,
+        admin_edit: Option<Uuid>,
     ) -> Result<bool, StoreError> {
         use webhook::Column as C;
         let conn = self.db.conn()?;
-        let updated = webhook::Entity::update_many()
+        let mut update = webhook::Entity::update_many();
+        if let Some(key) = admin_edit {
+            update = update.col_expr(C::LastAdminEdit, Expr::value(key));
+        }
+        let updated = update
             .col_expr(C::Name, Expr::value(webhook.name.clone()))
             .col_expr(C::Url, Expr::value(webhook.url.clone()))
             .col_expr(
@@ -377,7 +384,7 @@ impl NotificationStore for SqlNotificationStore {
         scope: &AccessScope,
         query: &ListQuery,
     ) -> Result<DeliveryPage, StoreError> {
-        let by = (&delivery_fields(), "created_at desc");
+        let by = &delivery_listing();
         let (items, next_cursor) = self.page(scope, query, by, mapping::delivery).await?;
         Ok(DeliveryPage { items, next_cursor })
     }
@@ -481,7 +488,7 @@ impl NotificationStore for SqlNotificationStore {
         scope: &AccessScope,
         query: &ListQuery,
     ) -> Result<MessagePage, StoreError> {
-        let by = (&message_fields(), "created_at desc");
+        let by = &message_listing();
         let (items, next_cursor) = self.page(scope, query, by, mapping::message).await?;
         Ok(MessagePage { items, next_cursor })
     }

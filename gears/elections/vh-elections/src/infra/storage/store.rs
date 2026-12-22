@@ -8,7 +8,7 @@ use sea_orm::sea_query::Query;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, Condition, EntityTrait, Order, QueryFilter,
 };
-use toolkit_db::odata::{FieldMap, LimitCfg, paginate_with_odata};
+use toolkit_db::odata::FieldMap;
 use toolkit_db::outbox::Wake;
 use toolkit_db::secure::{
     DBRunner, ScopableEntity, SecureDeleteExt, SecureEntityExt, SecureInsertExt,
@@ -16,13 +16,13 @@ use toolkit_db::secure::{
 };
 use toolkit_db::{DBProvider, DbError, DbTx};
 use toolkit_odata::filter::FieldKind;
-use toolkit_odata::{Error as ODataError, ODataQuery, Page, SortDir};
 use toolkit_security::AccessScope;
 use uuid::Uuid;
 use vh_elections_sdk::models::{
     Election, ElectionPage, ElectionStatus, ListQuery, VoterElectionPage,
 };
 use vh_gear_support::odata::ListParts;
+use vh_gear_support::rows::{Listing, PageError, page};
 
 use super::entity::{election, eligible_group, option, question, voter};
 use super::mapping;
@@ -32,11 +32,6 @@ use crate::infra::events::EventSink;
 
 /// Rows inserted with one statement: `SQLite` and PostgreSQL bound the parameters.
 const INSERT_CHUNK: usize = 1000;
-/// Elections per page.
-const PAGES: LimitCfg = LimitCfg {
-    default: 25,
-    max: 100,
-};
 
 /// Elections in the gear's database; their events go to `events` in the same
 /// transaction.
@@ -59,34 +54,39 @@ impl SqlElectionStore {
         query: &ListQuery,
         map: fn(election::Model) -> Result<D, StoreError>,
     ) -> Result<(Vec<D>, Option<String>), StoreError> {
-        let query = odata(query)?;
         let conn = self.db.conn().map_err(|e| failed(&e))?;
-        let select = election::Entity::find()
-            .secure()
-            .scope_with(scope)
-            .filter(only)
-            .into_inner();
-        let page: Page<election::Model> = paginate_with_odata(
-            select,
-            &conn,
-            &query,
-            &fields(),
-            ("id", SortDir::Desc),
-            PAGES,
-            |row| row,
-        )
-        .await
-        .map_err(|err| match err {
-            ODataError::Db(err) => failed(&err),
-            err => StoreError::Query(err.into()),
-        })?;
-        let items = page.items.into_iter().map(map).collect::<Result<_, _>>()?;
-        Ok((items, page.page_info.next_cursor))
+        let parts = ListParts {
+            filter: query.filter.as_deref(),
+            orderby: query.orderby.as_deref(),
+            limit: query.limit,
+            cursor: query.cursor.as_deref(),
+        };
+        let (rows, next_cursor) = page(&conn, scope, only, parts, &listing()).await?;
+        let items = rows.into_iter().map(map).collect::<Result<_, _>>()?;
+        Ok((items, next_cursor))
     }
 }
 
 fn failed(err: &dyn std::fmt::Display) -> StoreError {
     StoreError::Failed(err.to_string())
+}
+
+impl From<PageError> for StoreError {
+    fn from(err: PageError) -> Self {
+        match err {
+            PageError::Query(err) => Self::Query(err),
+            PageError::Failed(err) => Self::Failed(err),
+        }
+    }
+}
+
+/// How elections are listed.
+#[must_use]
+pub fn listing() -> Listing<'static, election::Entity> {
+    Listing {
+        fields: fields(),
+        order: "opens_at desc",
+    }
 }
 
 /// Fields a list can be filtered and ordered by.
@@ -112,17 +112,6 @@ fn fields() -> FieldMap<election::Entity> {
             m.owner_tenant_id.to_string()
         })
         .insert("collection_group_id", C::CollectionGroupId, FieldKind::Uuid)
-}
-
-/// The list query in the toolkit's terms.
-fn odata(query: &ListQuery) -> Result<ODataQuery, StoreError> {
-    let parts = ListParts {
-        filter: query.filter.as_deref(),
-        orderby: query.orderby.as_deref(),
-        limit: query.limit,
-        cursor: query.cursor.as_deref(),
-    };
-    vh_gear_support::odata::parse(parts, "opens_at desc").map_err(StoreError::Query)
 }
 
 /// The rows of `E` that belong to the election.
@@ -266,6 +255,7 @@ impl ElectionStore for SqlElectionStore {
             definition: true,
             snapshot: None,
             notices: Vec::new(),
+            admin_edit: None,
         };
         self.db
             .db()

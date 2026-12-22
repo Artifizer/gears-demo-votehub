@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
@@ -106,7 +106,7 @@ pub struct AdminUpdate {
     pub reason: String,
     /// The version the change was made against.
     pub version: u64,
-    /// Idempotency key (the audit record id).
+    /// Chosen by the caller, once per change; it becomes the id of the audit record.
     pub idempotency_key: Uuid,
 }
 
@@ -130,21 +130,49 @@ pub struct AdminUpdateOutcome {
     pub changes: Vec<FieldChange>,
 }
 
-/// Platform-wide figures (VH-SA-001).
+/// How many on one day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct DayCount {
+    /// The day (UTC).
+    pub day: NaiveDate,
+    /// How many.
+    pub count: u64,
+}
+
+/// What one gear adds to the platform-wide figures; a gear fills in what it knows.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct AdminFigures {
+    /// Elections scheduled or open.
+    #[serde(default)]
+    pub active_elections: u64,
+    /// All elections.
+    #[serde(default)]
+    pub total_elections: u64,
+    /// Ballots per day since the asked day; days without a ballot may be left out.
+    #[serde(default)]
+    pub ballots_per_day: Vec<DayCount>,
+    /// Accounts per plan id.
+    #[serde(default)]
+    pub accounts_per_plan: BTreeMap<String, u64>,
+}
+
+/// Platform-wide figures (VH-SA-001). The days are the last 30, today included.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct PlatformOverview {
-    /// Tenants.
-    pub tenants: u64,
-    /// Users.
+    /// Organizations.
+    pub organizations: u64,
+    /// Tenants below the organizations.
+    pub departments: u64,
+    /// Users, the platform's own included.
     pub users: u64,
     /// Elections scheduled or open.
     pub active_elections: u64,
     /// All elections.
     pub total_elections: u64,
-    /// Ballots cast today (UTC).
-    pub ballots_today: u64,
-    /// Sign-ups today (UTC).
-    pub signups_today: u64,
+    /// Ballots cast per day.
+    pub ballots_per_day: Vec<DayCount>,
+    /// Organizations created per day.
+    pub signups_per_day: Vec<DayCount>,
     /// Accounts per plan id.
     pub accounts_per_plan: BTreeMap<String, u64>,
 }
@@ -170,12 +198,15 @@ pub struct AuditRecord {
     pub at: DateTime<Utc>,
     /// Who (subject id).
     pub actor_id: Uuid,
-    /// `update`, `change_plan` or `set_overrides`.
+    /// What was done: `update`.
     pub action: String,
     /// Admin resource type changed.
     pub target_type: String,
     /// Resource changed.
     pub target_id: Uuid,
+    /// Its title or name at the time, where it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_label: Option<String>,
     /// Its owner tenant.
     pub owner_tenant_id: Uuid,
     /// Before/after of the changed fields.
@@ -184,6 +215,9 @@ pub struct AuditRecord {
     pub reason: String,
     /// Outcome.
     pub outcome: AuditOutcome,
+    /// Why the gear refused the change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 /// One page of audit records.

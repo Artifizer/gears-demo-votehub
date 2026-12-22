@@ -27,7 +27,7 @@ GTS_VALIDATOR_MIN_VERSION ?= 0.16.1
 GTS_VENDORS ?= cf,vh
 GTS_PATHS ?= docs gears apps config
 # Generated files that quote platform text (gts-ids only; gts-docs still scans them)
-GTS_IDS_EXCLUDE ?= docs/api
+GTS_IDS_EXCLUDE ?= docs/api apps/web-mock/src/api/schema.d.ts
 
 APP ?= votehub
 ENV ?= dev

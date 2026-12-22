@@ -53,6 +53,7 @@ pub fn webhook_row(webhook: &Webhook) -> Result<webhook::ActiveModel, StoreError
         enabled: Set(webhook.enabled),
         credential_ref: Set(webhook.credential_ref.clone()),
         created_at: Set(webhook.created_at),
+        last_admin_edit: Set(None),
     })
 }
 

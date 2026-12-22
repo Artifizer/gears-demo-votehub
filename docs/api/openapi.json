@@ -354,7 +354,7 @@
         "description": "An audited change by a product administrator.",
         "properties": {
           "idempotency_key": {
-            "description": "Idempotency key (the audit record id).",
+            "description": "Chosen by the caller, once per change; it becomes the id of the audit record.",
             "format": "uuid",
             "type": "string"
           },
@@ -490,7 +490,7 @@
         "description": "A product-admin audit record (product-administration.md §3.4).",
         "properties": {
           "action": {
-            "description": "`update`, `change_plan` or `set_overrides`.",
+            "description": "What was done: `update`.",
             "type": "string"
           },
           "actor_id": {
@@ -509,6 +509,13 @@
               "$ref": "#/components/schemas/FieldChange"
             },
             "type": "array"
+          },
+          "error": {
+            "description": "Why the gear refused the change.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "description": "Record id (`UUIDv7`).",
@@ -532,6 +539,13 @@
             "description": "Resource changed.",
             "format": "uuid",
             "type": "string"
+          },
+          "target_label": {
+            "description": "Its title or name at the time, where it has one.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "target_type": {
             "description": "Admin resource type changed.",
@@ -2456,6 +2470,27 @@
           "quota_id",
           "amount",
           "idempotency_key"
+        ],
+        "type": "object"
+      },
+      "DayCount": {
+        "description": "How many on one day.",
+        "properties": {
+          "count": {
+            "description": "How many.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "day": {
+            "description": "The day (UTC).",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "count"
         ],
         "type": "object"
       },
@@ -7737,7 +7772,7 @@
         "type": "object"
       },
       "PlatformOverview": {
-        "description": "Platform-wide figures (VH-SA-001).",
+        "description": "Platform-wide figures (VH-SA-001). The days are the last 30, today included.",
         "properties": {
           "accounts_per_plan": {
             "additionalProperties": {
@@ -7757,23 +7792,31 @@
             "minimum": 0,
             "type": "integer"
           },
-          "ballots_today": {
-            "description": "Ballots cast today (UTC).",
+          "ballots_per_day": {
+            "description": "Ballots cast per day.",
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "type": "array"
+          },
+          "departments": {
+            "description": "Tenants below the organizations.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
           },
-          "signups_today": {
-            "description": "Sign-ups today (UTC).",
+          "organizations": {
+            "description": "Organizations.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
           },
-          "tenants": {
-            "description": "Tenants.",
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
+          "signups_per_day": {
+            "description": "Organizations created per day.",
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "type": "array"
           },
           "total_elections": {
             "description": "All elections.",
@@ -7782,19 +7825,20 @@
             "type": "integer"
           },
           "users": {
-            "description": "Users.",
+            "description": "Users, the platform's own included.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
           }
         },
         "required": [
-          "tenants",
+          "organizations",
+          "departments",
           "users",
           "active_elections",
           "total_elections",
-          "ballots_today",
-          "signups_today",
+          "ballots_per_day",
+          "signups_per_day",
           "accounts_per_plan"
         ],
         "type": "object"

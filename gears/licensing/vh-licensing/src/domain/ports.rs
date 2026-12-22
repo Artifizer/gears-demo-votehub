@@ -44,6 +44,10 @@ pub struct AccountPlan {
     pub assigned_by: Uuid,
     /// When.
     pub assigned_at: DateTime<Utc>,
+    /// Counts the changes.
+    pub revision: i64,
+    /// Key of the last edit by a product administrator.
+    pub last_admin_edit: Option<Uuid>,
 }
 
 /// Stored account plans.
@@ -64,6 +68,10 @@ pub trait PlanStore: Send + Sync {
         plan: PlanId,
         assigned_by: Uuid,
     ) -> Result<AccountPlan, PortError>;
+
+    /// Writes the plan and overrides a product administrator chose, with the key of the
+    /// edit; `false` when the account's plan changed since `held.revision`.
+    async fn replace(&self, scope: &AccessScope, held: &AccountPlan) -> Result<bool, PortError>;
 
     /// Assigns the plan unless the account has one; returns the plan in force.
     async fn assign_if_absent(

@@ -1,7 +1,7 @@
 {
   "$id": "gts://gts.vh.votehub.admin.result.v1~",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "Results as product administrators see them; tallies only once released.",
+  "description": "Results as product administrators see them; turnout, quorum and stage, no tallies.",
   "type": "object",
   "properties": {
     "id": {
@@ -16,21 +16,52 @@
       "type": "string",
       "format": "uuid"
     },
-    "turnout_percent": {
-      "type": "number"
-    },
-    "quorum_met": {
-      "type": "boolean"
-    },
     "stage": {
       "type": "string",
       "enum": [
-        "provisional",
+        "open",
+        "counting",
+        "mismatched",
         "reconciled",
         "released"
       ]
     },
+    "eligible": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "participated": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "turnout_percent": {
+      "type": "number",
+      "minimum": 0
+    },
+    "quorum_met": {
+      "type": "boolean"
+    },
+    "ballots": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "counted": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "closed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reconciled_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "released_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
       "type": "string",
       "format": "date-time"
     }

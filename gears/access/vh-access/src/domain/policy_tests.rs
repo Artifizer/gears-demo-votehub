@@ -181,3 +181,22 @@ fn the_notification_service_reads_addresses_and_secrets_and_no_ballot() {
         assert!(!may(role, secret, "read"), "{role:?}");
     }
 }
+
+#[test]
+fn the_product_admin_service_reaches_admin_resources_and_nothing_else() {
+    let service = Grantee::parse("product_admin_service").unwrap();
+    let election = gts_id!("vh.votehub.admin.election.v1~");
+    assert!(service.crosses_barriers());
+    for action in ["list", "get", "update"] {
+        assert!(permits(service, election, action), "{action}");
+    }
+    for (resource, action) in [
+        (election, "delete"),
+        (ELECTION, "get"),
+        (ELECTION, "update"),
+        (USER, "list"),
+        (TENANT, "read"),
+    ] {
+        assert!(!permits(service, resource, action), "{resource} {action}");
+    }
+}

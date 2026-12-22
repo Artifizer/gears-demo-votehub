@@ -173,6 +173,36 @@ impl ElectionService {
             .authorize(ctx, &ELECTION, actions::UPDATE, Some(id))
             .await?;
         let stored = self.find(&scope, id).await?;
+        self.edit(&scope, &stored, patch, None).await
+    }
+
+    /// The same change made by a product administrator, whom the caller has authorized in
+    /// `scope`: against `revision`, remembered by `key`.
+    ///
+    /// # Errors
+    /// As [`Self::update`]; `Aborted` when the election has another revision.
+    pub async fn update_as_product_admin(
+        &self,
+        scope: &AccessScope,
+        id: Uuid,
+        patch: ElectionPatch,
+        revision: i64,
+        key: Uuid,
+    ) -> Result<Election, CanonicalError> {
+        let stored = self.find(scope, id).await?;
+        if stored.revision != revision {
+            return Err(conflict());
+        }
+        self.edit(scope, &stored, patch, Some(key)).await
+    }
+
+    async fn edit(
+        &self,
+        scope: &AccessScope,
+        stored: &Stored,
+        patch: ElectionPatch,
+        admin_edit: Option<Uuid>,
+    ) -> Result<Election, CanonicalError> {
         let status = stored.election.status;
         let definition = match status {
             ElectionStatus::Draft => true,
@@ -196,9 +226,10 @@ impl ElectionService {
             }])?;
         }
         self.check_definition(&election).await?;
-        let mut change = Change::of(&stored, election);
+        let mut change = Change::of(stored, election);
         change.definition = definition;
-        self.save(&scope, change).await
+        change.admin_edit = admin_edit;
+        self.save(scope, change).await
     }
 
     /// See [`vh_elections_sdk::ElectionsApi::delete_election`].

@@ -61,14 +61,24 @@ async fn a_scope_hides_the_webhooks_of_other_tenants() {
         name: "Mine".to_owned(),
         ..webhook()
     };
-    assert!(!store.update_webhook(&other, &renamed, 0).await.unwrap());
+    assert!(
+        !store
+            .update_webhook(&other, &renamed, 0, None)
+            .await
+            .unwrap()
+    );
     store.delete_webhook(&other, id).await.unwrap();
     assert!(store.insert_webhook(&other, &renamed).await.is_err());
 
     let own = AccessScope::for_tenant(TENANT);
-    assert!(store.update_webhook(&own, &renamed, 0).await.unwrap());
+    assert!(store.update_webhook(&own, &renamed, 0, None).await.unwrap());
     // Changed since.
-    assert!(!store.update_webhook(&own, &webhook(), 0).await.unwrap());
+    assert!(
+        !store
+            .update_webhook(&own, &webhook(), 0, None)
+            .await
+            .unwrap()
+    );
     let stored = store.webhook(&own, id).await.unwrap().unwrap();
     assert_eq!((stored.webhook, stored.revision), (renamed, 1));
 }

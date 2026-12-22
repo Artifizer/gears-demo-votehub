@@ -37,6 +37,7 @@ enum VhNotificationsWebhooks {
     Enabled,
     CredentialRef,
     CreatedAt,
+    LastAdminEdit,
 }
 
 #[derive(DeriveIden)]
@@ -125,6 +126,7 @@ async fn create_webhooks(manager: &SchemaManager<'_>) -> Result<(), DbErr> {
                         .timestamp_with_time_zone()
                         .not_null(),
                 )
+                .col(ColumnDef::new(T::LastAdminEdit).uuid())
                 .to_owned(),
         )
         .await

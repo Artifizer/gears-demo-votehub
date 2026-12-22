@@ -1,8 +1,8 @@
 //! Product Admin gear (DESIGN §5, §6.4; docs/arch/product-administration.md).
 //!
-//! Phase 5 ships the contract ([`vh_product_admin_sdk::ProductAdminApi`]), its REST routes under
-//! `/cf/product-admin/v1`, the GTS types the gear owns and the PEP call of every method; each
-//! method then answers `501 Unimplemented` until phase 7 implements it.
+//! The registry, search and reads go to the `AdminResourcesV1` provider of the gear that
+//! owns the resource; changes go through [`domain::Changes`], which writes the audit first.
+//! REST under `/cf/product-admin/v1`.
 #![deny(clippy::disallowed_methods)]
 
 pub mod api;

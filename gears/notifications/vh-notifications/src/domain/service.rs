@@ -169,7 +169,8 @@ impl NotificationService {
             rules::check_secret(secret)?;
         }
         if webhook != stored.webhook {
-            self.replace(&scope, &webhook, stored.revision).await?;
+            self.replace(&scope, &webhook, stored.revision, None)
+                .await?;
         }
         if let Some(secret) = patch.secret {
             self.secrets.put(&webhook, secret).await?;
@@ -177,13 +178,38 @@ impl NotificationService {
         Ok(webhook)
     }
 
+    /// Switches a webhook on or off for a product administrator, whom the caller has
+    /// authorized in `scope`: against `revision`, remembered by `key`.
+    ///
+    /// # Errors
+    /// `NotFound`, `InvalidArgument`, `Aborted` after a concurrent change, `Internal`.
+    pub async fn enable_as_product_admin(
+        &self,
+        scope: &AccessScope,
+        id: Uuid,
+        is_enabled: bool,
+        revision: i64,
+        key: Uuid,
+    ) -> Result<(), CanonicalError> {
+        let stored = self.store.webhook(scope, id).await?;
+        let mut webhook = stored.ok_or_else(|| no_webhook(id))?.webhook;
+        webhook.enabled = is_enabled;
+        rules::check(&webhook, &self.trusted_origins)?;
+        self.replace(scope, &webhook, revision, Some(key)).await
+    }
+
     async fn replace(
         &self,
         scope: &AccessScope,
         webhook: &Webhook,
         revision: i64,
+        admin_edit: Option<Uuid>,
     ) -> Result<(), CanonicalError> {
-        if self.store.update_webhook(scope, webhook, revision).await? {
+        let is_kept = self
+            .store
+            .update_webhook(scope, webhook, revision, admin_edit)
+            .await?;
+        if is_kept {
             return Ok(());
         }
         Err(
