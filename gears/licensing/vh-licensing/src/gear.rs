@@ -5,14 +5,20 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use authz_resolver_sdk::PolicyEnforcer;
 use axum::Router;
+use sea_orm_migration::{MigrationTrait, MigratorTrait};
+use tenant_resolver_sdk::TenantResolverClient;
 use toolkit::api::OpenApiRegistry;
-use toolkit::{Gear, GearCtx, RestApiCapability};
+use toolkit::{DatabaseCapability, Gear, GearCtx, RestApiCapability};
 use toolkit_contract::policy::PolicyStack;
+use toolkit_db::{DBProvider, DbError};
 use vh_licensing_sdk::LicensingApi;
 
 use crate::config::LicensingConfig;
 use crate::contract::LicensingLocalClient;
 use crate::domain::LicensingService;
+use crate::infra::accounts::TenantAccounts;
+use crate::infra::storage::SqlPlanStore;
+use crate::infra::storage::migrations::Migrator;
 
 /// Licensing.
 ///
@@ -24,7 +30,8 @@ use crate::domain::LicensingService;
 /// * `consumes`: the AuthZ Resolver, asked by the PEP of every method.
 #[toolkit::gear(
     name = "licensing",
-    capabilities = [rest],
+    deps = [tenant_resolver],
+    capabilities = [db, rest],
     gts_publication(entities = crate::gts::documents),
 )]
 #[toolkit::provides(
@@ -38,17 +45,23 @@ pub struct Licensing;
 
 impl Licensing {
     /// The local [`LicensingApi`]: the domain service behind the PEP.
-    #[allow(
-        clippy::unnecessary_wraps,
-        reason = "the signature `#[toolkit::provides]` calls"
-    )]
     fn build_local(
         ctx: &GearCtx,
         _policies: Arc<PolicyStack>,
     ) -> anyhow::Result<Arc<dyn LicensingApi>> {
         let enforcer = PolicyEnforcer::from_hub(ctx.client_hub());
+        let config: LicensingConfig = ctx.config_or_default()?;
+        config.validate()?;
+        let db = Arc::new(DBProvider::<DbError>::new(ctx.db_required()?.db()));
+        let tenants = ctx.client_hub().get::<dyn TenantResolverClient>()?;
         Ok(Arc::new(LicensingLocalClient::new(Arc::new(
-            LicensingService::new(enforcer),
+            LicensingService::new(
+                enforcer,
+                config.catalog,
+                config.default_plan,
+                Arc::new(SqlPlanStore::new(db)),
+                Arc::new(TenantAccounts(tenants)),
+            ),
         ))))
     }
 }
@@ -56,7 +69,6 @@ impl Licensing {
 #[async_trait]
 impl Gear for Licensing {
     async fn init(&self, ctx: &GearCtx) -> anyhow::Result<()> {
-        let _config: LicensingConfig = ctx.config_or_default()?;
         self.wire_licensing_api(ctx).await?;
         vh_gear_support::admin::register_provider(
             ctx,
@@ -66,6 +78,12 @@ impl Gear for Licensing {
         );
         tracing::info!("licensing initialized");
         Ok(())
+    }
+}
+
+impl DatabaseCapability for Licensing {
+    fn migrations(&self) -> Vec<Box<dyn MigrationTrait>> {
+        Migrator::migrations()
     }
 }
 

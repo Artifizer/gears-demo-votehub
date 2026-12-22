@@ -10,7 +10,7 @@
 
 How VoteHub models organizations as platform tenants: the tenant tree, tenant types and
 modes, barriers, how gears read the tree through the Tenant Resolver, and how the phase-0
-static tree maps onto the Account Management (AM) tree that replaces it in phase 6.
+static tree of phase 0 mapped onto the Account Management (AM) tree that replaced it.
 Users and groups are in [users-and-groups.md](users-and-groups.md); sign-in and the
 `SecurityContext` are in [authentication.md](authentication.md); roles and policy rows are
 in [authorization.md](authorization.md).
@@ -111,7 +111,7 @@ sequenceDiagram
     participant G as VoteHub gear (PEP)
     participant Z as authz-resolver (PDP)
     participant TR as tenant-resolver
-    participant P as TR plugin (static → AM)
+    participant P as TR plugin (AM)
     GW->>G: request + SecurityContext (subject_tenant_id)
     G->>Z: evaluate (resource type, action, context tenant, BarrierMode)
     Z->>TR: get_descendants / is_ancestor
@@ -122,10 +122,9 @@ sequenceDiagram
     G->>G: secure ORM applies the scope
 ```
 
-The resolver gear picks a plugin by `vendor` and lowest `priority`. Phase 0 runs
-`static-tr-plugin` (priority 100). Phase 6 enables AM's co-located plugin
-(`account-management.config.tr_plugin.enabled: true`), a stateless query facade over AM's
-`tenants` and `tenant_closure` tables, and removes the static plugin from the build.
+The resolver gear picks a plugin by `vendor` and lowest `priority`. VoteHub runs AM's
+co-located plugin (`account-management.config.tr_plugin.enabled: true`), a stateless query
+facade over AM's `tenants` and `tenant_closure` tables.
 
 ### Acting in a sub-tenant (organization switcher)
 
@@ -135,9 +134,8 @@ the **context tenant** and the PEP passes it to the PDP
 `authz-resolver-sdk` request builder); the PDP checks that the caller holds an inherited or
 direct role there. The `SecurityContext` itself carries only the subject tenant, so the
 token does not change when the user switches. The UI's organization switcher lists the
-tenants where the caller holds a role (VH-ORG-009). How the context tenant travels on the
-wire (path parameter of tenant-scoped routes vs. a request header) is **to confirm** in
-phase 5; see [authentication.md](authentication.md#acting-in-a-sub-tenant).
+tenants where the caller holds a role (VH-ORG-009). The tenant travels in the path,
+query or body of the request, not in a header; see [authentication.md](authentication.md#acting-in-a-sub-tenant).
 
 ### Election targeting across the subtree
 
@@ -148,97 +146,46 @@ target their parent's groups.
 
 ## Configuration
 
-Phase 0 (`config/dev.yaml`; `config/docker.yaml` and `config/e2e.yaml` carry the same tree):
-
-```yaml
-tenant-resolver:
-  config:
-    vendor: "constructorfabric"
-static-tr-plugin:
-  config:
-    vendor: "constructorfabric"
-    priority: 100
-    tenants:
-      - id: "00000000-df51-5b42-9538-d2b56b7ee953"
-        name: "VoteHub Platform"
-        type: root
-      - id: "6e6f7274-6862-4000-8000-000000000001"
-        name: "Northbridge University"
-        type: organization
-        self_managed: true
-        parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
-      # … Faculty of Engineering and Faculty of Sciences (departments),
-      #   Southgate University (self-managed) with its School of Law
-```
-
-The root id is toolkit-security's `DEFAULT_TENANT_ID`, the tenant the gateway injects
-while `auth_disabled: true`. The static plugin's `TenantConfig` also accepts
-`self_managed` (default `false`); the phase-0 tree sets it on both universities, so they
-are barriers from phase 0 on, as DESIGN §6.1 requires.
-
-Target (phase 6), keys from `AccountManagementConfig` in gears-rust
-`gears/system/account-management/account-management/src/config.rs`:
-
 ```yaml
 account-management:
   config:
     root_tenant_type:
-      gts_id: "gts.cf.core.am.tenant_type.v1~vh.votehub.admin.root.v1~"   # proposal
-      idp_provisioning: false            # to confirm with the Keycloak IdP plugin
+      gts_id: "gts.cf.core.am.tenant_type.v1~cf.core.am.platform.v1~"
+      idp_provisioning: true             # false in dev and e2e, which have no Keycloak
     bootstrap:
-      root_id: "00000000-df51-5b42-9538-d2b56b7ee953"   # keep the phase-0 root id
+      root_id: "00000000-df51-5b42-9538-d2b56b7ee953"
       root_name: "VoteHub Platform"
-    idp:
-      required: true
+      strict: true
     tr_plugin:
       enabled: true
       vendor: "constructorfabric"
+      priority: 10
+    idp:
+      vendor: "constructorfabric"
+      required: true
 ```
 
-Universities and faculties are no longer configuration: `tools/seed` creates them through
-AM (`POST /cf/account-management/v1/tenants`, `CreateTenantRequest` with `parent_id`,
-`tenant_type`, `self_managed`), and Onboarding creates self-registered organizations the
-same way.
-
-### Mapping the static tree onto AM
-
-| Phase-0 static tree | Phase-6 AM tree |
-|---------------------|-----------------|
-| `type: root` / `organization` / `department` strings | GTS tenant types above, enforced by AM |
-| fixed UUIDs in YAML | root keeps `00000000-df51-…` via `bootstrap.root_id`; other ids are chosen by the seed (`child_id` in `CreateTenantRequest`), so the demo ids `6e6f7274-…` and `736f7574-…` can be kept |
-| universities `self_managed: true` | universities created with `self_managed: true` |
-| tree edited in three config files | tree edited through the AM API and the Vote Admin panel |
-| Keycloak users carry `tenant_id` set by the realm import | the Keycloak IdP plugin sets the immutable `tenant_id` attribute when AM provisions a user |
-
-Keeping the ids stable means the Keycloak demo users, seed data and e2e fixtures do not
-change at the switch.
-
-## Phase-0 state vs. target
-
-| Aspect | Phase 0 (now) | Phase 6+ |
-|--------|---------------|----------|
-| Tree source | `static-tr-plugin`, the six tenants of DESIGN §6.1 in YAML | AM + its TR plugin; seed and Onboarding create tenants |
-| Barriers | universities self-managed | universities self-managed |
-| Requests | all run as the root tenant (`auth_disabled: true`) | subject tenant from the JWT `tenant_id` claim |
-| Context tenant | not used | organization switcher → PEP context tenant |
-| Tenant types | free strings | GTS types with `allowed_parent_types` |
+The root id is toolkit-security's `DEFAULT_TENANT_ID`. Universities and faculties are not
+configuration: Onboarding creates the demo tree from `config/demo-data.json` at the first
+start, self-registered organizations at sign-up, and tenant admins create faculties in Vote
+Admin, all through AM. The demo ids `6e6f7274-…` and `736f7574-…` are fixed in the demo data,
+so tests and mocks can name them. Universities are self-managed; faculties are managed.
 
 ## Testing
 
-* Unit (phase 0, exists): `every_shipped_config_parses` in
-  `apps/votehub-server/src/tests.rs` loads the three configs, including the static tree.
-* API e2e (phase 6–7): a Southgate user gets `404` on a Northbridge election (ADR-0002); a
+* Unit: `every_shipped_config_parses` in `apps/votehub-server/src/tests.rs` loads the
+  three configs.
+* API e2e (`testing/e2e/identity.py`): the demo tree, and what each demo user may read.
+* API e2e (phase 7): a Southgate user gets `404` on a Northbridge election (ADR-0002); a
   university admin acts in a faculty through the context tenant; a faculty admin cannot act
   in the university or a sibling faculty (VH-ROLE-002); a root `product_support` user sees
   no Northbridge data through tenant APIs, only through admin resources (ADR-0003).
 * Isolation matrix: every VoteHub endpoint × {own tenant, child, parent, sibling account}
   (DESIGN §15).
-* Seed check: after `tools/seed`, `get_descendants(root, BarrierMode::Ignore)` returns the
+* Seed check: after the demo data is loaded, `get_descendants(root, BarrierMode::Ignore)` returns the
   DESIGN §6.1 tree.
 
 ## Open points
 
 * DESIGN §17 (1): RBAC timing; until RBAC lands, inheritance across faculties comes from
   the interim PDP (ADR-0004).
-* DESIGN §17 (10): wire format of the context tenant (header vs. path).
-* Tenant-type GTS ids and the root type's `idp_provisioning` value — phase 5.

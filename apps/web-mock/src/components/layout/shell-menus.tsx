@@ -4,7 +4,9 @@ import { Building2, Check, GitBranch, LogOut, Palette, UserCog } from "lucide-re
 import type { ComponentProps } from "react"
 import { useNavigate } from "react-router"
 
+import { isMock } from "@/api/mode"
 import { PANEL_ICONS } from "@/app/nav"
+import { signOut } from "@/auth/auth"
 import { MockBadge } from "@/components/common/mock-badge"
 import {
   DropdownMenuContent,
@@ -91,40 +93,42 @@ export function UserMenu(placement: Placement) {
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="gap-2">
-            <UserCog className="size-4" />
-            Demo persona
-            <MockBadge compact className="ml-auto" />
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="min-w-64">
-            <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Stands in for Keycloak sign-in
-            </DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={user.id}
-              onValueChange={(id) => {
-                switchUser(id)
-                navigate("/")
-              }}
-            >
-              {PERSONAS.map((id) => {
-                const u = userById(id)
-                if (!u) return null
-                return (
-                  <DropdownMenuRadioItem key={id} value={id}>
-                    <span className="grid leading-tight">
-                      <span>{u.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {[...new Set(u.roles.map((r) => ROLE_LABELS[r.role]))].join(", ")}
+        {PERSONAS.length > 0 && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className="gap-2">
+              <UserCog className="size-4" />
+              Demo persona
+              <MockBadge compact className="ml-auto" />
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="min-w-64">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                Stands in for Keycloak sign-in
+              </DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={user.id}
+                onValueChange={(id) => {
+                  switchUser(id)
+                  navigate("/")
+                }}
+              >
+                {PERSONAS.map((id) => {
+                  const u = userById(id)
+                  if (!u) return null
+                  return (
+                    <DropdownMenuRadioItem key={id} value={id}>
+                      <span className="grid leading-tight">
+                        <span>{u.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {[...new Set(u.roles.map((r) => ROLE_LABELS[r.role]))].join(", ")}
+                        </span>
                       </span>
-                    </span>
-                  </DropdownMenuRadioItem>
-                )
-              })}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+                    </DropdownMenuRadioItem>
+                  )
+                })}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="gap-2">
             <Palette className="size-4" />
@@ -153,7 +157,7 @@ export function UserMenu(placement: Placement) {
         </DropdownMenuSub>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem className="gap-2" disabled>
+      <DropdownMenuItem className="gap-2" disabled={isMock("access")} onSelect={() => void signOut()}>
         <LogOut className="size-4" />
         Sign out
       </DropdownMenuItem>

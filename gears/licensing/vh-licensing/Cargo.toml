@@ -24,9 +24,16 @@ anyhow = { workspace = true }
 async-trait = { workspace = true }
 authz-resolver-sdk = { workspace = true, features = ["rest-client"] }
 axum = { workspace = true }
+chrono = { workspace = true }
 gts = { workspace = true }
+sea-orm = { workspace = true }
+sea-orm-migration = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# `deps = [tenant_resolver]`: its `init` takes the `TenantResolverClient` that gear registers.
+tenant-resolver = { workspace = true }
+tenant-resolver-sdk = { workspace = true }
+toolkit-db = { workspace = true }
 toolkit-gts = { workspace = true }
 toolkit = { workspace = true }
 toolkit-canonical-errors = { workspace = true }
@@ -38,4 +45,5 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true }
+toolkit-db = { workspace = true, features = ["sqlite"] }
 vh-gear-support = { workspace = true, features = ["test-util"] }

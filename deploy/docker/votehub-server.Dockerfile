@@ -15,9 +15,14 @@ COPY Cargo.toml Cargo.lock ./
 COPY apps ./apps
 COPY libs ./libs
 COPY gears ./gears
+# Every branch and worktree on this machine shares the target cache. Cargo compares file
+# times, not contents, so sources older than another branch's build would look fresh:
+# touch them to rebuild the workspace crates (dependencies stay cached). The lock keeps a
+# parallel build from replacing the binary before it is copied.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/src/target \
-    cargo build --locked --release -p votehub-server \
+    --mount=type=cache,target=/src/target,sharing=locked \
+    find apps libs gears -type f -exec touch {} + \
+ && cargo build --locked --release -p votehub-server \
  && cp target/release/votehub-server /votehub-server
 
 FROM debian:trixie-slim

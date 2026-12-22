@@ -1,5 +1,6 @@
 import { Building2, ChevronRight, GitBranch, ShieldCheck, UsersRound } from "lucide-react"
 
+import { isMock } from "@/api/mode"
 import { PageHeader } from "@/components/common/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -71,7 +72,7 @@ export function OrganizationPage() {
             <TableRow>
               <TableHead className="pl-6">Role</TableHead>
               <TableHead>Where</TableHead>
-              <TableHead className="pr-6">Granted</TableHead>
+              {isMock("access") && <TableHead className="pr-6">Granted</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -91,7 +92,7 @@ export function OrganizationPage() {
                   )}
                 </TableCell>
                 <TableCell>{tenantById(r.tenantId)?.name}</TableCell>
-                <TableCell className="pr-6">
+                {isMock("access") && <TableCell className="pr-6">
                   {r.viaGroupId ? (
                     <span className="flex items-center gap-1.5 text-muted-foreground">
                       <UsersRound className="size-3.5" />
@@ -100,7 +101,7 @@ export function OrganizationPage() {
                   ) : (
                     <span className="text-muted-foreground">Directly</span>
                   )}
-                </TableCell>
+                </TableCell>}
               </TableRow>
             ))}
           </TableBody>
@@ -124,7 +125,7 @@ export function OrganizationPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{g.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {tenantById(g.tenantId)?.name} · {number(g.memberCount)} members
+                  {tenantById(g.tenantId)?.name} {g.memberCount > 0 && ` · ${number(g.memberCount)} members`}
                 </p>
               </div>
               {g.parentId && (

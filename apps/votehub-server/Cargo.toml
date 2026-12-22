@@ -28,16 +28,13 @@ grpc-hub = { workspace = true }
 service-discovery = { workspace = true }
 types-registry = { workspace = true }
 tenant-resolver = { workspace = true }
-static-tr-plugin = { workspace = true }
 authn-resolver = { workspace = true }
 static-authn-plugin = { workspace = true }
 authz-resolver = { workspace = true }
-static-authz-plugin = { workspace = true }
 oidc-authn-plugin = { workspace = true }
 account-management = { workspace = true }
 keycloak-idp-plugin = { workspace = true }
 static-idp-plugin = { workspace = true }
-tr-authz-plugin = { workspace = true }
 resource-group = { workspace = true }
 event-broker = { workspace = true }
 cluster = { workspace = true }
@@ -55,6 +52,7 @@ quota-enforcement-engine-most-restrictive = { workspace = true }
 
 
 # VoteHub gears (phase 5, docs/arch/gears.md §2).
+vh-access = { workspace = true }
 vh-elections = { workspace = true }
 vh-ballot-box = { workspace = true }
 vh-results = { workspace = true }

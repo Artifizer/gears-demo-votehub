@@ -8,8 +8,12 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "check": "tsc -b && oxlint",
-    "typecheck": "tsc -b --noEmit"
+    "check": "tsc -b && oxlint && node scripts/api-types.mjs --check",
+    "typecheck": "tsc -b --noEmit",
+    "dev:mock": "VITE_API_MODE=mock vite",
+    "api:types": "node scripts/api-types.mjs",
+    "e2e": "playwright test --project=local",
+    "e2e:launcher": "playwright test --project=launcher"
   },
   "dependencies": {
     "@fontsource-variable/archivo-narrow": "^5.3.1",
@@ -28,6 +32,8 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "lucide-react": "^1.94.0",
+    "oidc-client-ts": "^3.5.0",
+    "openapi-fetch": "^0.17.0",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -42,6 +48,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

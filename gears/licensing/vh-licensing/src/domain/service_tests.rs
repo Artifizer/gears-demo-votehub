@@ -1,30 +1,103 @@
 //! Every method asks the PDP for the resource type and action of
-//! docs/arch/authorization.md §4, then answers `Unimplemented` (phase 5).
+//! docs/arch/authorization.md §4; plans are assigned to the caller's account.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use toolkit_canonical_errors::CanonicalError;
+use toolkit_gts::gts_id;
+use toolkit_security::AccessScope;
 use uuid::Uuid;
 use vh_gear_support::testing::{RecordingPdp, user_context};
 use vh_licensing_sdk::LicensingApi;
-use vh_licensing_sdk::models::{NewAccount, PlanChange, PlanId};
+use vh_licensing_sdk::models::{Limits, NewAccount, PlanChange, PlanId};
 
+use super::effective;
+use crate::config::LicensingConfig;
 use crate::contract::LicensingLocalClient;
 use crate::domain::LicensingService;
-use toolkit_gts::gts_id;
+use crate::domain::ports::{AccountPlan, Accounts, Overrides, PlanStore, PortError};
 
 const LICENSE: &str = gts_id!("vh.votehub.licensing.license.v1~");
+/// The account of every tenant in these tests.
+const ACCOUNT: Uuid = Uuid::from_u128(0x77);
 
-fn client(pdp: &Arc<RecordingPdp>) -> LicensingLocalClient {
-    LicensingLocalClient::new(Arc::new(LicensingService::new(pdp.enforcer())))
+struct OneAccount;
+
+#[async_trait]
+impl Accounts for OneAccount {
+    async fn account_of(&self, _tenant_id: Uuid) -> Result<Uuid, PortError> {
+        Ok(ACCOUNT)
+    }
 }
 
-fn is_unimplemented<T>(result: &Result<T, CanonicalError>) -> bool {
-    matches!(result, Err(CanonicalError::Unimplemented { .. }))
+#[derive(Default)]
+struct MemoryStore(Mutex<Vec<AccountPlan>>);
+
+#[async_trait]
+impl PlanStore for MemoryStore {
+    async fn find(
+        &self,
+        _scope: &AccessScope,
+        account_id: Uuid,
+    ) -> Result<Option<AccountPlan>, PortError> {
+        Ok(self
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|p| p.account_id == account_id)
+            .cloned())
+    }
+
+    async fn assign(
+        &self,
+        _scope: &AccessScope,
+        account_id: Uuid,
+        plan: PlanId,
+        assigned_by: Uuid,
+    ) -> Result<AccountPlan, PortError> {
+        let row = AccountPlan {
+            account_id,
+            plan,
+            overrides: Overrides::default(),
+            assigned_by,
+            assigned_at: DateTime::<Utc>::UNIX_EPOCH,
+        };
+        let mut rows = self.0.lock().unwrap();
+        rows.retain(|p| p.account_id != account_id);
+        rows.push(row.clone());
+        Ok(row)
+    }
+
+    async fn assign_if_absent(
+        &self,
+        scope: &AccessScope,
+        account_id: Uuid,
+        plan: PlanId,
+        assigned_by: Uuid,
+    ) -> Result<AccountPlan, PortError> {
+        if let Some(held) = self.find(scope, account_id).await? {
+            return Ok(held);
+        }
+        self.assign(scope, account_id, plan, assigned_by).await
+    }
+}
+
+fn client(pdp: &Arc<RecordingPdp>) -> LicensingLocalClient {
+    let config = LicensingConfig::default();
+    LicensingLocalClient::new(Arc::new(LicensingService::new(
+        pdp.enforcer(),
+        config.catalog,
+        config.default_plan,
+        Arc::new(MemoryStore::default()),
+        Arc::new(OneAccount),
+    )))
 }
 
 #[tokio::test]
-async fn every_method_asks_the_pdp_then_answers_unimplemented() {
+async fn every_method_asks_the_pdp() {
     let pdp = RecordingPdp::permitting();
     let api = client(&pdp);
     let change = PlanChange {
@@ -33,16 +106,12 @@ async fn every_method_asks_the_pdp_then_answers_unimplemented() {
     let account = NewAccount {
         account_id: Uuid::from_u128(9),
     };
-
-    assert!(is_unimplemented(&api.get_catalog(user_context()).await));
-    assert!(is_unimplemented(&api.get_license(user_context()).await));
-    assert!(is_unimplemented(
-        &api.change_plan(user_context(), change).await
-    ));
-    assert!(is_unimplemented(
-        &api.provision_account(user_context(), account).await
-    ));
-
+    api.get_catalog(user_context()).await.unwrap();
+    api.get_license(user_context()).await.unwrap();
+    api.change_plan(user_context(), change).await.unwrap();
+    api.provision_account(user_context(), account)
+        .await
+        .unwrap();
     let expected: Vec<(String, String)> = [
         (gts_id!("vh.votehub.licensing.catalog.v1~"), "get"),
         (LICENSE, "get"),
@@ -56,11 +125,87 @@ async fn every_method_asks_the_pdp_then_answers_unimplemented() {
 }
 
 #[tokio::test]
-async fn a_refusal_is_permission_denied() {
-    let pdp = RecordingPdp::denying();
-    let result = client(&pdp).get_license(user_context()).await;
-    assert!(
-        matches!(result, Err(CanonicalError::PermissionDenied { .. })),
-        "{result:?}"
-    );
+async fn a_refusal_is_permission_denied_everywhere() {
+    let api = client(&RecordingPdp::denying());
+    let change = PlanChange {
+        plan: PlanId::TownHall,
+    };
+    let account = NewAccount {
+        account_id: Uuid::from_u128(9),
+    };
+    let refusals = [
+        api.get_catalog(user_context()).await.err(),
+        api.get_license(user_context()).await.err(),
+        api.change_plan(user_context(), change).await.err(),
+        api.provision_account(user_context(), account).await.err(),
+    ];
+    for refusal in refusals {
+        assert!(
+            matches!(refusal, Some(CanonicalError::PermissionDenied { .. })),
+            "{refusal:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_account_starts_on_the_default_plan_and_can_switch() {
+    let api = client(&RecordingPdp::permitting());
+    let before = api.get_license(user_context()).await.unwrap();
+    assert_eq!(before.account_id, ACCOUNT);
+    assert_eq!(before.plan, PlanId::ShowOfHands);
+    assert_eq!(before.changed_at, None);
+    api.change_plan(
+        user_context(),
+        PlanChange {
+            plan: PlanId::Referendum,
+        },
+    )
+    .await
+    .unwrap();
+    let after = api.get_license(user_context()).await.unwrap();
+    assert_eq!(after.plan, PlanId::Referendum);
+    assert_eq!(after.limits.voters_per_election, 10_000);
+    assert!(after.changed_at.is_some());
+}
+
+#[tokio::test]
+async fn provisioning_keeps_a_plan_the_account_holds() {
+    let api = client(&RecordingPdp::permitting());
+    api.change_plan(
+        user_context(),
+        PlanChange {
+            plan: PlanId::TownHall,
+        },
+    )
+    .await
+    .unwrap();
+    let again = api
+        .provision_account(
+            user_context(),
+            NewAccount {
+                account_id: ACCOUNT,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(again.plan, PlanId::TownHall);
+}
+
+#[test]
+fn overrides_win_over_the_plan_and_are_named() {
+    let plan = Limits {
+        voters_per_election: 25,
+        active_elections: 1,
+        secret_ballots: false,
+    };
+    let overrides = Overrides {
+        active_elections: Some(3),
+        secret_ballots: Some(true),
+        ..Overrides::default()
+    };
+    let (limits, names) = effective(plan, overrides);
+    assert_eq!(limits.voters_per_election, 25);
+    assert_eq!(limits.active_elections, 3);
+    assert!(limits.secret_ballots);
+    assert_eq!(names, ["active_elections", "secret_ballots"]);
 }

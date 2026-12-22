@@ -7,6 +7,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
+use vh_access_sdk::models::Role;
 
 /// An email and password sign-up. `Debug` hides the password.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -32,10 +33,11 @@ impl fmt::Debug for NewSignup {
     }
 }
 
-/// Completion of a first social sign-in. `Debug` hides the token.
+/// Completion of a first social sign-in: the user signed in through GitHub or Google and
+/// belongs to no organization yet. `Debug` hides the token.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct SocialSignup {
-    /// Signed, short-lived Keycloak token carrying the provider's verified email and name.
+    /// The access token of that sign-in; Keycloak confirms whose it is.
     pub token: String,
     /// Name of the new organization (AM tenant).
     pub organization: String,
@@ -78,28 +80,44 @@ pub struct SignupConfig {
     pub social_providers: Vec<String>,
 }
 
-/// A user to create with an already-verified email and no password.
+/// The user behind an access token, as the identity provider reports it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VerifiedUser {
-    /// Tenant the user belongs to.
-    pub tenant_id: Uuid,
-    /// Verified email.
+pub struct SignedInIdentity {
+    /// User id at the identity provider.
+    pub user_id: Uuid,
+    /// Email.
     pub email: String,
-    /// Full name.
-    pub name: String,
+    /// Whether the address is confirmed.
+    pub email_verified: bool,
+    /// The organization or faculty the user already belongs to.
+    pub tenant_id: Option<Uuid>,
 }
 
-/// The identity a social provider vouched for, read from a broker token.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BrokeredIdentity {
-    /// Keycloak identity provider alias (`github`, `google`).
-    pub provider: String,
-    /// The user's id at the provider.
-    pub subject: String,
-    /// Verified email.
+/// An invitation of a new user to the caller's organization.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct NewInvitation {
+    /// Tenant (organization or faculty) the user belongs to.
+    pub tenant_id: Uuid,
+    /// Email; the set-password link goes there.
     pub email: String,
-    /// Full name.
-    pub name: String,
+    /// Given name.
+    pub first_name: String,
+    /// Family name.
+    pub last_name: String,
+    /// Roles to assign at `tenant_id`.
+    #[serde(default)]
+    pub roles: Vec<Role>,
+}
+
+/// A user who was invited.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct Invitation {
+    /// The new user.
+    pub user_id: Uuid,
+    /// Tenant the user belongs to.
+    pub tenant_id: Uuid,
+    /// Email the link was sent to.
+    pub email: String,
 }
 
 // `OperationBuilder` accepts only DTOs marked as API DTOs; the derives above do the
@@ -107,8 +125,10 @@ pub struct BrokeredIdentity {
 mod api_dto_markers {
     use toolkit::api::api_dto::{RequestApiDto, ResponseApiDto};
 
-    use super::{NewSignup, SignupAccepted, SignupConfig, SocialSignup};
+    use super::{Invitation, NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup};
 
+    impl RequestApiDto for NewInvitation {}
+    impl ResponseApiDto for Invitation {}
     impl RequestApiDto for NewSignup {}
     impl RequestApiDto for SocialSignup {}
     impl ResponseApiDto for SignupAccepted {}

@@ -6,7 +6,8 @@ import { RouterProvider } from "react-router"
 import { router } from "@/app/router"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { SessionProvider } from "@/lib/session"
+import { startAuth } from "@/auth/auth"
+import { loadConfig } from "@/auth/config"
 import { ThemeProvider } from "@/lib/theme"
 import { SkinProvider, preloadSkins } from "@/skins/skin-provider"
 
@@ -20,6 +21,8 @@ const queryClient = new QueryClient({
 const root = document.getElementById("root")
 if (!root) throw new Error("#root is missing from index.html")
 
+await loadConfig()
+await startAuth()
 await preloadSkins()
 
 createRoot(root).render(
@@ -27,12 +30,10 @@ createRoot(root).render(
     <ThemeProvider defaultTheme="light">
       <SkinProvider>
         <QueryClientProvider client={queryClient}>
-          <SessionProvider>
-            <TooltipProvider delayDuration={200}>
-              <RouterProvider router={router} />
-              <Toaster position="bottom-right" />
-            </TooltipProvider>
-          </SessionProvider>
+          <TooltipProvider delayDuration={200}>
+            <RouterProvider router={router} />
+            <Toaster position="bottom-right" />
+          </TooltipProvider>
         </QueryClientProvider>
       </SkinProvider>
     </ThemeProvider>

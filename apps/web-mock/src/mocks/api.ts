@@ -1,6 +1,6 @@
-// In-memory mock of the VoteHub gear APIs, called through TanStack Query. When the
-// merged OpenAPI from plan phase 5 lands, these functions are replaced by the typed
-// client (openapi-fetch) with MSW handlers behind it, per gear (`VITE_API_<GEAR>`).
+// In-memory mock of the VoteHub gear APIs, called through TanStack Query. A gear
+// leaves the mock when it is built: `src/api` then calls it through the typed client
+// (`VITE_API_<GEAR>=mock|live`, see src/api/mode.ts).
 
 import { elections, groups, participations, results, tenants, users } from "./data"
 import type { Answers, Election, Group, Participation, Tenant, User, VotingView } from "./types"

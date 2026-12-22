@@ -1,5 +1,5 @@
-// Shapes used by the mock. They follow DESIGN §7 and will be replaced by the types
-// generated from the merged OpenAPI (plan phase 5) once it exists.
+// Shapes used by the mock. They follow DESIGN §7. Live calls use
+// the types generated from the OpenAPI document (src/api/schema.d.ts).
 
 export type TenantKind = "root" | "university" | "faculty"
 export type PlanId = "show_of_hands" | "town_hall" | "referendum"

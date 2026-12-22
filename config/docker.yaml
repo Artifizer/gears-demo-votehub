@@ -25,9 +25,8 @@ gears:
       prefix_path: "/cf"
       enable_docs: true
       cors_enabled: true
-      # Phase 0: no sign-in yet; requests run as the root tenant. Phase 6 turns this
-      # off and validates Keycloak JWTs with the OIDC AuthN plugin (DESIGN §6.2).
-      auth_disabled: true
+      # Every route needs a bearer token, except the ones declared anonymous.
+      auth_disabled: false
       # Quota Resolver's `POST /quota-resolver/v1/quota-state` names this zone; the
       # gateway refuses to start without it (documented in Quota Resolver's README).
       rate_limit_zones:
@@ -64,9 +63,13 @@ gears:
           allowed_vendors: [vh]
         "gts.cf.core.rg.group_membership.v1~vh.votehub.*":
           allowed_vendors: [vh]
+        "gts.cf.core.am.tenant_type.v1~vh.votehub.*":
+          allowed_vendors: [vh]
         "gts.cf.core.lic.res.v1~vh.votehub.*":
           allowed_vendors: [vh]
         "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.toolkit.plugins.plugin.v1~cf.core.authz_resolver.plugin.v1~vh.votehub.*":
           allowed_vendors: [vh]
         "gts.cf.toolkit.authz.permission.v1~vh.votehub.*":
           allowed_vendors: [vh]
@@ -76,82 +79,44 @@ gears:
   static-authn-plugin:
     config:
       vendor: "constructorfabric"
-      priority: 100
-      mode: accept_all
+      # Never used: the OIDC plugin wins. Without a token table it refuses everyone.
+      priority: 200
+      mode: static_tokens
+      tokens: []
   authz-resolver:
     config:
       vendor: "constructorfabric"
-  static-authz-plugin:
-    config:
-      vendor: "constructorfabric"
-      priority: 100
   tenant-resolver:
     config:
       vendor: "constructorfabric"
-  # Stand-in for the Account Management tenant tree until phase 6 (DESIGN §6.1):
-  # root tenant -> two universities (self-managed: isolation barriers) -> faculties.
-  static-tr-plugin:
-    config:
-      vendor: "constructorfabric"
-      priority: 100
-      tenants:
-        - id: "00000000-df51-5b42-9538-d2b56b7ee953"
-          name: "VoteHub Platform"
-          status: active
-          type: root
-        - id: "6e6f7274-6862-4000-8000-000000000001"
-          name: "Northbridge University"
-          status: active
-          type: organization
-          self_managed: true
-          parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
-        - id: "6e6f7274-6862-4000-8000-000000000002"
-          name: "Faculty of Engineering"
-          status: active
-          type: department
-          parent_id: "6e6f7274-6862-4000-8000-000000000001"
-        - id: "736f7574-6867-4000-8000-000000000001"
-          name: "Southgate University"
-          status: active
-          type: organization
-          self_managed: true
-          parent_id: "00000000-df51-5b42-9538-d2b56b7ee953"
-        - id: "6e6f7274-6862-4000-8000-000000000003"
-          name: "Faculty of Sciences"
-          status: active
-          type: department
-          parent_id: "6e6f7274-6862-4000-8000-000000000001"
-        - id: "736f7574-6867-4000-8000-000000000002"
-          name: "School of Law"
-          status: active
-          type: department
-          parent_id: "736f7574-6867-4000-8000-000000000001"
 
   # ---- Platform gears wired in phase 4 (docs/arch/gears.md §1) ----
-  # Identity and access. The OIDC AuthN plugin and the TR AuthZ plugin sit behind the
-  # static plugins (lowest priority wins) until phase 6 swaps the priorities.
+  # Identity and access: Keycloak signs users in (ADR-0018), the OIDC plugin checks its
+  # tokens on every request.
   oidc-authn-plugin:
     config:
       vendor: "constructorfabric"
-      priority: 200
-      # The plugin refuses plain-HTTP issuers (docs/PLATFORM-GAPS.md PG-12): phase 6
-      # puts the launcher's Keycloak behind TLS on this address.
+      priority: 10
       jwt:
         supported_algorithms: ["RS256"]
+        expected_audience: ["votehub-api"]
+        require_audience: true
+        # Browsers know Keycloak as http://localhost, so that is what `iss` says (the plugin
+        # takes a non-HTTPS issuer only as an anchored pattern). The server reads the
+        # signing keys inside the compose network, over HTTPS (docs/PLATFORM-GAPS.md PG-12).
         trusted_issuers:
-          - issuer: "https://localhost:8543/realms/votehub"
+          - issuer_pattern: "http://localhost:[0-9]+/realms/votehub"
+            discovery_url: "https://keycloak:8443/realms/votehub"
         claim_mapping:
           subject_id: "sub"
           subject_tenant_id: "tenant_id"
+      http_client:
+        custom_ca_certificate_paths: ["/certs/ca.crt"]
       # Required by the plugin even though VoteHub has no service-to-service calls
       # through it yet (docs/PLATFORM-GAPS.md PG-23).
       s2s_oauth:
-        discovery_url: "https://localhost:8543/realms/votehub"
+        discovery_url: "https://keycloak:8443/realms/votehub"
         default_subject_type: "gts.cf.core.security.subject_user.v1~"
-  tr-authz-plugin:
-    config:
-      vendor: "constructorfabric"
-      priority: 200
   account-management:
     database:
       server: "postgres"
@@ -159,23 +124,46 @@ gears:
     config:
       root_tenant_type:
         gts_id: "gts.cf.core.am.tenant_type.v1~cf.core.am.platform.v1~"
-        idp_provisioning: false
+        idp_provisioning: true
       bootstrap:
         root_id: "00000000-df51-5b42-9538-d2b56b7ee953"
         root_name: "VoteHub Platform"
         strict: true
+        # The root tenant shares the realm with every organization; its first user is
+        # the product administrator from the realm file.
+        root_tenant_metadata:
+          mode: shared
+          realm_name: "votehub"
+          admin_user_id: "00000000-7668-5b42-9538-61646d696e00"
+      # Account Management serves the tenant tree to Tenant Resolver.
+      tr_plugin:
+        enabled: true
+        vendor: "constructorfabric"
+        priority: 10
       idp:
         vendor: "constructorfabric"
         required: true
-  # AM needs an IdP plugin even to bootstrap the root tenant (PG-14). The echo plugin stands
-  # in until phase 6 enables the Keycloak plugin against the launcher (ADR-0018).
+  # Users live in Keycloak. The echo plugin is linked for dev and e2e only.
   static-idp-plugin:
     config:
       vendor: "constructorfabric"
-      priority: 100
+      priority: 200
   keycloak-idp-plugin:
     config:
-      enabled: false
+      vendor: "constructorfabric"
+      priority: 10
+      security_context:
+        platform_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      keycloak:
+        base_url: "http://keycloak:8076/"
+        bootstrap_admin:
+          client_secret: "${VOTEHUB_KEYCLOAK_BOOTSTRAP_SECRET}"
+        realm_admin:
+          default_shared_realm_secret: "${VOTEHUB_KEYCLOAK_REALM_ADMIN_SECRET}"
+      tenant_facade:
+        tenant_group_root: "/tenants"
+      user_facade:
+        default_user_required_actions: ["VERIFY_EMAIL"]
   resource-group:
     database:
       server: "postgres"
@@ -225,8 +213,8 @@ gears:
     config:
       secrets: []
   # Licensing and quotas (ADR-0007, docs/arch/licensing.md). License Enforcement is
-  # the License Resolver's backend; vh-licensing issues the grants from phase 6, so
-  # every check is denied until then.
+  # the License Resolver's backend; vh-licensing projects
+  # the plans onto it in phase 7, so every check is denied until then.
   license-resolver:
     config:
       vendor: "constructorfabric"
@@ -275,11 +263,42 @@ gears:
   method-rating:
     # Voting method plugin: rating
     config: {}
+  # Roles, and the policy decision point behind every PEP call (ADR-0004).
+  access:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      vendor: "constructorfabric"
+      priority: 10
+      # Assignments no API can make or withdraw: the product administrator, and the
+      # identity Onboarding provisions organizations with.
+      bootstrap_assignments:
+        - subject_id: "00000000-7668-5b42-9538-61646d696e00"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin
+        - subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: platform_operator
   onboarding:
-    # Onboarding: public self-service sign-up
-    config: {}
+    # Onboarding: public self-service sign-up, invitations, demo data
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      service_subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
+      demo_data: "/etc/votehub/demo-data.json"
+      # Emails and social sign-ups; the client may manage users only.
+      keycloak:
+        base_url: "http://keycloak:8076/"
+        realm: "votehub"
+        client_id: "votehub-onboarding"
+        client_secret: "${VOTEHUB_KEYCLOAK_ONBOARDING_SECRET}"
+        web_client_id: "votehub-web"
+        web_url: "${VOTEHUB_WEB_URL}"
   licensing:
     # Licensing: plan catalog and account plans
+    database:
+      server: "postgres"
+      dbname: "votehub"
     config: {}
   product-admin:
     # Product Admin: admin-resource registry, audit

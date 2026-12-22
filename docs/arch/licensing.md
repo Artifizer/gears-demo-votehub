@@ -170,8 +170,8 @@ never gets more than its last applied plan or the new one.
 
 ## 4. Configuration
 
-Catalog file `config/licensing.yaml` (proposed schema; validated against a JSON schema
-at start, a broken catalog fails boot):
+Proposed catalog file (phase 6 keeps the catalog in the gear's configuration, see §5; a
+broken catalog fails boot):
 
 ```yaml
 version: 1
@@ -215,14 +215,17 @@ gears:
       projection_retry: { initial: "1s", max: "60s" }
 ```
 
-## 5. Phase-0 state vs. target
+## 5. State after phase 6 vs. target
 
-| Aspect | Phase 0 (now) | Target |
-|--------|---------------|--------|
-| `vh-licensing` | not present | gear with catalog, account plans, License API |
-| License / Quota gears | not linked in `apps/votehub-server/src/registered_gears.rs` | License Resolver + License Enforcement, Quota Resolver + Quota Enforcement |
+| Aspect | Now | Target (phase 7) |
+|--------|-----|------------------|
+| `vh-licensing` | catalog in the gear's configuration (`gears.licensing.config.catalog`; the three tiers are the default), plan per account in `vh_licensing_account_plans`, License API | overrides, `plan_changed` event |
+| License / Quota gears | linked, no grants and no caps, so every check is denied | plans projected onto them |
 | Checks | none | schedule/open/cast as in §3.2 |
-| License page | — | mock in phase 6 (`MOCK` badge), live once `vh-licensing` lands |
+| License page | plan, catalog and plan change are live; usage is `MOCK` | live |
+
+The account is the caller's organization: a faculty administrator reads the university's
+licence and cannot change it.
 
 ## 6. Testing
 

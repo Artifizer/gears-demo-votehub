@@ -182,6 +182,7 @@ Crate prefix `vh-`; each gear has `<name>-sdk` (contracts, models, remote client
 | **Voting methods** (`vh-method-single`, `vh-method-multiple`, `vh-method-rating`) | in-process plugins: ballot validation, counting rules, JSON schemas for the voting form and results; registered in Types Registry | Types Registry |
 | **Onboarding** (`vh-onboarding`) | self-service sign-up: creates the organization (AM tenant) and provisions the user through AM, then hands email confirmation to Keycloak; completes first social sign-ins (§6.5) | AM, Keycloak (through AM's IdP plugin), licensing, CredStore (service-account secret) |
 | **Licensing** (`vh-licensing`) | plan catalog (three tiers), plan per account, License API; projects plans onto platform License Enforcement grants and Quota Enforcement caps | License / Quota resolvers, AM |
+| **Access** (`vh-access`) | interim role store and policy decision point until platform RBAC ships ([ADR-0004](ADR/0004-authorization-rbac-and-resource-groups.md)): role matrix, assignments to users and groups, the caller's own access | AM, Resource Group, AuthZ Resolver |
 | **Product Admin** (`vh-product-admin`) | the Django-admin-like backend: registry of admin resources contributed by every gear, cross-tenant search, metadata view/edit (never secrets, never ballot choices), audit | every VoteHub SDK, AM, RBAC |
 
 Layout of each implementation crate:
@@ -227,9 +228,8 @@ flowchart TD
   tenant (AM's model). Membership of other units is expressed through **groups** and
   **role assignments at a sub-tenant**, not by moving users.
 * The root tenant id is toolkit-security's default tenant id
-  (`00000000-df51-5b42-9538-d2b56b7ee953`), already used by the phase-0 static tree; in
-  phase 6 AM's `bootstrap.root_id` and the Keycloak IdP plugin's platform tenant id are
-  set to the same value.
+  (`00000000-df51-5b42-9538-d2b56b7ee953`); AM's `bootstrap.root_id` and the Keycloak IdP
+  plugin's platform tenant id are set to the same value.
 * Universities are **self-managed** (isolation barriers); faculties are managed.
 * Two ways in, both provisioned **through AM** (§6.5): **self-registration** (a new user
   creates a new organization) and **invitation** (a tenant admin adds a user to theirs).
@@ -307,7 +307,7 @@ with a service account, so self-registration still produces an AM tenant and an 
 
 ```mermaid
 sequenceDiagram
-    participant U as New user (SPA /signup)
+    participant U as New user (SPA /sign-up)
     participant O as vh-onboarding (public route)
     participant AM as Account Management
     participant KC as Keycloak (via AM IdP plugin)
@@ -320,6 +320,7 @@ sequenceDiagram
     O->>AM: assign roles tenant_admin, election_manager, voter (RBAC)
     O->>L: provision account on show_of_hands
     O-->>U: 202 "check your email"
+    O->>KC: send the verification email
     KC-->>U: verification email (Mailpit on desktop)
     U->>KC: click link → email verified → sign in (OIDC)
 ```
@@ -327,32 +328,31 @@ sequenceDiagram
 * Keycloak refuses to issue tokens until the email is verified (*Verify Email* required
   action), so an unconfirmed account cannot use the API. *Resend* is on the Keycloak page.
 * If any step fails after the tenant is created, Onboarding deletes the tenant
-  (compensation) and answers 5xx; the steps are idempotent by sign-up id.
+  (compensation) and answers 5xx; the user simply signs up again.
 * `allow_self_registration: false` hides the sign-up page and disables the route.
 
 **Forgot password**: Keycloak's own flow on the sign-in page (email with a reset link,
 token lifetime from the realm). No VoteHub code.
 
-**Invitation** (who triggers Keycloak's set-password email is still to confirm, §17 item 5): a tenant admin calls AM to provision the user in their tenant with
-required actions *Verify email* + *Update password*; Keycloak emails the link; Notification
-Manager adds a VoteHub-branded welcome message.
+**Invitation**: a tenant admin invites a user through Onboarding
+(`POST /cf/onboarding/v1/invitations`), which provisions the user through AM, assigns the
+roles and asks Keycloak to email a link for *Verify email* + *Update password*. Notification
+Manager adds a VoteHub-branded welcome message (phase 7).
 
 **Social login (GitHub, Google)** through Keycloak identity brokering:
 
 1. *Existing user*: Keycloak's first-broker-login flow links the provider identity to the
    user with the same **verified** email (Keycloak *Automatically link existing first
    login user* only on verified emails), then signs in.
-2. *New user*: the first-broker-login flow is configured **not** to create users; it
-   redirects to `/signup/social` with a signed, short-lived Keycloak token carrying the
-   provider's verified email and name. The user enters an organization name; Onboarding
-   provisions tenant + user through AM (email already verified, no password), then links
-   the brokered identity to the new user through the Keycloak IdP plugin. The user is
-   signed in.
+2. *New user*: Keycloak creates the user from the provider's verified email, without a
+   tenant. The API refuses such a token, so the SPA asks for an organization name
+   (`/sign-up/organization`) and calls `POST /cf/onboarding/v1/signups/social`. Onboarding
+   creates the tenant through AM and binds the user to it; the SPA renews its token and the
+   user is in.
 
-Step 2's "link brokered identity" and "create user with verified email and no password"
-go beyond AM's current IdP contract. VoteHub keeps them behind a `SelfSignupIdpV1` trait
-implemented for Keycloak and files the gap upstream (DESIGN §17), so the logic can move
-into AM's Keycloak plugin later.
+Binding an existing Keycloak user to a tenant goes beyond AM's IdP contract. VoteHub keeps
+it behind a `SelfSignupIdpV1` trait implemented for Keycloak and has filed the gap upstream
+(PG-03), so the logic can move into AM's Keycloak plugin later.
 
 ### 6.6 Groups and sending elections to groups
 
@@ -696,7 +696,8 @@ only VoteHub route that creates users, because it runs before the caller has a t
 * React 19, Vite, TypeScript (strict), Tailwind CSS, shadcn/ui, React Router, TanStack
   Query, React Hook Form + Zod, Recharts (shadcn charts), `oidc-client-ts` for Keycloak
   sign-in, typed client from the gateway's OpenAPI (`openapi-typescript` +
-  `openapi-fetch`), MSW for not-yet-built endpoints.
+  `openapi-fetch`), in-memory mocks for not-yet-built gears (`src/mocks`; not MSW, see
+  PLAN §6.1).
 * One SPA, four role-gated areas: `/vote/:id`, `/me`, `/admin` (Vote Admin), `/product`
   (Product Admin). Route guards read the caller's roles; the server enforces everything.
 * **Vote Admin** screens: elections (builder with method-specific question editors driven
@@ -720,11 +721,11 @@ only VoteHub route that creates users, because it runs before the caller has a t
 * **Groups**: Vote Admin → Groups (tree, members, nested groups, role assignment to a
   group) on the Resource Group and RBAC APIs; the election builder's *Send to* step picks
   groups and shows the resolved member count.
-* **Sign-up**: `/signup` (email, name, organization, password) and `/signup/social`
-  (organization name after a first GitHub/Google sign-in) are VoteHub pages; sign-in,
+* **Sign-up**: `/sign-up` (email, name, organization, password) and
+  `/sign-up/organization` (organization name after a first social sign-in) are VoteHub pages; sign-in,
   email confirmation and password reset are Keycloak pages with the VoteHub theme.
 * Mock mode: `VITE_API_<GEAR>=mock|live`; every mock-backed screen shows a `MOCK` badge.
-  The mock includes a fake live stream (MSW-driven timer) with the same event shapes.
+  The mock includes a fake live stream (timer-driven) with the same event shapes.
 
 ---
 
@@ -736,9 +737,9 @@ only VoteHub route that creates users, because it runs before the caller has a t
 |---------|---------|------------|
 | Processes | `votehub-server` (all gears in-process) | Flight Control pod; IAM, Event Broker, CredStore, OAGW pods; one pod per VoteHub gear |
 | Launcher | `make demo` / `docker compose up`: Postgres, Keycloak (realm import with seed users), OpenBao, Mailpit + HTTP receiver, server, web | Helm umbrella chart `votehub` depending on platform charts |
-| Seed | `tools/seed` creates both universities, groups, roles, elections via public APIs | same job as a Helm hook |
+| Seed | Onboarding loads `config/demo-data.json` (universities, users, groups, roles, plans) at the first start; elections follow in phase 7 | same setting |
 | Event Broker | standalone topology (in-process cluster provider, Postgres storage backend) | cluster topology: ≥ 2 ingest, ≥ 2 delivery, 1 dispatcher; shared durable backend; Cluster provider |
-| Keycloak | container with realm import (VoteHub theme, verify email, forgot password, brute force, GitHub/Google IdPs off unless client ids set); SMTP → Mailpit | Keycloak Helm chart (or customer's Keycloak); SMTP relay |
+| Keycloak | container with realm import (VoteHub theme, verify email, forgot password, brute force, GitHub/Google IdPs off unless client ids set, a second realm as demo social provider); SMTP → Mailpit | Keycloak Helm chart (or customer's Keycloak); SMTP relay |
 | Offline | images pulled once; no external calls (CDNs); social login is the one feature that needs the internet | — |
 | Observability | logs, OpenTelemetry traces (no ballot choices), metrics, `/health`, `/ready` | same + ServiceMonitors |
 
@@ -785,17 +786,17 @@ with its decision.
 
 | # | Question | Owner | Upstream | Needed by | Status |
 |---|----------|-------|----------|-----------|--------|
-| 1 | RBAC and AM-owned groups land during 1.0: confirm the interim PDP plan (ADR-0004) and the switch-over criteria. RBAC is not in gears-rust yet, and today's authz plugins (static, tenant-resolver based) give tenant isolation but no role matrix, so the interim needs a small VoteHub PDP plugin with a role table from configuration (see ADR-0004's phase-3 note). | VoteHub maintainers, with the RBAC and Account Management owners | gears-rust#4320, #6334, #6331 | phase 6 (role assignments) | open |
+| 1 | RBAC and AM-owned groups land during 1.0: confirm the interim PDP plan (ADR-0004) and the switch-over criteria. RBAC is not in gears-rust yet, and today's authz plugins (static, tenant-resolver based) give tenant isolation but no role matrix, so the interim needs a small VoteHub PDP plugin with a role table (see ADR-0004). Built in phase 6 as `vh-access`; the switch-over criteria are open. | VoteHub maintainers, with the RBAC and Account Management owners | gears-rust#4320, #6334, #6331 | phase 6 (role assignments) | open |
 | 2 | Can License Enforcement and Quota Enforcement express the tiers as designed, or does `vh-licensing` keep its own counters for the demo? (ADR-0007) | VoteHub maintainers, with the License / Quota Enforcement owners | gears-rust#5448 (licensing rows) | phase 6 (`vh-licensing`) | open |
 | 3 | Keycloak realm layout: one realm with organizations vs. realm per top-level tenant. | Account Management owners (Keycloak IdP plugin) | AM Keycloak IdP plugin | phase 6 (sign-in) | **decided for the demo**: one realm (`votehub`), as the phase-0 launcher imports; follow the IdP plugin if it requires otherwise |
 | 4 | Resubmission (change vote before close) for open elections? | Product (PRD) | — | — | **resolved**: no resubmission (PRD D4); `allow_resubmission` removed from §7.1 |
-| 5 | **Self-service onboarding in AM**: AM is invite-only and its IdP contract cannot create a user with an already-verified email and no password, or link a brokered (social) identity; it also has no hook that sends Keycloak's set-password (execute-actions) email for invitations. VoteHub implements both in `vh-onboarding` behind `SelfSignupIdpV1` (ADR-0018). | VoteHub maintainers file the proposal; Account Management owners decide | to be filed against Account Management | phase 6 (sign-up) | open |
+| 5 | **Self-service onboarding in AM**: AM is invite-only and its IdP contract cannot create a user with an already-verified email and no password, or link a brokered (social) identity; it also has no hook that sends Keycloak's set-password (execute-actions) email for invitations. VoteHub implements both in `vh-onboarding` behind `SelfSignupIdpV1` (ADR-0018). | VoteHub maintainers file the proposal; Account Management owners decide | gears-rust#6877 | phase 6 (sign-up) | open upstream; works in VoteHub |
 | 6 | **Event Broker consumers**: JOIN filters and per-tab anonymous groups at dashboard scale (hundreds of open tabs); named consumer groups answer `501` today, which also blocks the backend groups of §11.2 (interim: anonymous groups whose ids each gear stores). Without JOIN filters, `public_tally_updated` reaches every voter of the tenant and turnout reaches managers of other collections (client-side filtering only); the fallback Results Engine SSE relay enforces both (ADR-0016). | Event Broker owners; VoteHub maintainers own the fallback | gears-rust#5978, #5702 | phase 7 (live updates) | open |
 | 7 | The Vault / OpenBao CredStore plugin is in gears-rust but not published on crates.io; the desktop launcher needs it for webhook credentials (ADR-0014). | CredStore owners | to be filed against CredStore | phase 7 (Notification Manager) | open; interim: static CredStore plugin on the desktop |
 | 8 | Flight Control is an application in gears-rust, not a published crate or image; the Kubernetes shape needs an image and a Helm chart (ADR-0015). | Flight Control owners | to be filed against Flight Control | phase 8 (Helm) | open |
 | 9 | Quota Enforcement refuses a cap below the amount in use (`CAP_BELOW_CONSUMED`), which conflicts with "downgrades are never blocked" (PRD VH-LIC-008). Interim: cap = max(new limit, in use), lowered as units return; ask upstream for a cap that only blocks new debits. | VoteHub maintainers file; Quota Enforcement owners decide | to be filed against Quota Enforcement | phase 6 (`vh-licensing`) | open; workaround in arch/licensing.md |
-| 10 | How the context tenant (acting in a faculty) travels from the SPA to the PEP: header or path parameter. `SecurityContext` has no context-tenant field; the PEP sets `context_tenant_id` on the authz request. | VoteHub maintainers, with the API Gateway / AuthZ Resolver owners | — | phase 6 (organization switcher) | open |
-| 11 | Barrier crossing for product roles: the PEP chooses the barrier mode in the request, so the policy must refuse `ignore` for everyone except product roles on `gts.vh.votehub.admin.*` (ADR-0003). | VoteHub maintainers, with the AuthZ Resolver / RBAC owners | gears-rust#4320 | phase 6 (Product Admin) | open |
+| 10 | How the context tenant (acting in a faculty) travels from the SPA to the PEP: header or path parameter. `SecurityContext` has no context-tenant field; the PEP sets `context_tenant_id` on the authz request. | VoteHub maintainers, with the API Gateway / AuthZ Resolver owners | gears-rust#6881 | phase 6 (organization switcher) | **decided for VoteHub**: path, query or body, no header |
+| 11 | Barrier crossing for product roles: the PEP chooses the barrier mode in the request, so the policy must refuse `ignore` for everyone except product roles on `gts.vh.votehub.admin.*` (ADR-0003). | VoteHub maintainers, with the AuthZ Resolver / RBAC owners | gears-rust#4320 | phase 6 (Product Admin) | done in `vh-access`; open for RBAC |
 | 12 | `only_mine` matches only events whose `subject_tenant` is the caller's own tenant, so an `invited` event for a faculty election does not reach a voter whose home tenant is the university. Proposal: personal events (`invited`, `released_to_voter`) use the recipient's tenant as `subject_tenant`. | VoteHub maintainers, with the Event Broker owners | — | phase 7 (live updates) | open |
 | 13 | Event Broker's server image for the Kubernetes shape (`event-broker-server` is not published). | Event Broker owners | to be filed against Event Broker | phase 8 (Helm) | open |
 | 14 | `cf-gears-test-containers` is not published; VoteHub's DB-behaviour tests need it or the plain `testcontainers` crate. | VoteHub maintainers; ToolKit owners for publishing | to be filed against gears-rust | phase 7 (DB tests) | open |

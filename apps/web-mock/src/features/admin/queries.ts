@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { adminApi } from "@/mocks/admin-api"
+import { adminApi } from "@/api/admin"
 
 import { useAdminContext } from "./common"
 
@@ -26,6 +26,11 @@ export function useDirectory() {
 export function useGroups() {
   const { org } = useAdminContext()
   return useQuery({ queryKey: ["admin", "groups", org.id], queryFn: () => adminApi.groups(org.id) })
+}
+
+export function useRoleAssignments() {
+  const { org } = useAdminContext()
+  return useQuery({ queryKey: ["admin", "roles", org.id], queryFn: () => adminApi.roleAssignments(org.id) })
 }
 
 export function useLicense() {

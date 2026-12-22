@@ -1,35 +1,59 @@
-//! `SelfSignupIdpV1`: identity-provider operations of self-service sign-up that AM's IdP
-//! contract does not offer (DESIGN §6.5, §17 item 5; docs/PLATFORM-GAPS.md PG-03).
+//! `SelfSignupIdpV1`: identity-provider operations of sign-up and invitation that AM's
+//! IdP contract does not offer (DESIGN §6.5, §17 item 5; docs/PLATFORM-GAPS.md PG-03).
 
 use async_trait::async_trait;
 use toolkit_canonical_errors::CanonicalError;
 use uuid::Uuid;
 
-use crate::models::{BrokeredIdentity, VerifiedUser};
+use crate::models::SignedInIdentity;
 
 /// The identity provider behind Onboarding (Keycloak today).
 #[async_trait]
 pub trait SelfSignupIdpV1: Send + Sync {
-    /// Reads and checks a first-broker-login token (signature, audience, expiry).
+    /// The user an access token belongs to, as the identity provider reports it. The
+    /// provider checks the token; a user signed in through GitHub or Google has no
+    /// tenant yet.
     ///
     /// # Errors
-    /// `Unauthenticated` for an invalid or expired token.
-    async fn read_broker_token(&self, token: &str) -> Result<BrokeredIdentity, CanonicalError>;
+    /// `Unauthenticated` for an invalid or expired token, `FailedPrecondition` when the
+    /// deployment has no such provider, `ServiceUnavailable`.
+    async fn identify(&self, access_token: &str) -> Result<SignedInIdentity, CanonicalError>;
 
-    /// Creates a user with a verified email and no password in the tenant; returns the
-    /// user id.
+    /// Mails the user a link that confirms the address.
     ///
     /// # Errors
-    /// `AlreadyExists` for a known email, `ServiceUnavailable`.
-    async fn create_verified_user(&self, user: VerifiedUser) -> Result<Uuid, CanonicalError>;
+    /// `ServiceUnavailable`.
+    async fn send_verification_email(&self, user_id: Uuid) -> Result<(), CanonicalError>;
 
-    /// Links the brokered identity to the user, so the provider signs them in.
+    /// Mails the user a link to choose a password, which also confirms the address.
     ///
     /// # Errors
-    /// `AlreadyExists` when the identity is linked to another user, `ServiceUnavailable`.
-    async fn link_identity(
+    /// `ServiceUnavailable`.
+    async fn send_password_setup_email(&self, user_id: Uuid) -> Result<(), CanonicalError>;
+
+    /// Lists a user whom Account Management bound to a new organization among its users.
+    /// AM's Keycloak plugin sets the user's tenant but leaves out the membership its own
+    /// user list reads.
+    ///
+    /// # Errors
+    /// `ServiceUnavailable`.
+    async fn join_organization(&self, user_id: Uuid, tenant_id: Uuid)
+    -> Result<(), CanonicalError>;
+
+    /// Takes the user out of an organization whose sign-up failed, so that they can sign
+    /// up again. A user of another organization, or of none, is left as they are.
+    ///
+    /// # Errors
+    /// `ServiceUnavailable`.
+    async fn leave_organization(
         &self,
         user_id: Uuid,
-        identity: &BrokeredIdentity,
+        tenant_id: Uuid,
     ) -> Result<(), CanonicalError>;
+
+    /// Marks the address as confirmed and the account as ready to sign in (demo data).
+    ///
+    /// # Errors
+    /// `ServiceUnavailable`.
+    async fn mark_verified(&self, user_id: Uuid) -> Result<(), CanonicalError>;
 }

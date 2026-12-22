@@ -66,7 +66,7 @@ export function ResourceListPage() {
     <div className="space-y-6">
       <PageHeader
         title={def.plural}
-        mock
+        mock={def.mock}
         description={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {def.description}

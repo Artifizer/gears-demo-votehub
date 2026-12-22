@@ -1,11 +1,13 @@
-//! REST projection of [`OnboardingApi`] under `/cf/onboarding/v1` (DESIGN §12). Every
-//! route is `#[anonymous]`: it runs before the caller has an account.
+//! REST projection of [`OnboardingApi`] under `/cf/onboarding/v1` (DESIGN §12). The
+//! sign-up routes are `#[anonymous]`: they run before the caller has an organization.
 
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
 
 use crate::contract::OnboardingApi;
-use crate::models::{NewSignup, SignupAccepted, SignupConfig, SocialSignup};
+use crate::models::{
+    Invitation, NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
+};
 
 /// HTTP projection of [`OnboardingApi`].
 #[toolkit::rest_contract(
@@ -35,4 +37,11 @@ pub trait OnboardingApiRest: OnboardingApi {
     #[retryable]
     async fn get_signup_config(&self, ctx: SecurityContext)
     -> Result<SignupConfig, CanonicalError>;
+
+    #[post("/invitations")]
+    async fn invite_user(
+        &self,
+        ctx: SecurityContext,
+        invitation: NewInvitation,
+    ) -> Result<Invitation, CanonicalError>;
 }

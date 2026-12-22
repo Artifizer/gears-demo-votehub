@@ -1,0 +1,183 @@
+{
+  "password": "votehub-demo",
+  "organizations": [
+    {
+      "id": "6e6f7274-6862-4000-8000-000000000001",
+      "name": "Northbridge University",
+      "plan": "referendum",
+      "departments": [
+        {
+          "id": "6e6f7274-6862-4000-8000-000000000002",
+          "name": "Faculty of Engineering"
+        },
+        {
+          "id": "6e6f7274-6862-4000-8000-000000000003",
+          "name": "Faculty of Sciences"
+        }
+      ],
+      "groups": [
+        {
+          "id": "67726f75-7000-4000-8000-000000000001",
+          "name": "Students",
+          "roles": [
+            {
+              "role": "voter",
+              "tenant_id": "6e6f7274-6862-4000-8000-000000000001"
+            }
+          ]
+        },
+        {
+          "id": "67726f75-7000-4000-8000-000000000002",
+          "name": "First-year students",
+          "parent_id": "67726f75-7000-4000-8000-000000000001"
+        },
+        {
+          "id": "67726f75-7000-4000-8000-000000000003",
+          "name": "Staff",
+          "roles": [
+            {
+              "role": "voter",
+              "tenant_id": "6e6f7274-6862-4000-8000-000000000001"
+            }
+          ]
+        },
+        {
+          "id": "67726f75-7000-4000-8000-000000000004",
+          "name": "Election office",
+          "parent_id": "67726f75-7000-4000-8000-000000000003",
+          "roles": [
+            {
+              "role": "election_manager",
+              "tenant_id": "6e6f7274-6862-4000-8000-000000000001"
+            }
+          ]
+        }
+      ],
+      "users": [
+        {
+          "username": "nb.admin",
+          "email": "priya.raman@northbridge.example",
+          "first_name": "Priya",
+          "last_name": "Raman",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "roles": [
+            {
+              "role": "tenant_admin",
+              "tenant_id": "6e6f7274-6862-4000-8000-000000000001"
+            }
+          ],
+          "groups": [
+            "67726f75-7000-4000-8000-000000000003"
+          ]
+        },
+        {
+          "username": "nb.manager",
+          "email": "daniel.okafor@northbridge.example",
+          "first_name": "Daniel",
+          "last_name": "Okafor",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "roles": [],
+          "groups": [
+            "67726f75-7000-4000-8000-000000000004"
+          ]
+        },
+        {
+          "username": "nb.eng.admin",
+          "email": "elena.novak@northbridge.example",
+          "first_name": "Elena",
+          "last_name": "Novak",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "roles": [
+            {
+              "role": "tenant_admin",
+              "tenant_id": "6e6f7274-6862-4000-8000-000000000002"
+            },
+            {
+              "role": "voter",
+              "tenant_id": "6e6f7274-6862-4000-8000-000000000002"
+            }
+          ],
+          "groups": []
+        },
+        {
+          "username": "nb.voter1",
+          "email": "maya.chen@northbridge.example",
+          "first_name": "Maya",
+          "last_name": "Chen",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "roles": [],
+          "groups": [
+            "67726f75-7000-4000-8000-000000000002"
+          ]
+        },
+        {
+          "username": "nb.voter2",
+          "email": "sam.patel@northbridge.example",
+          "first_name": "Sam",
+          "last_name": "Patel",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "roles": [],
+          "groups": [
+            "67726f75-7000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "username": "nb.voter3",
+          "email": "leo.garcia@northbridge.example",
+          "first_name": "Leo",
+          "last_name": "Garcia",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "roles": [],
+          "groups": [
+            "67726f75-7000-4000-8000-000000000001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "736f7574-6867-4000-8000-000000000001",
+      "name": "Southgate University",
+      "plan": "show_of_hands",
+      "departments": [
+        {
+          "id": "736f7574-6867-4000-8000-000000000002",
+          "name": "School of Law"
+        }
+      ],
+      "groups": [
+        {
+          "id": "67726f75-7000-4000-8000-000000000011",
+          "name": "Members",
+          "roles": [
+            {
+              "role": "voter",
+              "tenant_id": "736f7574-6867-4000-8000-000000000001"
+            }
+          ]
+        }
+      ],
+      "users": [
+        {
+          "username": "sg.admin",
+          "email": "tom.becker@southgate.example",
+          "first_name": "Tom",
+          "last_name": "Becker",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "roles": [
+            {
+              "role": "tenant_admin",
+              "tenant_id": "736f7574-6867-4000-8000-000000000001"
+            },
+            {
+              "role": "election_manager",
+              "tenant_id": "736f7574-6867-4000-8000-000000000001"
+            }
+          ],
+          "groups": [
+            "67726f75-7000-4000-8000-000000000011"
+          ]
+        }
+      ]
+    }
+  ]
+}

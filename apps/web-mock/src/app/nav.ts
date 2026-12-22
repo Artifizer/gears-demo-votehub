@@ -87,8 +87,8 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
     {
       label: "Resources",
       items: [
-        { title: "Tenants", to: "/product/tenants", icon: Building2, mock: true },
-        { title: "Users", to: "/product/users", icon: Users, mock: true },
+        { title: "Tenants", to: "/product/tenants", icon: Building2 },
+        { title: "Users", to: "/product/users", icon: Users },
         { title: "Elections", to: "/product/elections", icon: Vote, mock: true },
         { title: "Collections", to: "/product/collections", icon: FolderKanban, mock: true },
         { title: "Licenses", to: "/product/licenses", icon: CreditCard, mock: true },

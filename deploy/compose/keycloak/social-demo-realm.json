@@ -1,0 +1,41 @@
+{
+  "realm": "social-demo",
+  "displayName": "Demo social network",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "clients": [
+    {
+      "clientId": "votehub-broker",
+      "name": "VoteHub",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "secret": "${SOCIAL_DEMO_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:${KEYCLOAK_PORT}/realms/votehub/broker/demo/endpoint*"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "olive.octo",
+      "email": "olive.octo@social.example",
+      "firstName": "Olive",
+      "lastName": "Octo",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "votehub-demo",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

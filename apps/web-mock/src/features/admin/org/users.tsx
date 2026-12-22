@@ -5,6 +5,17 @@ import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { PageHeader } from "@/components/common/page-header"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -18,7 +29,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { relativeTime } from "@/lib/format"
 import { ROLE_LABELS } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { adminApi, subtree } from "@/mocks/admin-api"
+import { adminApi } from "@/api/admin"
+import { isLive } from "@/api/mode"
+import { subtree } from "@/mocks/admin-api"
 import type { DirectoryUser } from "@/mocks/admin-data"
 import { tenantById } from "@/mocks/api"
 import { tenants } from "@/mocks/data"
@@ -26,6 +39,9 @@ import type { Role } from "@/mocks/types"
 
 import { PersonChip, useAdminContext, useAdminMutation } from "../common"
 import { useDirectory } from "../queries"
+
+/** Account Management has no status or last sign-in of a user, and removes instead of disabling. */
+const LIVE = isLive("account-management")
 
 const STATUS_STYLE: Record<DirectoryUser["status"], string> = {
   active: "bg-success/12 text-success-strong",
@@ -46,7 +62,7 @@ export function UsersPage() {
       <PageHeader
         title="Users"
         description="People in your organization and its faculties. Invitations send a set-password email from the identity provider."
-        mock
+        mock={!LIVE}
         actions={<InviteUser />}
       />
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -79,8 +95,8 @@ export function UsersPage() {
                 <TableHead className="pl-6">User</TableHead>
                 <TableHead className="hidden md:table-cell">Organization</TableHead>
                 <TableHead>Roles</TableHead>
-                <TableHead className="hidden sm:table-cell">Status</TableHead>
-                <TableHead className="hidden xl:table-cell">Last sign-in</TableHead>
+                {!LIVE && <TableHead className="hidden sm:table-cell">Status</TableHead>}
+                {!LIVE && <TableHead className="hidden xl:table-cell">Last sign-in</TableHead>}
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
@@ -100,14 +116,18 @@ export function UsersPage() {
                       ))}
                     </div>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    <Badge variant="secondary" className={cn("capitalize", STATUS_STYLE[u.status])}>
-                      {u.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">{u.lastSignIn ? relativeTime(u.lastSignIn) : "—"}</TableCell>
+                  {!LIVE && (
+                    <TableCell className="hidden sm:table-cell">
+                      <Badge variant="secondary" className={cn("capitalize", STATUS_STYLE[u.status])}>
+                        {u.status}
+                      </Badge>
+                    </TableCell>
+                  )}
+                  {!LIVE && (
+                    <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">{u.lastSignIn ? relativeTime(u.lastSignIn) : "—"}</TableCell>
+                  )}
                   <TableCell className="pr-4">
-                    <UserMenu user={u} />
+                    {LIVE ? <RemoveUser user={u} /> : <UserMenu user={u} />}
                   </TableCell>
                 </TableRow>
               ))}
@@ -116,6 +136,32 @@ export function UsersPage() {
         </Card>
       )}
     </div>
+  )
+}
+
+function RemoveUser({ user: u }: { user: DirectoryUser }) {
+  const { user } = useAdminContext()
+  const remove = useAdminMutation(() => adminApi.removeUser(user.id, u.id), `${u.name} removed`)
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${u.name}`} disabled={u.id === user.id || remove.isPending}>
+          <UserX />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {u.name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This deletes the account {u.email}, its group memberships and roles. They can no longer sign in. This cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={() => remove.mutate(undefined)}>Remove user</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
@@ -148,7 +194,7 @@ function UserMenu({ user: u }: { user: DirectoryUser }) {
 }
 
 const inviteSchema = z.object({
-  name: z.string().trim().min(2, "Enter a name"),
+  name: z.string().trim().regex(/\S+\s+\S+/, "Enter a first and last name"),
   email: z.email("Enter a valid email"),
   tenantId: z.string(),
   role: z.enum(["voter", "election_manager", "tenant_admin", "observer", "auditor"]),
@@ -179,7 +225,7 @@ function InviteUser() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Invite a user</DialogTitle>
-          <DialogDescription>They get an email to set a password; until then they show as invited.</DialogDescription>
+          <DialogDescription>They get an email with a link to set a password.</DialogDescription>
         </DialogHeader>
         <form id="invite" className="grid gap-4" onSubmit={form.handleSubmit((v) => invite.mutate(v, { onSuccess: () => setOpen(false) }))}>
           <div className="grid gap-2">

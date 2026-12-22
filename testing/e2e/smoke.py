@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase-0 end-to-end smoke test of votehub-server.
+"""End-to-end test of votehub-server.
 
 Starts the server binary with config/e2e.yaml (or checks an already running server
 with --url), then checks that
@@ -8,11 +8,11 @@ with --url), then checks that
 * `/cf/openapi.json` is an OpenAPI 3 document titled "VoteHub API";
 * `/cf/docs` serves the OpenAPI UI (HTML);
 * every platform gear with a REST API wired in phase 4 publishes its paths;
-* every VoteHub gear (phase 5) publishes its paths, a stub answers `501` with a
-  problem document, and Onboarding serves its sign-up configuration anonymously.
+* every VoteHub gear publishes its paths, a stub answers `501` with a problem
+  document, and Onboarding serves its sign-up configuration anonymously;
+* sign-in, tenants, users, groups, roles, licences and sign-up work (identity.py).
 
-Playwright suites replace this from phase 6 (PLAN.md); this script stays as the
-fastest "does the server boot" check.
+The browser suite (apps/web-mock/e2e) covers the same through the web UI.
 
 Usage: smoke.py [--binary target/debug/votehub-server] [--config config/e2e.yaml]
                 [--url http://127.0.0.1:8187] [--timeout 60]
@@ -27,6 +27,8 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+
+import identity
 
 DEFAULT_URL = "http://127.0.0.1:8187"  # api-gateway.bind_addr in config/e2e.yaml
 
@@ -48,6 +50,7 @@ PLATFORM_APIS = (
 
 # First path segment of every VoteHub gear's REST API (phase 5, docs/arch/gears.md §2).
 VOTEHUB_APIS = (
+    "access",
     "ballot-box",
     "elections",
     "licensing",
@@ -58,9 +61,10 @@ VOTEHUB_APIS = (
 )
 
 
-def get(url: str) -> tuple[int, str, str]:
+def get(url: str, token: str = "") -> tuple[int, str, str]:
+    request = urllib.request.Request(url, headers={"authorization": f"Bearer {token}"} if token else {})
     try:
-        with urllib.request.urlopen(url, timeout=5) as resp:  # noqa: S310 (local URL)
+        with urllib.request.urlopen(request, timeout=5) as resp:  # noqa: S310 (local URL)
             return resp.status, resp.headers.get("content-type", ""), resp.read().decode()
     except urllib.error.HTTPError as err:
         return err.code, err.headers.get("content-type", ""), ""
@@ -80,6 +84,16 @@ def wait_ready(base: str, timeout: float, proc: subprocess.Popen | None) -> None
     raise RuntimeError(f"{base}/cf/readyz not 200 within {timeout:.0f}s")
 
 
+def wait_demo_data(base: str, timeout: float) -> None:
+    """The server answers before Onboarding has loaded the last demo organization."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if '"tenant_admin"' in get(f"{base}/cf/access/v1/me", "dev-sg.admin")[2]:
+            return
+        time.sleep(0.2)
+    raise RuntimeError(f"demo data not loaded within {timeout:.0f}s")
+
+
 def checks(base: str) -> list[str]:
     failures = []
     status, ctype, body = get(f"{base}/cf/openapi.json")
@@ -95,9 +109,6 @@ def checks(base: str) -> list[str]:
         for api in PLATFORM_APIS + VOTEHUB_APIS:
             if api not in served:
                 failures.append(f"/cf/openapi.json: no paths under /{api}")
-    status, ctype, body = get(f"{base}/cf/elections/v1/elections")
-    if status != 501 or "problem+json" not in ctype:
-        failures.append(f"/cf/elections/v1/elections: HTTP {status}, {ctype!r} (want a 501 problem)")
     status, _, body = get(f"{base}/cf/onboarding/v1/config")
     if status != 200 or "self_registration" not in body:
         failures.append(f"/cf/onboarding/v1/config: HTTP {status}")
@@ -107,11 +118,22 @@ def checks(base: str) -> list[str]:
     return failures
 
 
+def stubs(base: str) -> list[str]:
+    """A gear that is not built yet says so."""
+    failures: list[str] = []
+    status, ctype, body = get(f"{base}/cf/elections/v1/elections", "dev-nb.manager")
+    if status != 501 or "problem+json" not in ctype:
+        failures.append(f"/cf/elections/v1/elections: HTTP {status}, {ctype!r} (want a 501 problem)")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--binary", default="target/debug/votehub-server")
     parser.add_argument("--config", default="config/e2e.yaml")
     parser.add_argument("--url", help="check a running server instead of starting one")
+    parser.add_argument("--public-only", action="store_true",
+                        help="only what needs no sign-in: the launcher takes Keycloak's tokens alone")
     parser.add_argument("--timeout", type=float, default=60)
     args = parser.parse_args()
 
@@ -125,6 +147,9 @@ def main() -> int:
     try:
         wait_ready(base, args.timeout, proc)
         failures = checks(base)
+        if not args.public_only:
+            wait_demo_data(base, args.timeout)
+            failures += stubs(base) + identity.checks(base)
     except RuntimeError as err:
         failures = [str(err)]
     finally:

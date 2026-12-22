@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Re-validated 2026-12-21 (see [Re-validation](#re-validation)); posted to constructorfabric/gears-rust#6713 for discussion with the gears-rust maintainers |
+| Status | Re-validated 2026-12-21 (see [Re-validation](#re-validation)); estimates added and five items corrected 2026-12-22 (see [Estimates](#estimates)); posted to constructorfabric/gears-rust#6713 for discussion with the gears-rust maintainers |
 | Found in | PLAN phase 4: wiring every platform gear of [`docs/arch/gears.md`](arch/gears.md) §1 into `votehub-server` from crates.io, plus a check of the design gaps in [DESIGN §17](DESIGN.md#17-open-design-questions) against the published crates and gears-rust `main` |
 | Checked against | crates.io versions pinned in `Cargo.toml` (2026-12-21); gears-rust `main` at `d0ecb8a6a`; issues of milestone [gears-platform-v1.0](https://github.com/constructorfabric/gears-rust/milestone/18) (377 issues) and a keyword search of all gears-rust issues |
 
@@ -35,9 +35,9 @@ It replaces the "to be filed" column of [`arch/gears.md` §1.7](arch/gears.md#17
 | [PG-05](#pg-05) | High | TR AuthZ plugin, AuthZ Resolver SDK | Any caller is granted barrier crossing (`barrier_mode: ignore`), so crossing cannot be limited to product roles | gears-rust#5830 |
 | [PG-06](#pg-06) | High | AuthZ Resolver SDK, ToolKit DB (secure ORM), Account Management | A PEP gear cannot evaluate `in_tenant_subtree` outside AM's database, so university-wide access to faculty elections cannot be scoped | gears-rust#5563 |
 | [PG-07](#pg-07) | High | Event Broker | Browser consumers: JOIN filters not enforced, no `410` for terminated subscriptions, SSE opt-in not built, no listen-without-group | gears-rust#5978, #5977; #5984, #6627 (no milestone) |
-| [PG-08](#pg-08) | High | Event Broker | Named consumer groups answer `501`, so backend consumers have no stable, restart-safe group | gears-rust#5702 (no milestone) |
+| [PG-08](#pg-08) | High | Event Broker | Named consumer groups answer `501`, so backend consumers have no stable, restart-safe group | gears-rust#5702 (not in Platform 1.0) |
 | [PG-09](#pg-09) | High | CredStore | Vault / OpenBao CredStore plugin not published | gears-rust#4285, #6268 |
-| [PG-10](#pg-10) | High | Flight Control, Event Broker, packaging | No published images or Helm charts for Flight Control and Event Broker | gears-rust#6307, #6308, #5717, #6369 |
+| [PG-10](#pg-10) | High | Flight Control, Event Broker, packaging | Largely resolved: Flight Control and Event Broker images and charts are public; the umbrella chart and Cluster's image and chart are not publicly readable | gears-rust#6307, #6308, #5717, #6369 |
 | [PG-11](#pg-11) | High | OAGW, Account Management, Resource Group, CredStore, Tenant Resolver | Gears VoteHub needs out of process in Kubernetes have no out-of-process support or remote SDK binding | gears-rust#6259, #6283, #6284, #6370, #5766 |
 | [PG-12](#pg-12) | Medium | OIDC AuthN plugin | Plain-HTTP issuers are refused outside the `test-util` feature; the desktop Keycloak and the CI mock IdP are HTTP | gears-rust#6878 (filed 2026-12-21) |
 | [PG-13](#pg-13) | Medium | OIDC AuthN plugin | Token must carry a `tenant_id` claim, not bound to the issuer | gears-rust#6439, #6376, #4150 |
@@ -61,6 +61,57 @@ Items without an earlier issue were filed on 2026-12-21 and linked as sub-issues
 constructorfabric/gears-rust#6713; the summary there is
 [this comment](https://github.com/constructorfabric/gears-rust/issues/6713#issuecomment-7924164197).
 "No milestone" means the issue exists but is not in milestone 18.
+
+## Estimates
+
+Added 2026-12-22 from reading gears-rust `main` (`d0ecb8a6a`), the issues, the open pull
+requests and VoteHub's code. Nothing was prototyped. The upstream sizes of PG-04, PG-11,
+PG-13, PG-19 and PG-25 are the least certain: design decisions are still open there.
+
+* **Size**: S = a few files; M = one component; L = several components or a data
+  migration; XL = a new gear or a programme of work.
+* **Risk** of the change: the chance of breaking other users, security or stored data.
+* **Upstream %**: confidence that the fix belongs in gears-rust (cargo-gears for PG-27)
+  rather than in VoteHub.
+* **Built** = the VoteHub workaround exists in this repository.
+
+| ID | In gears-rust: size / risk | In VoteHub only: size / risk | Upstream % | Recommendation |
+|----|----------------------------|------------------------------|-----------:|----------------|
+| [PG-01](#pg-01) | S / Low | M / High: a second process, or bypass OAGW | 98 | Upstream now; a schema rename |
+| [PG-02](#pg-02) | XL / High | M / Medium, built (`vh-access`) | 95 | Keep the interim PDP until RBAC ships |
+| [PG-03](#pg-03) | L / Medium–High | L / Medium, built (`vh-onboarding`) | 65 | Split: IdP contract upstream (85), sign-up flow local (45) |
+| [PG-04](#pg-04) | L / High | S / Low, built | 90 | Upstream; VoteHub need not wait |
+| [PG-05](#pg-05) | S / Medium | S / Low, built (`vh-access`) | 90 | Upstream; a security default |
+| [PG-06](#pg-06) | L / High | S / Medium, built (expands tenant ids) | 95 | Upstream; do not replicate the closure locally |
+| [PG-07](#pg-07) | L / Medium | M / Medium, not built (relay) | 75 | Build the relay; `410` and the SSE opt-in upstream |
+| [PG-08](#pg-08) | M / Medium | S / Medium, not built | 90 | Local now |
+| [PG-09](#pg-09) | M / High (stored-secret migration) | M / High: a throwaway plugin | 97 | Upstream only |
+| [PG-10](#pg-10) | S–M / Low | S / Low: use the published artifacts | 97 | Largely resolved |
+| [PG-11](#pg-11) | XL / High | L / High: own remote clients | 98 | Upstream only; keep these gears in process until then |
+| [PG-12](#pg-12) | S / Medium | S / Low, built (TLS in compose) | 80 | Upstream, loopback and private hosts only |
+| [PG-13](#pg-13) | M / High | S / Low, built (realm mapper) | 85 | Issuer binding upstream; the mapper stays local |
+| [PG-14](#pg-14) | S–M / Medium | S / Low, built | 95 | Upstream; readiness is wrong |
+| [PG-15](#pg-15) | M / Medium–High | S / Low: one build per environment (`make gears-build`) | 65 | Either; the local way gives up the single binary |
+| [PG-17](#pg-17) | M / Medium–High | S / Low, built (tenant in the request) | 60 | Ask for a documented convention first |
+| [PG-18](#pg-18) | M / High | S / Low, planned | 35 | Local; ask upstream for documentation only |
+| [PG-19](#pg-19) | M / Medium–High | M / Medium, planned | 60 | Local; upstream as an opt-in |
+| [PG-20](#pg-20) | M / Medium | L / High: would read AM's database | 95 | Upstream only |
+| [PG-21](#pg-21) | S / Low | S / Low, built | 95 | Upstream |
+| [PG-22](#pg-22) | S / Low–Medium | not possible without a fork | 90 | Upstream |
+| [PG-23](#pg-23) | S / Low | S / Low, built | 95 | Upstream |
+| [PG-25](#pg-25) | S–M / High | S / Low: use a new major version | 97 | Upstream; re-test on GTS 0.17.2 first |
+| [PG-26](#pg-26) | S / Low | S / Low: plain `testcontainers` | 40 | Local |
+| [PG-27](#pg-27) | S / Low | nothing needed | 97 | Upstream (cargo-gears) |
+| [PG-28](#pg-28) | L / High (axum major version) | S / Low, built | 90 | Local until axum releases the fix |
+
+The [phase 6 findings](#found-while-wiring-phase-6), all worked around in VoteHub:
+
+| Finding | In gears-rust: size / risk | Upstream % |
+|---------|----------------------------|-----------:|
+| AM's undocumented PDP constraints | S / Low (document) | 90 |
+| Keycloak client scope `kc-admin-api` | S / Low (document) | 97 |
+| Group members limited to the group's tenant | M / High | 35 (looks like deliberate isolation) |
+| SQLite in memory loses its only connection | S–M / Medium (cause not investigated) | 75 |
 
 ---
 
@@ -106,10 +157,12 @@ constructorfabric/gears-rust#6713; the summary there is
   (gears-rust#6338), management API that respects tenant barriers (gears-rust#6374), PDP
   answers no wider than the grant (gears-rust#6373), permission catalogs per gear
   (gears-rust#6278).
-* **VoteHub workaround.** Interim PDP (ADR-0004): a small VoteHub AuthZ plugin with a
-  role table from configuration; role screens stay `MOCK`.
+* **VoteHub workaround.** Interim PDP (ADR-0004): the Access gear, an AuthZ plugin with a
+  role matrix and stored assignments to users and groups.
 * **Upstream.** gears-rust#4320, #6334, #6337, #6338, #6373, #6374, #6278 (all in
-  milestone 18).
+  milestone 18). The RBAC gear and its PDP are in the open pull request
+  constructorfabric/gears-rust#4736 (about 78,000 added lines): on 2026-12-22 it had
+  merge conflicts and requested changes, one of them a security finding.
 
 ## High
 
@@ -151,8 +204,9 @@ constructorfabric/gears-rust#6713; the summary there is
 * **Why VoteHub needs it.** Elections are sent to groups and the eligibility snapshot
   is taken from group membership (PRD, DESIGN §6.6); roles are granted to groups.
 * **Component to change.** Account Management, Resource Group, RBAC.
-* **VoteHub workaround.** VoteHub creates its own Resource Group type for user groups
-  until AM's lands.
+* **VoteHub workaround.** User groups are Resource Group groups of the user-group type
+  that the AM SDK already publishes (`USER_GROUP_RG_TYPE_CODE`); `vh-access` resolves
+  roles granted to them.
 * **Upstream.** gears-rust#6331, #6375 (milestone 18).
 
 ### PG-05
@@ -200,8 +254,11 @@ constructorfabric/gears-rust#6713; the summary there is
   of the tenant and turnout reaches managers of other collections; filtering only in the
   browser is not an access control. Hundreds of open tabs each need a subscription.
 * **Component to change.** Event Broker (consume contract, delivery).
+* **Platform 1.0 scope.** 1.0 only rejects a non-empty JOIN `filter` with `400`; the
+  filter engine moved to gears-rust#6237, which has no milestone.
 * **VoteHub workaround.** Results Engine's own SSE relay, which filters per caller
-  (ADR-0016 fallback).
+  (ADR-0016 fallback; not built yet). With the scope above it is the way to serve live
+  dashboards on 1.0.
 * **Upstream.** gears-rust#5978, #5977 (milestone 18); #5984, #6627, #6237 (no milestone).
 
 ### PG-08
@@ -214,8 +271,11 @@ constructorfabric/gears-rust#6713; the summary there is
   consume with exactly-once effects and must resume after restart and scale out with a
   stable group id (DESIGN §11.2, recovery demo of PLAN phase 8).
 * **Component to change.** Event Broker (Types Registry provisioning of groups, JOIN).
-* **VoteHub workaround.** Each gear creates an anonymous group once and stores its id.
-* **Upstream.** gears-rust#5702 (no milestone).
+* **VoteHub workaround.** Each gear creates an anonymous group once and stores its id
+  (not built yet). Only the principal that created an anonymous group may join or delete
+  it, so each consumer needs a service identity that survives restarts.
+* **Upstream.** gears-rust#5702; explicitly left out of Platform 1.0 (its update of
+  2026-12-03).
 
 ### PG-09
 
@@ -232,11 +292,14 @@ constructorfabric/gears-rust#6713; the summary there is
 
 ### PG-10
 
-**No images or Helm charts for Flight Control and Event Broker** · High · Evidence: source
+**Images and Helm charts for Flight Control and Event Broker** · High, largely resolved · Evidence: source, registry
 
-* **What is missing.** Flight Control is an application in gears-rust
-  (`publish = false`), Event Broker's server binary is not published, and neither has
-  a published image or chart.
+* **What is missing.** The umbrella chart (gears-rust#6308) and Cluster's image and
+  chart: `main` has recipes for them, but the public registry denies reading them (not
+  published yet, or private).
+* **Resolved.** The images `flight-control` and `event-broker` (0.5.2) and their charts
+  are public under `ghcr.io/constructorfabric` (checked 2026-12-22 by listing tags; not
+  pulled or run). The crates stay `publish = false`, which does not matter for images.
 * **Why VoteHub needs it.** The cloud shape runs on Kubernetes with Helm, Flight
   Control hosting the edge gears and Event Broker replicas with failover (ADR-0015, PLAN
   phase 8).
@@ -249,7 +312,8 @@ constructorfabric/gears-rust#6713; the summary there is
 **Out-of-process support of the gears VoteHub needs** · High · Evidence: source (issues)
 
 * **What is missing.** OAGW has no out-of-process mode (gears-rust#6259); Account
-  Management and Resource Group have no remote SDK binding (gears-rust#6283, #6284);
+  Management has no remote SDK binding (gears-rust#6283); Resource Group's REST contract
+  is on `main` since 2026-12-13, its issue is still open (gears-rust#6284);
   CredStore has no contract, REST projection or binary (gears-rust#6370); Tenant
   Resolver OoP is open (gears-rust#5766); out-of-process workers have no production AuthN
   (gears-rust#6273, #6287).
@@ -259,7 +323,8 @@ constructorfabric/gears-rust#6713; the summary there is
 * **Component to change.** OAGW, Account Management SDK, Resource Group SDK,
   CredStore, Tenant Resolver, AuthN for workers.
 * **Upstream.** gears-rust#6226 (epic), #6259, #6283, #6284, #6370, #5766, #6273, #6287
-  (milestone 18).
+  (milestone 18). Draft pull requests: constructorfabric/gears-rust#6506 (Account
+  Management REST contract) and #6624 (Tenant Resolver out of process).
 
 ## Medium
 
@@ -276,10 +341,11 @@ constructorfabric/gears-rust#6713; the summary there is
   (VH-DEP-001). Building production gears with a test feature is not acceptable.
 * **Component to change.** OIDC AuthN plugin: an explicit, logged configuration opt-in
   for HTTP limited to loopback / private hosts (as OAGW's `allow_http_upstream` does).
-* **VoteHub workaround.** Phase 6 puts Keycloak behind TLS in `deploy/compose` with a
-  launcher-generated CA, passed to the plugin through
-  `http_client.custom_ca_certificate_paths` (supported). Phase 4 configures an `https`
-  issuer that is not reachable yet; nothing is fetched until a token arrives.
+* **VoteHub workaround** (phase 6). Keycloak also listens on TLS inside the compose network,
+  with a launcher-generated CA passed through `http_client.custom_ca_certificate_paths`,
+  and `discovery_url` points there. Browsers keep `http://localhost:8076`, which is then
+  the `iss` of the tokens; the plugin refuses it as `issuer` and accepts it as
+  `issuer_pattern`.
 * **Upstream.** gears-rust#6878, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-13
@@ -378,7 +444,10 @@ host configuration by design. VoteHub defines the zone in `config/*.yaml`.
   (`CAP_BELOW_CONSUMED`; also in `main`'s DESIGN).
 * **Why VoteHub needs it.** "Downgrades are never blocked" (VH-LIC-008): an account with
   two active elections may move to the free tier and simply cannot open a new one.
-* **Component to change.** Quota Enforcement: a cap that only blocks new debits.
+* **By design today.** Quota Enforcement's PRD requires the refusal and its DESIGN keeps
+  it as invariant I6, so this is a request to change a requirement, not a bug.
+* **Component to change.** Quota Enforcement: a cap that only blocks new debits, as an
+  opt-in.
 * **VoteHub workaround.** Cap = max(new limit, in use), lowered as units return
   ([licensing.md](arch/licensing.md)).
 * **Upstream.** gears-rust#6883, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
@@ -508,6 +577,29 @@ first and the VoteHub PRD second.
 | PG-21 | Medium → Low, cause corrected | `process.cluster` is read only by the unpublished `event-broker-server`; embedded, it is ignored |
 | PG-24 | withdrawn | Fixed on `main` for License Enforcement; OAGW's error is explicit |
 | others | unchanged | Reproduced or re-read; still present on `main` |
+
+Corrected on 2026-12-22, against gears-rust `main` at the same commit, the issues and the
+public registry:
+
+| ID | Change | Reason |
+|----|--------|--------|
+| PG-04 | workaround corrected | VoteHub uses the AM SDK's user-group type, not one of its own |
+| PG-07, PG-08 | Platform 1.0 scope added | The issues' updates of 2026-12-03 leave the filter engine and named groups out of 1.0 |
+| PG-10 | largely resolved, severity unchanged | Images and charts of both are public; the umbrella chart and Cluster are open |
+| PG-11 | Resource Group narrowed | Its REST contract is on `main` |
+
+## Found while wiring phase 6
+
+Worked around in VoteHub and not filed upstream yet. Evidence: run.
+
+| Component | Finding | Workaround |
+|-----------|---------|------------|
+| Account Management | its PEPs accept PDP constraints on `id` for some resource types and on `owner_tenant_id` for others, undocumented; the wrong one denies | `vh-access` returns both as alternatives |
+| Keycloak IdP plugin | the service accounts need a client scope `kc-admin-api`, which only its source mentions | declared in the realm file |
+| Resource Group | a member must belong to the group's own tenant, so a university group cannot contain faculty users | the demo data keeps groups in the members' tenant |
+| Resource Group | `list_memberships` is paged by `group_id` alone, which is not unique: a page that ends inside a group loses the rest of that group, without an error | callers order by `resource_id`; later pages take the order from the cursor |
+| Keycloak IdP plugin | `admin_user_id` sets the user's `tenant_id` but not the membership of the tenant's group that `list_users` reads, and deleting the tenant leaves the attribute behind | `vh-onboarding` adds the membership, and removes the attribute when a sign-up fails |
+| ToolKit DB, SQLite in memory | a request abandoned by the browser can close the only connection, and with it the database | browser tests use SQLite files (`testing/e2e/web_server.py`) |
 
 ## Not gaps (checked)
 

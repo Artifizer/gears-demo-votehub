@@ -1,0 +1,194 @@
+// What the Vote Admin screens call: the real APIs for users, groups, faculties, roles
+// and the licence, the in-memory mock for the gears of plan phase 7 (see mode.ts).
+
+import { accountOf, adminApi as mock, subtree, type AssignmentRow, type GroupMember } from "@/mocks/admin-api"
+import { directory } from "@/mocks/admin-data"
+import { ApiError, tenantById } from "@/mocks/api"
+import { elections, groups as worldGroups } from "@/mocks/data"
+import type { PlanId } from "@/mocks/types"
+
+import { call, client } from "./client"
+import { DEPARTMENT_TYPE, USER_GROUP_TYPE, USER_TYPE } from "./gts"
+import { isLive } from "./mode"
+import { assignments, closure, descendants, memberships, people, rememberGroups, tenantUsers, toTenant, userGroups } from "./platform"
+import { replace } from "./world"
+
+type AdminApi = typeof mock
+
+const accountTree = (orgId: string) => subtree(accountOf(orgId)?.id ?? orgId)
+
+async function directoryOf(tenantIds: string[]) {
+  const list = await people(tenantIds)
+  // Names in the mocked audit and collections come from here.
+  replace(directory, [...directory.filter((d) => !tenantIds.includes(d.tenantId)), ...list])
+  return list
+}
+
+const users: Partial<AdminApi> = {
+  users: (orgId) => directoryOf(subtree(orgId)),
+  removeUser: async (_actorId, id) => {
+    const user = directory.find((d) => d.id === id)
+    if (!user) throw new ApiError(404, "User not found")
+    // The user's roles and memberships go first: the platform keeps no links to clean up.
+    const [roles, links] = await Promise.all([assignments(), memberships()])
+    for (const role of roles.filter((r) => r.principal_kind === "user" && r.principal_id === id)) await live.revokeRole(role.id)
+    for (const link of links.filter((l) => l.resource_type === USER_TYPE && l.resource_id === id)) await live.removeMember(link.group_id, id)
+    await call(
+      client.DELETE("/account-management/v1/tenants/{tenant_id}/users/{user_id}", {
+        params: { path: { tenant_id: user.tenantId, user_id: id } },
+      }),
+    )
+  },
+}
+
+const invitations: Partial<AdminApi> = {
+  invite: async (_actorId, { name, email, tenantId, role }) => {
+    const [first = "", ...rest] = name.trim().split(/\s+/)
+    await call(
+      client.POST("/onboarding/v1/invitations", {
+        body: { tenant_id: tenantId, email, first_name: first, last_name: rest.join(" "), roles: [role] },
+      }),
+    )
+  },
+}
+
+const faculties: Partial<AdminApi> = {
+  faculties: async (accountId) => {
+    const root = tenantById(accountId)
+    const [below, own] = await Promise.all([descendants(accountId), userGroups()])
+    const list = [...(root ? [root] : []), ...below.map(toTenant)]
+    return Promise.all(
+      list.map(async (t) => ({
+        ...t,
+        users: (await tenantUsers(t.id)).length,
+        groups: own.groups.filter((g) => g.tenantId === t.id).length,
+        elections: elections.filter((e) => e.tenantId === t.id).length,
+      })),
+    )
+  },
+  createFaculty: async (_actorId, parentId, name) => {
+    await call(
+      client.POST("/account-management/v1/tenants", {
+        body: { name: name.trim(), parent_id: parentId, tenant_type: DEPARTMENT_TYPE, self_managed: false },
+      }),
+    )
+  },
+}
+
+const groups: Partial<AdminApi> = {
+  groups: async (orgId) => {
+    try {
+      const { groups: list } = await userGroups()
+      rememberGroups(list)
+      const tree = accountTree(orgId)
+      return list.filter((g) => tree.includes(g.tenantId))
+    } catch (e) {
+      // Observers and auditors see elections, not the groups behind them.
+      if (e instanceof ApiError && e.status === 403) return worldGroups
+      throw e
+    }
+  },
+  groupMembers: async (groupId): Promise<GroupMember[]> => {
+    const { groups: list, members } = await userGroups()
+    const group = list.find((g) => g.id === groupId)
+    if (!group) return []
+    const nested = closure(list).get(groupId) ?? new Set<string>()
+    const found = await people(accountTree(group.tenantId))
+    return found
+      .filter((u) => [...nested].some((id) => members.get(id)?.has(u.id)))
+      .map((u) => ({ ...u, direct: members.get(groupId)?.has(u.id) ?? false }))
+  },
+  createGroup: async (_actorId, g) => {
+    await call(
+      client.POST("/resource-group/v1/groups", {
+        body: { type: USER_GROUP_TYPE, name: g.name.trim(), tenant_id: g.tenantId, parent_id: g.parentId },
+      }),
+    )
+  },
+  addMember: async (groupId, userId) => {
+    await call(client.POST("/resource-group/v1/memberships/{group_id}/{resource_type}/{resource_id}", member(groupId, userId)))
+  },
+  removeMember: async (groupId, userId) => {
+    await call(client.DELETE("/resource-group/v1/memberships/{group_id}/{resource_type}/{resource_id}", member(groupId, userId)))
+  },
+}
+
+const member = (groupId: string, userId: string) => ({
+  params: { path: { group_id: groupId, resource_type: USER_TYPE, resource_id: userId } },
+})
+
+const roles: Partial<AdminApi> = {
+  roleAssignments: async (orgId): Promise<AssignmentRow[]> => {
+    const tree = accountTree(orgId)
+    const [list, { groups: known }, persons] = await Promise.all([assignments(), userGroups(), directoryOf(tree)])
+    return list
+      .filter((a) => tree.includes(a.tenant_id))
+      .map((a) => ({
+        id: a.id,
+        kind: a.principal_kind,
+        principalId: a.principal_id,
+        principal: (a.principal_kind === "group" ? known : persons).find((p) => p.id === a.principal_id)?.name ?? a.principal_id,
+        role: a.role,
+        tenantId: a.tenant_id,
+      }))
+  },
+  assignRole: async (_actorId, a) => {
+    await call(
+      client.POST("/access/v1/role-assignments", {
+        body: { tenant_id: a.tenantId, role: a.role, principal_kind: a.kind, principal_id: a.principalId },
+      }),
+    )
+  },
+  revokeRole: async (id) => {
+    await call(client.DELETE("/access/v1/role-assignments/{id}", { params: { path: { id } } }))
+  },
+}
+
+const licensing: Partial<AdminApi> = {
+  license: async (orgId) => {
+    const [mocked, license, catalog] = await Promise.all([
+      mock.license(orgId),
+      call(client.GET("/licensing/v1/license")),
+      call(client.GET("/licensing/v1/catalog")),
+    ])
+    const plans = catalog.plans.map((p) => ({
+      id: p.id as PlanId,
+      name: p.name,
+      tagline: p.positioning,
+      price: p.list_price_cents / 100,
+      votersPerElection: p.limits.voters_per_election,
+      activeElections: p.limits.active_elections,
+      secretBallots: p.limits.secret_ballots,
+    }))
+    const base = plans.find((p) => p.id === license.plan) ?? plans[0]
+    const account = tenantById(license.account_id)
+    // The mocked elections check the plan here.
+    if (account) account.plan = license.plan
+    return {
+      account,
+      plan: {
+        ...base,
+        votersPerElection: license.limits.voters_per_election,
+        activeElections: license.limits.active_elections,
+        secretBallots: license.limits.secret_ballots,
+      },
+      plans,
+      // Usage counts elections, which are still mocked.
+      usage: mocked.usage,
+    }
+  },
+  changePlan: async (_actorId, _accountId, plan) => {
+    await call(client.PUT("/licensing/v1/license", { body: { plan } }))
+  },
+}
+
+const live: AdminApi = { ...mock, ...groups, ...roles }
+
+export const adminApi: AdminApi = {
+  ...mock,
+  ...(isLive("account-management") && { ...users, ...faculties }),
+  ...(isLive("onboarding") && invitations),
+  ...(isLive("resource-group") && groups),
+  ...(isLive("access") && roles),
+  ...(isLive("licensing") && licensing),
+}

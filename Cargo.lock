@@ -1750,27 +1750,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cf-gears-static-authz-plugin"
-version = "0.2.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68623aab728d494c15aba0236a5a5da43d26c86dcc260b5cc137aad654e98e80"
-dependencies = [
- "anyhow",
- "async-trait",
- "cf-gears-authz-resolver-sdk",
- "cf-gears-toolkit",
- "cf-gears-toolkit-gts",
- "cf-gears-toolkit-macros",
- "cf-gears-toolkit-security",
- "cf-gears-types-registry-sdk",
- "inventory",
- "serde",
- "serde_json",
- "tracing",
- "uuid",
-]
-
-[[package]]
 name = "cf-gears-static-credstore-plugin"
 version = "0.2.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1807,26 +1786,6 @@ dependencies = [
  "inventory",
  "parking_lot",
  "secrecy",
- "serde",
- "serde_json",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "cf-gears-static-tr-plugin"
-version = "0.2.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e9ea545beb5919b5446b8656fdd3a1e563c1ff186ab188fbaf3b73699a5a926"
-dependencies = [
- "anyhow",
- "async-trait",
- "cf-gears-tenant-resolver-sdk",
- "cf-gears-toolkit",
- "cf-gears-toolkit-macros",
- "cf-gears-toolkit-security",
- "cf-gears-types-registry-sdk",
- "inventory",
  "serde",
  "serde_json",
  "tracing",
@@ -2396,29 +2355,6 @@ dependencies = [
  "secrecy",
  "serde",
  "zeroize",
-]
-
-[[package]]
-name = "cf-gears-tr-authz-plugin"
-version = "0.1.31"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aed2b63dd6bcdcf25401f5803cfa92b214705e674618b37009735592c7779153"
-dependencies = [
- "anyhow",
- "async-trait",
- "cf-gears-authz-resolver-sdk",
- "cf-gears-tenant-resolver",
- "cf-gears-tenant-resolver-sdk",
- "cf-gears-toolkit",
- "cf-gears-toolkit-gts",
- "cf-gears-toolkit-macros",
- "cf-gears-toolkit-security",
- "cf-gears-types-registry-sdk",
- "inventory",
- "serde",
- "serde_json",
- "tracing",
- "uuid",
 ]
 
 [[package]]
@@ -7388,6 +7324,61 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vh-access"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "cf-gears-account-management-sdk",
+ "cf-gears-authz-resolver-sdk",
+ "cf-gears-resource-group-sdk",
+ "cf-gears-tenant-resolver",
+ "cf-gears-tenant-resolver-sdk",
+ "cf-gears-toolkit",
+ "cf-gears-toolkit-canonical-errors",
+ "cf-gears-toolkit-contract",
+ "cf-gears-toolkit-db",
+ "cf-gears-toolkit-gts",
+ "cf-gears-toolkit-macros",
+ "cf-gears-toolkit-odata",
+ "cf-gears-toolkit-security",
+ "cf-gears-types-registry-sdk",
+ "chrono",
+ "gts",
+ "sea-orm",
+ "sea-orm-migration",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "uuid",
+ "vh-access-sdk",
+ "vh-gear-support",
+]
+
+[[package]]
+name = "vh-access-sdk"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "cf-gears-toolkit",
+ "cf-gears-toolkit-canonical-errors",
+ "cf-gears-toolkit-contract",
+ "cf-gears-toolkit-gts",
+ "cf-gears-toolkit-http",
+ "cf-gears-toolkit-security",
+ "chrono",
+ "http",
+ "secrecy",
+ "serde",
+ "serde_json",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
 name = "vh-ballot-box"
 version = "0.1.0"
 dependencies = [
@@ -7491,6 +7482,7 @@ dependencies = [
  "cf-gears-event-broker-sdk",
  "cf-gears-license-resolver-sdk",
  "cf-gears-resource-group-sdk",
+ "cf-gears-tenant-resolver-sdk",
  "cf-gears-toolkit",
  "cf-gears-toolkit-canonical-errors",
  "cf-gears-toolkit-gts",
@@ -7512,14 +7504,20 @@ dependencies = [
  "async-trait",
  "axum",
  "cf-gears-authz-resolver-sdk",
+ "cf-gears-tenant-resolver",
+ "cf-gears-tenant-resolver-sdk",
  "cf-gears-toolkit",
  "cf-gears-toolkit-canonical-errors",
  "cf-gears-toolkit-contract",
+ "cf-gears-toolkit-db",
  "cf-gears-toolkit-gts",
  "cf-gears-toolkit-macros",
  "cf-gears-toolkit-security",
  "cf-gears-types-registry-sdk",
+ "chrono",
  "gts",
+ "sea-orm",
+ "sea-orm-migration",
  "serde",
  "serde_json",
  "tokio",
@@ -7667,19 +7665,30 @@ dependencies = [
  "anyhow",
  "async-trait",
  "axum",
+ "cf-gears-account-management",
+ "cf-gears-account-management-sdk",
+ "cf-gears-authz-resolver-sdk",
+ "cf-gears-resource-group",
+ "cf-gears-resource-group-sdk",
  "cf-gears-toolkit",
  "cf-gears-toolkit-canonical-errors",
  "cf-gears-toolkit-contract",
+ "cf-gears-toolkit-gts",
+ "cf-gears-toolkit-http",
  "cf-gears-toolkit-macros",
+ "cf-gears-toolkit-odata",
  "cf-gears-toolkit-security",
  "cf-gears-types-registry-sdk",
  "gts",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
  "tracing",
  "uuid",
+ "vh-access-sdk",
  "vh-gear-support",
+ "vh-licensing-sdk",
  "vh-onboarding-sdk",
 ]
 
@@ -7702,6 +7711,7 @@ dependencies = [
  "serde_json",
  "utoipa",
  "uuid",
+ "vh-access-sdk",
 ]
 
 [[package]]
@@ -7824,19 +7834,17 @@ dependencies = [
  "cf-gears-service-discovery",
  "cf-gears-standalone-cluster-plugin",
  "cf-gears-static-authn-plugin",
- "cf-gears-static-authz-plugin",
  "cf-gears-static-credstore-plugin",
  "cf-gears-static-idp-plugin",
- "cf-gears-static-tr-plugin",
  "cf-gears-tenant-resolver",
  "cf-gears-toolkit",
  "cf-gears-toolkit-db",
- "cf-gears-tr-authz-plugin",
  "cf-gears-types-registry",
  "clap",
  "mimalloc",
  "serde_json",
  "tokio",
+ "vh-access",
  "vh-ballot-box",
  "vh-elections",
  "vh-licensing",

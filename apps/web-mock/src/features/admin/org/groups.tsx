@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { ChevronRight, Plus, ShieldCheck, UsersRound } from "lucide-react"
+import { ChevronRight, Plus, ShieldCheck, UsersRound, X } from "lucide-react"
 import { useState } from "react"
 
 import { EmptyState, PageHeader } from "@/components/common/page-header"
@@ -15,14 +15,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { number } from "@/lib/format"
 import { ROLE_LABELS } from "@/lib/session"
 import { cn } from "@/lib/utils"
-import { adminApi, subtree } from "@/mocks/admin-api"
-import { groupRoles } from "@/mocks/admin-data"
+import { adminApi } from "@/api/admin"
+import { isMock } from "@/api/mode"
+import { subtree, type GroupMember } from "@/mocks/admin-api"
 import { tenantById } from "@/mocks/api"
 import { tenants } from "@/mocks/data"
 import type { Group } from "@/mocks/types"
 
 import { PersonChip, useAdminContext, useAdminMutation } from "../common"
-import { useGroups } from "../queries"
+import { useDirectory, useGroups, useRoleAssignments } from "../queries"
 
 /** User groups in Resource Group (PRD §7, VH-TA-006). */
 export function GroupsPage() {
@@ -33,7 +34,7 @@ export function GroupsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Groups" description="Elections are sent to groups. Nested groups are included in their parents." mock actions={<NewGroup groups={list} />} />
+      <PageHeader title="Groups" description="Elections are sent to groups. Nested groups are included in their parents." mock={isMock("resource-group")} actions={<NewGroup groups={list} />} />
       {groups.isPending ? (
         <Skeleton className="h-96 rounded-xl" />
       ) : (
@@ -78,10 +79,33 @@ function GroupTree({ groups, selected, onSelect }: { groups: Group[]; selected?:
   return <ul className="space-y-0.5">{roots.map((g) => render(g, 0))}</ul>
 }
 
+const SHOWN = 12
+
+function AddMember({ group: g, members }: { group: Group; members: GroupMember[] }) {
+  const people = useDirectory()
+  const add = useAdminMutation((userId: string) => adminApi.addMember(g.id, userId), `Added to ${g.name}`)
+  const candidates = (people.data ?? []).filter((u) => !members.some((m) => m.id === u.id && m.direct))
+  return (
+    <Select value="" disabled={add.isPending || candidates.length === 0} onValueChange={(id) => add.mutate(id)}>
+      <SelectTrigger className="mb-2 w-full sm:w-72" aria-label="Add a member">
+        <SelectValue placeholder={people.data && candidates.length === 0 ? "Everyone is a member" : "Add a member…"} />
+      </SelectTrigger>
+      <SelectContent>
+        {candidates.map((u) => (
+          <SelectItem key={u.id} value={u.id}>
+            {u.name} · {u.email}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 function GroupDetail({ group: g, all, onSelect }: { group: Group; all: Group[]; onSelect: (id: string) => void }) {
   const members = useQuery({ queryKey: ["admin", "group-members", g.id], queryFn: () => adminApi.groupMembers(g.id) })
+  const remove = useAdminMutation((userId: string) => adminApi.removeMember(g.id, userId), `Removed from ${g.name}`)
   const nested = all.filter((x) => x.parentId === g.id)
-  const roles = groupRoles.filter((r) => r.groupId === g.id)
+  const roles = (useRoleAssignments().data ?? []).filter((r) => r.kind === "group" && r.principalId === g.id)
   const parent = all.find((x) => x.id === g.parentId)
   return (
     <Card>
@@ -115,14 +139,30 @@ function GroupDetail({ group: g, all, onSelect }: { group: Group; all: Group[]; 
               <Skeleton className="h-40" />
             ) : (
               <div className="space-y-1">
-                {members.data?.slice(0, 12).map((u) => (
+                <AddMember group={g} members={members.data ?? []} />
+                {members.data?.slice(0, SHOWN).map((u) => (
                   <div key={u.id} className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-muted/50">
                     <PersonChip name={u.name} sub={u.email} />
-                    <span className="hidden max-w-44 shrink-0 truncate text-right text-xs text-muted-foreground sm:block">{tenantById(u.tenantId)?.name}</span>
+                    <span className="ml-auto hidden max-w-44 shrink-0 truncate text-right text-xs text-muted-foreground sm:block">{tenantById(u.tenantId)?.name}</span>
+                    {u.direct ? (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="ml-2"
+                        aria-label={`Remove ${u.name} from ${g.name}`}
+                        disabled={remove.isPending}
+                        onClick={() => remove.mutate(u.id)}
+                      >
+                        <X />
+                      </Button>
+                    ) : (
+                      <span className="ml-2 text-xs text-muted-foreground">nested</span>
+                    )}
                   </div>
                 ))}
                 <p className="px-2 pt-2 text-xs text-muted-foreground">
-                  Showing {Math.min(12, members.data?.length ?? 0)} of {number(g.memberCount)} members (demo directory)
+                  Showing {Math.min(SHOWN, members.data?.length ?? 0)} of {number(g.memberCount)} members
+                  {isMock("resource-group") && " (demo directory)"}
                 </p>
               </div>
             )}

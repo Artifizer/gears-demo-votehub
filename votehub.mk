@@ -116,7 +116,7 @@ gears-build:
 
 # -------- Build, run and end-to-end --------
 
-.PHONY: coverage web-check build run e2e openapi openapi-check all
+.PHONY: coverage web-check build run web e2e web-e2e demo-e2e openapi openapi-check all
 
 # Tests with line coverage (cargo-llvm-cov), fails under COVERAGE_MIN %
 coverage:
@@ -126,11 +126,11 @@ coverage:
 		--lcov --output-path target/lcov.info
 	cargo llvm-cov report --summary-only
 
-## Type-check, lint and test the frontends (apps/web-mock from phase 6)
+## Type-check and lint the frontends, and check their API types against docs/api/openapi.json
 web-check:
 	$(call print_target_banner)
 ifeq ($(WEB_DIRS),)
-	@echo "web-check: no frontend yet (apps/web-mock arrives in phase 6), nothing to check"
+	@echo "web-check: no frontend, nothing to check"
 else
 	@for d in $(WEB_DIRS); do (cd $$d && npm ci && npm run check) || exit 1; done
 endif
@@ -143,6 +143,20 @@ build:
 # Run the checked-in server with config/<ENV>.yaml
 run: build
 	$(SERVER_BIN) --config config/$(ENV).yaml
+
+## Run the web UI for development against `make run` (http://localhost:5173, demo sign-in)
+web:
+	cd apps/web-mock && npm ci && npm run dev
+
+## Browser tests against a freshly started server, without Docker (PW_CHANNEL=chrome uses the installed Chrome)
+web-e2e: build
+	$(call print_target_banner)
+	cd apps/web-mock && npm ci && npm run e2e
+
+## Browser tests of real sign-in, sign-up and mails against a running `make demo`
+demo-e2e:
+	$(call print_target_banner)
+	cd apps/web-mock && npm ci && npm run e2e:launcher
 
 # End-to-end tests against a freshly started server (config/e2e.yaml)
 e2e: build
@@ -159,8 +173,8 @@ openapi-check: build
 	$(call print_target_banner)
 	python3 tools/scripts/export_openapi.py --binary $(SERVER_BIN) --config config/e2e.yaml --check
 
-# Everything CI runs: make ci, coverage, web-check, build, e2e
-all: ci coverage web-check build e2e
+# Everything CI runs without Docker: make ci, coverage, web-check, build, e2e, web-e2e
+all: ci coverage web-check build e2e web-e2e
 	$(call print_target_banner)
 
 # -------- Desktop launcher (Docker Compose) --------
@@ -171,7 +185,7 @@ all: ci coverage web-check build e2e
 demo:
 	$(COMPOSE) up -d --build --wait
 	@echo ""
-	@echo "  VoteHub web UI      http://localhost:8078"
+	@echo "  VoteHub web UI      http://localhost:8078  (nb.admin / votehub-demo; more in deploy/compose/README.md)"
 	@echo "  VoteHub API docs    http://localhost:8077/cf/docs"
 	@echo "  Keycloak sign-in    http://localhost:8076/realms/votehub/account"
 	@echo "  Keycloak admin      http://localhost:8076/admin  (admin / see deploy/compose/.env)"

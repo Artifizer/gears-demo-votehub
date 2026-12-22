@@ -1,0 +1,17 @@
+{
+  "$id": "gts://gts.cf.core.am.tenant_type.v1~vh.votehub.admin.organization.v1~",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "An organization (university): an account with its own licence",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "gts://gts.cf.core.am.tenant_type.v1~"
+    }
+  ],
+  "x-gts-traits": {
+    "allowed_parent_types": [
+      "gts.cf.core.am.tenant_type.v1~cf.core.am.platform.v1~"
+    ],
+    "idp_provisioning": true
+  }
+}

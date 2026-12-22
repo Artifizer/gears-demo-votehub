@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertTriangle, ArrowLeft, Check, CornerDownRight, Lock, Plus, Sparkles, Trash2, UsersRound, X } from "lucide-react"
-import { useEffect, useMemo } from "react"
+import { useMemo } from "react"
 import { Controller, useFieldArray, useForm, useWatch, type Control, type UseFormRegister } from "react-hook-form"
 import { Link, useNavigate, useParams } from "react-router"
 import { z } from "zod"
@@ -21,7 +21,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { number } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { adminApi, memberCount, planOf, subtree, accountOf } from "@/mocks/admin-api"
+import { adminApi } from "@/api/admin"
+import { memberCount, planOf, subtree, accountOf } from "@/mocks/admin-api"
 import { tenantById } from "@/mocks/api"
 import { tenants } from "@/mocks/data"
 import type { Election, Group } from "@/mocks/types"
@@ -128,11 +129,8 @@ function Builder({ election }: { election?: Election }) {
   const plan = planOf(values.tenantId ?? org.id)
   const eligible = memberCount(values.groupIds ?? [])
   const overLimit = eligible > plan.votersPerElection
-
-  // A plan without secret ballots cannot keep a secret election selected.
-  useEffect(() => {
-    if (!plan.secretBallots && values.secrecy === "secret") form.setValue("secrecy", "open")
-  }, [plan.secretBallots, values.secrecy, form])
+  // Said, not repaired: a secret election must never become open without its manager's doing.
+  const secretRefused = values.secrecy === "secret" && !plan.secretBallots
 
   const save = useAdminMutation(
     async ({ v, schedule }: { v: FormValues; schedule: boolean }) => {
@@ -161,6 +159,7 @@ function Builder({ election }: { election?: Election }) {
     { ok: (values.questions ?? []).length > 0 && (values.questions ?? []).every((q) => (q.title ?? "").trim().length >= 3 && (q.options ?? []).filter((o) => o.label?.trim()).length >= 2), label: "Questions and options" },
     { ok: (values.groupIds ?? []).length > 0, label: "Sent to groups" },
     { ok: !overLimit, label: "Within the voter limit" },
+    ...(secretRefused ? [{ ok: false, label: "Secret ballots in the plan" }] : []),
     { ok: !!values.collection, label: "Collection" },
   ]
 
@@ -383,7 +382,7 @@ function Builder({ election }: { election?: Election }) {
               </dl>
             </CardContent>
             <CardFooter className="flex-col gap-2 border-t">
-              <Button type="button" className="w-full" disabled={save.isPending || overLimit} onClick={submit(true)}>
+              <Button type="button" className="w-full" disabled={save.isPending || overLimit || secretRefused} onClick={submit(true)}>
                 Save and schedule
               </Button>
               <Button type="button" variant="outline" className="w-full" disabled={save.isPending || overLimit} onClick={submit(false)}>

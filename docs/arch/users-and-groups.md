@@ -46,7 +46,7 @@ from moving the user.
 ### Self-registration (`vh-onboarding`)
 
 `POST /cf/onboarding/v1/signups` is a public, rate-limited route. Onboarding calls AM with
-its own service account (secret in CredStore), so AM remains the only writer of tenants
+its own service identity, so AM remains the only writer of tenants
 and users (ADR-0018):
 
 1. `AccountManagementClient::create_tenant` with parent = root, type `organization`,
@@ -57,12 +57,16 @@ and users (ADR-0018):
 3. Role assignments `tenant_admin`, `election_manager`, `voter` at the new tenant
    (VH-AUTH-001).
 4. `vh-licensing` provisions the account on *Show of Hands*.
-5. `202`; Keycloak sends the verification email at the first sign-in attempt (Mailpit on
-   the desktop).
+5. `202`; Onboarding asks Keycloak for the verification email (Mailpit on the desktop).
+   If Keycloak refuses, the sign-up is undone and fails.
 
-Any failure after step 1 deletes the tenant (compensation); steps are idempotent by
-sign-up id. `allow_self_registration: false` disables the route. The social-login variant
-(first GitHub/Google sign-in → `/signup/social`) needs two operations that AM's IdP
+Any failure after step 1 deletes the tenant (compensation); no state is kept
+between attempts, so a failed sign-up is simply repeated. A sign-up or invitation runs to
+its end even when the browser goes away, so its undo steps always run. In the social
+variant AM's Keycloak plugin binds the existing user to the tenant; Onboarding adds them to
+the tenant's Keycloak group, which AM's user list reads, and on a failure removes the
+binding again, or the user could never sign up. `allow_self_registration: false` disables the route. The social-login variant
+(first social sign-in → `/sign-up/organization`) needs two operations that AM's IdP
 contract does not have — create a user with a verified email and no password, and link a
 brokered identity — and sits behind `SelfSignupIdpV1` (DESIGN §6.5, DESIGN §17 item 5).
 
@@ -71,15 +75,18 @@ brokered identity — and sits behind `SelfSignupIdpV1` (DESIGN §6.5, DESIGN §
 ```mermaid
 sequenceDiagram
     participant A as Tenant admin (Vote Admin panel)
+    participant O as vh-onboarding
     participant AM as Account Management
     participant KC as Keycloak (via IdP plugin)
     participant N as vh-notifications
     participant U as Invitee
-    A->>AM: POST /cf/account-management/v1/tenants/{tenant_id}/users {username, email, names}
-    AM->>KC: create user, tenant_id attribute, tenant group, required actions
-    A->>A: assign roles / add to groups (RBAC, RG)
-    KC-->>U: set-password + verify-email link (see Open points)
-    N-->>U: VoteHub welcome message
+    A->>O: POST /cf/onboarding/v1/invitations {tenant_id, email, names, roles}
+    O->>AM: create user in the tenant
+    AM->>KC: create user, tenant_id attribute, tenant group
+    O->>O: assign roles (Access)
+    O->>KC: execute-actions-email (verify email, set password)
+    KC-->>U: mail with the link
+    N-->>U: VoteHub welcome message (phase 7)
     U->>KC: set password, sign in (or GitHub/Google with the invited email)
 ```
 
@@ -132,8 +139,12 @@ sequenceDiagram
 
 A role can be assigned to a group at a tenant, e.g. *Engineering students* get `voter` in
 the Faculty of Engineering (VH-GRP-004). RBAC binds roles to RG groups (ADR-0004); until
-RBAC and AM-owned groups ship (gears-rust#4320, #6334, #6331), the interim PDP maps roles
-from IdP claims and role screens stay `MOCK`.
+RBAC and AM-owned groups ship (gears-rust#4320, #6334, #6331), the Access gear stores the
+assignment and applies it to the members of the group and of its subgroups
+([authorization.md](authorization.md#6-interim-state-vs-target)).
+
+Resource Group keeps every member of a group inside the group's tenant, so a university
+group cannot hold a faculty's user; the demo data places groups accordingly.
 
 ### Election collections
 
@@ -146,45 +157,46 @@ manager's collections as `group_ids` constraints that the secure ORM applies to
 
 ## Configuration
 
-Keycloak IdP plugin (phase 6; keys from gears-rust
-`plugins/keycloak-idp-plugin/src/config.rs`, values to confirm in phase 6):
+Keycloak IdP plugin and Onboarding (`config/docker.yaml`):
 
 ```yaml
 keycloak-idp-plugin:
   config:
     vendor: "constructorfabric"
+    priority: 10
     security_context:
-      platform_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"   # default is …0001
+      platform_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
     keycloak:
-      base_url: "http://keycloak:8076"
-      # bootstrap_admin / realm_admin clients and secrets: from the environment
-    tenant_facade:
-      tenant_group_root: "/tenants"
-    user_facade:
-      default_user_required_actions: ["VERIFY_EMAIL"]
-```
-
-Onboarding (phase 6, `vh-onboarding` config; names from DESIGN §6.5):
-
-```yaml
-vh-onboarding:
+      base_url: "http://keycloak:8076/"
+      bootstrap_admin: { client_secret: "${VOTEHUB_KEYCLOAK_BOOTSTRAP_SECRET}" }
+      realm_admin: { default_shared_realm_secret: "${VOTEHUB_KEYCLOAK_REALM_ADMIN_SECRET}" }
+    tenant_facade: { tenant_group_root: "/tenants" }
+    user_facade: { default_user_required_actions: ["VERIFY_EMAIL"] }
+onboarding:
   config:
-    allow_self_registration: true
-    # AM service-account credential: a CredStore reference, never the secret
+    demo_data: "/etc/votehub/demo-data.json"
+    keycloak:
+      client_id: "votehub-onboarding"          # may manage users only
+      client_secret: "${VOTEHUB_KEYCLOAK_ONBOARDING_SECRET}"
+      web_url: "${VOTEHUB_WEB_URL}"            # where the links in mails lead
 ```
+
+`allow_self_registration`, `social_providers` and the sign-up limits are Onboarding
+settings too. Without the `keycloak` section (`dev`, `e2e`) no mail is sent and social
+sign-up is off.
 
 Election collection type, registered by `vh-elections`:
 `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` with a membership schema that
 admits `gts.vh.votehub.elections.election.v1~`.
 
-## Phase-0 state vs. target
+## State after phase 6
 
-| Aspect | Phase 0 (now) | Phase 6+ |
-|--------|---------------|----------|
-| Users | seven demo users imported with the Keycloak realm (`deploy/compose/README.md`), each with a `tenant_id` and a `demo_role` attribute; not known to AM | users provisioned through AM (seed, Onboarding, invitations) |
-| Groups | none | RG user groups and collections, created by `tools/seed` |
-| Roles | `static-authz-plugin` allows everything | interim PDP, then RBAC |
-| Eligibility | no elections yet | snapshot at opening |
+| Aspect | Now | Later |
+|--------|-----|-------|
+| Users | created through AM: demo data, sign-up, invitation | same |
+| Groups | Resource Group, managed in Vote Admin | AM-owned groups (PG-04) |
+| Roles | Access gear (interim PDP) | RBAC |
+| Eligibility, collections | mock | phase 7 |
 
 ## Testing
 
@@ -203,13 +215,6 @@ admits `gts.vh.votehub.elections.election.v1~`.
 
 * DESIGN §17 (1): RBAC and AM-owned groups timing (interim PDP, ADR-0004).
 * DESIGN §17 (5): self-service onboarding outside AM's IdP contract (`SelfSignupIdpV1`).
-* Invitation email: the Keycloak IdP plugin sets required actions but its sources show no
-  "execute actions" email call, and `IdpNewUser` carries no per-request required actions.
-  Who sends the set-password link for an invited user without a password is to confirm;
-  candidate for DESIGN §17 (5).
-* Phase-0 demo users are imported into Keycloak directly, outside the `/tenants/…` groups,
-  so AM's user listing will not return them; phase 6 seeds users through AM instead (to
-  confirm for the bootstrap Platform Administrator).
-* The snapshot stores `user_id`; it must equal the JWT `sub` that becomes
-  `SecurityContext.subject_id` and the user id RG memberships use (to confirm with AM:
-  ADR on IdP user identity as source of truth).
+* The snapshot stores `user_id`; it is the JWT `sub`,
+  `SecurityContext.subject_id` and the user id of RG memberships: all three are the
+  Keycloak user id (seen working in phase 6).

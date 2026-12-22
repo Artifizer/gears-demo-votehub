@@ -4,6 +4,7 @@
 
 import { Building2, CreditCard, FolderKanban, Users, Vote, Webhook, type LucideIcon } from "lucide-react"
 
+import { LIVE_RESOURCES } from "@/api/product"
 import { RESOURCE_TYPE } from "@/mocks/gts"
 import type { ResourceKey } from "@/mocks/product-api"
 
@@ -40,11 +41,13 @@ export interface ResourceDef {
   search: string[]
   filters: FilterDef[]
   fields: FieldDef[]
+  /** Served by the mock until the Product Admin gear is built. */
+  mock: boolean
 }
 
 const STATUSES = ["draft", "scheduled", "open", "closed", "released"]
 
-export const REGISTRY: ResourceDef[] = [
+const RESOURCES: Omit<ResourceDef, "mock">[] = [
   {
     key: "tenants",
     label: "Tenant",
@@ -94,6 +97,7 @@ export const REGISTRY: ResourceDef[] = [
       { key: "id", label: "User id", type: "text" },
       { key: "name", label: "Full name", type: "text", editable: true },
       { key: "title", label: "Title", type: "text", editable: true },
+      { key: "username", label: "Username", type: "text" },
       { key: "email", label: "Email", type: "email", help: "Changed by the user in their identity account" },
       { key: "tenant", label: "Tenant", type: "text" },
       { key: "status", label: "Status", type: "enum" },
@@ -208,6 +212,25 @@ export const REGISTRY: ResourceDef[] = [
     ],
   },
 ]
+
+/** Fields Account Management returns; the rest is joined by the Product Admin gear. */
+const LIVE_FIELDS: Partial<Record<ResourceKey, string[]>> = {
+  tenants: ["id", "name", "kind", "parent", "status", "createdAt"],
+  users: ["id", "name", "username", "email", "tenant"],
+}
+
+export const REGISTRY: ResourceDef[] = RESOURCES.map((def) => {
+  const known = LIVE_RESOURCES.includes(def.key) ? LIVE_FIELDS[def.key] : undefined
+  if (!known) return { ...def, mock: true }
+  return {
+    ...def,
+    mock: false,
+    columns: def.columns.filter((c) => known.includes(c)),
+    search: def.search.filter((k) => known.includes(k)),
+    filters: def.filters.filter((f) => known.includes(f.key)),
+    fields: def.fields.filter((f) => known.includes(f.key)).map((f) => ({ ...f, editable: false })),
+  }
+})
 
 export function resourceDef(key: string | undefined): ResourceDef | undefined {
   return REGISTRY.find((r) => r.key === key)
