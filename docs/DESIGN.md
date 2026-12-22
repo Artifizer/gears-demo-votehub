@@ -764,7 +764,7 @@ only VoteHub route that creates users, because it runs before the caller has a t
 | Concern | Desktop | Kubernetes |
 |---------|---------|------------|
 | Processes | `votehub-server` (all gears in-process) | Flight Control pod; IAM, Event Broker, CredStore, OAGW pods; one pod per VoteHub gear |
-| Launcher | `make demo` / `docker compose up`: Postgres, Keycloak (realm import with seed users), OpenBao, Mailpit + HTTP receiver, server, web | Helm umbrella chart `votehub` depending on platform charts |
+| Launcher | `make prod` (no users, generated passwords), `make demo-accounts` (demo users with Keycloak sign-in) or `make demo-switch` (no Keycloak, switch between the demo users): Postgres, Keycloak (realm import), Mailpit, server, web; the demos add OpenBao and an HTTP receiver | Helm umbrella chart `votehub` depending on platform charts |
 | Seed | Onboarding loads `config/demo-data.json` (universities, users, groups, roles, plans, collections, elections) at the first start | same setting |
 | Event Broker | standalone topology (in-process cluster provider, Postgres storage backend) | cluster topology: ≥ 2 ingest, ≥ 2 delivery, 1 dispatcher; shared durable backend; Cluster provider |
 | Keycloak | container with realm import (VoteHub theme, verify email, forgot password, brute force, GitHub/Google IdPs off unless client ids set, a second realm as demo social provider); SMTP → Mailpit | Keycloak Helm chart (or customer's Keycloak); SMTP relay |

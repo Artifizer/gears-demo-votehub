@@ -41,16 +41,16 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [
-        "http://localhost:5173/*",
-        "http://localhost:${VOTEHUB_WEB_PORT}/*"
+        "${VOTEHUB_DEV_ORIGIN}/*",
+        "${VOTEHUB_WEB_ORIGIN}/*"
       ],
       "webOrigins": [
-        "http://localhost:5173",
-        "http://localhost:${VOTEHUB_WEB_PORT}"
+        "${VOTEHUB_DEV_ORIGIN}",
+        "${VOTEHUB_WEB_ORIGIN}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:${VOTEHUB_WEB_PORT}/*"
+        "post.logout.redirect.uris": "${VOTEHUB_DEV_ORIGIN}/*##${VOTEHUB_WEB_ORIGIN}/*"
       },
       "protocolMappers": [
         {
@@ -77,7 +77,7 @@
           }
         }
       ],
-      "baseUrl": "http://localhost:${VOTEHUB_WEB_PORT}/"
+      "baseUrl": "${VOTEHUB_WEB_ORIGIN}/"
     },
     {
       "clientId": "votehub-onboarding",
@@ -121,7 +121,7 @@
       "email": "platform.admin@votehub.example",
       "firstName": "Paul",
       "lastName": "Adams",
-      "enabled": true,
+      "enabled": "${PLATFORM_ADMIN_ENABLED}",
       "emailVerified": true,
       "attributes": {
         "tenant_id": [
@@ -134,7 +134,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "votehub-demo",
+          "value": "${PLATFORM_ADMIN_PASSWORD}",
           "temporary": false
         }
       ]

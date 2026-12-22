@@ -1,0 +1,345 @@
+# `make demo-switch` (deploy/compose/demo-switch.yaml): one UI that
+# switches between the demo users. It is config/docker.yaml with the identity of
+# config/dev.yaml: fixed tokens instead of Keycloak. Never use it on a reachable address.
+# Secrets come from the environment, never from this file:
+# APP__DATABASE__SERVERS__POSTGRES__PASSWORD is set by compose.
+server:
+  home_dir: "~/.votehub/demo"
+
+database:
+  servers:
+    postgres:
+      engine: "postgres"
+      host: "postgres"
+      port: 5432
+      user: "votehub"
+      pool:
+        max_conns: 10
+
+logging:
+  default:
+    console_level: info
+
+gears:
+  api-gateway:
+    config:
+      bind_addr: "0.0.0.0:8077"
+      prefix_path: "/cf"
+      enable_docs: true
+      cors_enabled: true
+      # Every route needs a bearer token, except the ones declared anonymous.
+      auth_disabled: false
+      # Quota Resolver's `POST /quota-resolver/v1/quota-state` names this zone; the
+      # gateway refuses to start without it (documented in Quota Resolver's README).
+      rate_limit_zones:
+        rl_quota_resolver_quota_state:
+          rate_limit: 20/s
+          burst_limit: 40
+          key:
+            type: ip
+          max_keys: 10000
+      openapi:
+        title: "VoteHub API"
+        version: "0.1.0"
+        description: "VoteHub: elections and polls for organizations, on Gears Platform 1.0"
+  service-discovery:
+    config: {}
+  grpc-hub:
+    config:
+      listen_addr: "127.0.0.1:50051"
+  types-registry:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      # VoteHub's GTS documents (vendor `vh`), published by its gears before any
+      # `init` (docs/arch/gears.md §2). Vendor `cf` is admitted without an entry.
+      registration_policy:
+        "gts.vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.events.topic.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.events.event.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.rg.group.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.rg.group_membership.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.am.tenant_type.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.core.lic.res.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.toolkit.plugins.plugin.v1~cf.core.authz_resolver.plugin.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+        "gts.cf.toolkit.authz.permission.v1~vh.votehub.*":
+          allowed_vendors: [vh]
+  authn-resolver:
+    config:
+      vendor: "constructorfabric"
+  static-authn-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 10
+      # Local sign-in without Keycloak: one fixed token per demo user, with the user ids
+      # the static identity provider derives. Never use it on a reachable address.
+      mode: static_tokens
+      tokens:
+        - token: "dev-platform.admin"
+          identity: { subject_id: "00000000-7668-5b42-9538-61646d696e00", subject_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953" }
+        - token: "dev-nb.admin"
+          identity: { subject_id: "6b439f3c-85b8-56dd-8f87-38c31c84e3dd", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000001" }
+        - token: "dev-nb.manager"
+          identity: { subject_id: "83d61cc4-9b0b-5e0e-8470-aa136a432f10", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000001" }
+        - token: "dev-nb.eng.admin"
+          identity: { subject_id: "0255fc8e-be60-53cd-9470-542b5a2a7bdf", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000002" }
+        - token: "dev-nb.voter1"
+          identity: { subject_id: "16ae418a-f76b-57b1-8268-d1fd8fa66fa7", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000002" }
+        - token: "dev-nb.voter2"
+          identity: { subject_id: "40229196-8c43-5e32-9f71-ca80b680ecec", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000002" }
+        - token: "dev-nb.voter3"
+          identity: { subject_id: "e8043076-1b52-53ce-a692-a94599f45213", subject_tenant_id: "6e6f7274-6862-4000-8000-000000000002" }
+        - token: "dev-sg.admin"
+          identity: { subject_id: "29253580-8dbe-5999-9728-2a66f82b67c3", subject_tenant_id: "736f7574-6867-4000-8000-000000000001" }
+  authz-resolver:
+    config:
+      vendor: "constructorfabric"
+  tenant-resolver:
+    config:
+      vendor: "constructorfabric"
+
+  # ---- Platform gears wired in phase 4 (docs/arch/gears.md §1) ----
+  # Identity and access. Without Keycloak the static tokens win (lowest priority); the
+  # OIDC AuthN plugin decides in the prod flavour (config/docker.yaml).
+  oidc-authn-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 200
+      # A placeholder that is never contacted here. The plugin accepts only HTTPS
+      # addresses (docs/PLATFORM-GAPS.md PG-12).
+      jwt:
+        supported_algorithms: ["RS256"]
+        trusted_issuers:
+          - issuer: "https://localhost:8543/realms/votehub"
+        claim_mapping:
+          subject_id: "sub"
+          subject_tenant_id: "tenant_id"
+      # Required by the plugin even though VoteHub has no service-to-service calls
+      # through it yet (docs/PLATFORM-GAPS.md PG-23).
+      s2s_oauth:
+        discovery_url: "https://localhost:8543/realms/votehub"
+        default_subject_type: "gts.cf.core.security.subject_user.v1~"
+  account-management:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_type:
+        gts_id: "gts.cf.core.am.tenant_type.v1~cf.core.am.platform.v1~"
+        idp_provisioning: false
+      bootstrap:
+        root_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+        root_name: "VoteHub Platform"
+        strict: true
+      # Account Management serves the tenant tree to Tenant Resolver.
+      tr_plugin:
+        enabled: true
+        vendor: "constructorfabric"
+        priority: 10
+      idp:
+        vendor: "constructorfabric"
+        required: true
+  # AM needs an IdP plugin even to bootstrap the root tenant (PG-14). The echo plugin
+  # stands in for Keycloak, which only the prod flavour runs (ADR-0018).
+  static-idp-plugin:
+    config:
+      vendor: "constructorfabric"
+      priority: 10
+  keycloak-idp-plugin:
+    config:
+      enabled: false
+  resource-group:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config: {}
+  # Events (ADR-0016): one standalone broker in the process; event log in Postgres.
+  event-broker:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      mode: standalone
+      # The cluster gear in this process serves the `event-broker` profile.
+      process:
+        cluster:
+          mode: remote
+      backends:
+        main:
+          type: "gts.cf.core.events.backend.v1~cf.core.backend.postgres.v1~"
+          # Set by deploy/compose (the backend takes a URL, not a database server).
+          url: "${VOTEHUB_EVENT_LOG_DB_URL}"
+      backend_routing:
+        "gts.cf.core.events.topic.v1~": main
+      topics:
+        "gts.cf.core.events.topic.v1~": {}
+  # Coordination: the standalone cluster provider serves every profile in one process
+  # (PG-21).
+  cluster:
+    config:
+      profiles:
+        event-broker:
+          cache:
+            provider: standalone
+        quota-enforcement:
+          cache:
+            provider: standalone
+  # Credentials (ADR-0014). The static CredStore plugin is the interim backend until the
+  # Vault plugin is published (PG-09). OAGW is not linked yet: it cannot share a process
+  # with License Enforcement (PG-01).
+  credstore:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      vendor: "constructorfabric"
+  static-credstore-plugin:
+    config:
+      secrets: []
+  # Licensing and quotas (ADR-0007, docs/arch/licensing.md). License Enforcement is
+  # the License Resolver's backend; vh-licensing projects
+  # no plans onto it yet (DESIGN §17 #2), so every check is denied.
+  license-resolver:
+    config:
+      vendor: "constructorfabric"
+  license-enforcement:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      vendor: "constructorfabric"
+      priority: 50
+  quota-resolver:
+    config:
+      vendor: "constructorfabric"
+  quota-enforcement:
+    config:
+      storage_vendor: "constructorfabric"
+  quota-enforcement-storage-plugin:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      vendor: "constructorfabric"
+      priority: 100
+
+  # ---- VoteHub gears (docs/arch/gears.md §2) ----
+  elections:
+    # Election Manager: elections, lifecycle, scheduler, eligibility snapshot
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Reads groups, roles and licences and publishes events; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-656c65637469"
+  ballot-box:
+    # Ballot Box: ballots, one per voter
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Publishes accepted ballots; its role is in access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
+  results:
+    # Results Engine: turnout, tallies, reconciliation
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Consumes ballots and publishes results; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-726573756c74"
+  notifications:
+    # Notification Manager: webhooks, deliveries, messages
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Consumes events, reads addresses and keeps webhook secrets; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-6e6f74696679"
+      web_url: "${VOTEHUB_WEB_URL}"
+      mail:
+        host: "mailpit"
+        port: 1025
+        from: "votehub@votehub.example"
+      # The receiver is plain HTTP in the launcher's own network, which webhooks of
+      # tenants may not reach otherwise.
+      trusted_origins: ["http://receiver:8074"]
+  method-single:
+    # Voting method plugin: single choice
+    config: {}
+  method-multiple:
+    # Voting method plugin: multiple choice
+    config: {}
+  method-rating:
+    # Voting method plugin: rating
+    config: {}
+  # Roles, and the policy decision point behind every PEP call (ADR-0004).
+  access:
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      vendor: "constructorfabric"
+      priority: 10
+      # Assignments no API can make or withdraw: the product administrator, and the
+      # identities the VoteHub gears act with.
+      bootstrap_assignments:
+        - subject_id: "00000000-7668-5b42-9538-61646d696e00"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin
+        - subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: platform_operator
+        - subject_id: "00000000-7668-5b42-9538-656c65637469"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: election_service
+        - subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: ballot_service
+        - subject_id: "00000000-7668-5b42-9538-726573756c74"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: results_service
+        - subject_id: "00000000-7668-5b42-9538-6e6f74696679"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: notification_service
+        - subject_id: "00000000-7668-5b42-9538-7061646d696e"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin_service
+  onboarding:
+    # Onboarding: public self-service sign-up, invitations, demo data
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      service_subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
+      demo_data: "/etc/votehub/demo-data.json"
+  licensing:
+    # Licensing: plan catalog and account plans
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config: {}
+  product-admin:
+    # Product Admin: admin-resource registry, audit
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      service_subject_id: "00000000-7668-5b42-9538-7061646d696e"

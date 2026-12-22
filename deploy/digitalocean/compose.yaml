@@ -1,0 +1,85 @@
+# VoteHub on one DigitalOcean Droplet: what differs from `make prod`.
+#
+# Never used alone: deploy/digitalocean/votehub.sh puts it on top of
+# deploy/compose/compose.yaml, so relative paths start at deploy/compose. Only Caddy is
+# reachable from the internet.
+#
+# Sized for 1 vCPU and 2 GB: the images come ready from .github/workflows/images.yml,
+# Keycloak's heap is capped, and slow starts are not taken for failures.
+name: votehub
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  caddy:
+    # HTTPS, with a Let's Encrypt certificate that Caddy gets and renews itself.
+    <<: *service
+    image: caddy:2.11.9-alpine
+    environment:
+      VOTEHUB_DOMAIN: ${VOTEHUB_DOMAIN:?run votehub.sh setup}
+    volumes:
+      - ../digitalocean/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  postgres:
+    <<: *service
+
+  keycloak:
+    <<: *service
+    environment:
+      KC_HOSTNAME: https://${VOTEHUB_DOMAIN}
+      KC_PROXY_HEADERS: xforwarded
+      VOTEHUB_WEB_ORIGIN: https://${VOTEHUB_DOMAIN}
+      VOTEHUB_DEV_ORIGIN: https://${VOTEHUB_DOMAIN}
+      # Its default takes up to 70% of the machine's memory.
+      JAVA_OPTS_KC_HEAP: "-Xms64m -Xmx384m -XX:MaxMetaspaceSize=256m"
+    healthcheck:
+      start_period: 300s
+    ports: !reset []
+
+  mailpit:
+    # Takes the mail of Keycloak and VoteHub and passes it on to SMTP_HOST. Without
+    # SMTP_HOST it only keeps the mail. Its inbox is open to the Droplet itself only.
+    <<: *service
+    environment:
+      MP_MAX_AGE: 7d
+      MP_SMTP_RELAY_PORT: ${SMTP_PORT:-2525}
+
+  server:
+    <<: *service
+    image: ${VOTEHUB_IMAGES:-ghcr.io/constructorfabric/gears-demo-votehub}/server:${VOTEHUB_VERSION:?use votehub.sh}
+    build: !reset null
+    healthcheck:
+      start_period: 180s
+    environment:
+      VOTEHUB_WEB_URL: https://${VOTEHUB_DOMAIN}/
+      # Overrides of config/docker.yaml.
+      APP__GEARS__API_GATEWAY__CONFIG__CORS_ENABLED: "false"
+      APP__GEARS__API_GATEWAY__CONFIG__ENABLE_DOCS: "false"
+      APP__GEARS__OIDC_AUTHN_PLUGIN__CONFIG__JWT__TRUSTED_ISSUERS: >-
+        [{issuer="https://${VOTEHUB_DOMAIN}/realms/votehub",discovery_url="https://keycloak:8443/realms/votehub"}]
+    ports: !reset []
+
+  web:
+    <<: *service
+    image: ${VOTEHUB_IMAGES:-ghcr.io/constructorfabric/gears-demo-votehub}/web:${VOTEHUB_VERSION:?use votehub.sh}
+    build: !reset null
+    environment:
+      OIDC_AUTHORITY: https://${VOTEHUB_DOMAIN}/realms/votehub
+      MAIL_URL: ""
+    ports: !reset []
+
+volumes:
+  caddy-data:

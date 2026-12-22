@@ -35,8 +35,18 @@ SERVER_BIN := target/debug/votehub-server
 # Line coverage gate (DESIGN §15, #5448 C7). Raised to 90 with the first business gear.
 COVERAGE_MIN ?= 60
 WEB_DIRS := $(wildcard apps/web-mock apps/web)
-COMPOSE := docker compose -f deploy/compose/compose.yaml
+# The three setups of deploy/compose. Each has its own users, sign-in, data and ports:
+#   demo-switch     demo users, switch between them without passwords    8053-8058
+#   demo-accounts   demo users who sign in through Keycloak              8063-8068
+#   prod            no users, generated passwords, Keycloak              8073-8078
+COMPOSE_DIR := deploy/compose
+SWITCH_COMPOSE := docker compose --env-file $(COMPOSE_DIR)/demo-switch.env -f $(COMPOSE_DIR)/compose.yaml -f $(COMPOSE_DIR)/demo-switch.yaml
+ACCOUNTS_COMPOSE := docker compose --env-file $(COMPOSE_DIR)/demo-accounts.env -f $(COMPOSE_DIR)/compose.yaml -f $(COMPOSE_DIR)/demo-accounts.yaml
+PROD_COMPOSE := docker compose --env-file $(COMPOSE_DIR)/.env.prod -f $(COMPOSE_DIR)/compose.yaml
 ENVS := $(shell sed -n 's/^\[apps\.$(APP)\.\([a-z0-9_-]*\)\]$$/\1/p' Gears.toml)
+
+# `make help` lists targets only; `make help-<target>` shows the parameters of one.
+help: HELP_PARAMS :=
 
 HELP_PARAMS += ENV COVERAGE_MIN
 help.ENV.usage := ENV=<env>
@@ -46,6 +56,16 @@ help.ENV.values = $(ENVS)
 help.COVERAGE_MIN.usage := COVERAGE_MIN=<percent>
 help.COVERAGE_MIN.targets := coverage
 help.COVERAGE_MIN.text = Fail coverage under this line coverage. Default: $(COVERAGE_MIN).
+
+# `make help` reads gears.mk with two sections renamed, so that fuzzing is listed with the
+# security checks and ci with the tests. gears.mk itself is a copy nobody edits.
+GEARS_HELP_MK := target/make/gears.mk
+$(GEARS_HELP_MK): .gears-dna/gears.mk votehub.mk
+	@mkdir -p $(@D)
+	@sed -e 's/^# -* Fuzzing -*$$/# -------- Code security checks --------/' \
+		-e 's/^# -* CI -*$$/# -------- Tests --------/' $< > $@
+help: $(GEARS_HELP_MK)
+help: gears_help_files = $(GEARS_HELP_MK) $(filter-out $(GEARS_MK_FILE),$(MAKEFILE_LIST))
 
 # -------- Setup --------
 
@@ -116,7 +136,7 @@ gears-build:
 
 # -------- Build, run and end-to-end --------
 
-.PHONY: coverage web-check build run web e2e web-e2e demo-e2e openapi openapi-check all
+.PHONY: coverage web-check build run web e2e web-e2e openapi openapi-check all
 
 # Tests with line coverage (cargo-llvm-cov), fails under COVERAGE_MIN %
 coverage:
@@ -153,11 +173,6 @@ web-e2e: build
 	$(call print_target_banner)
 	cd apps/web-mock && npm ci && npm run e2e
 
-## Browser tests of real sign-in, sign-up and mails against a running `make demo`
-demo-e2e:
-	$(call print_target_banner)
-	cd apps/web-mock && npm ci && npm run e2e:launcher
-
 # End-to-end tests against a freshly started server (config/e2e.yaml)
 e2e: build
 	$(call print_target_banner)
@@ -179,31 +194,105 @@ openapi-check: build
 all: ci coverage web-check build e2e web-e2e
 	$(call print_target_banner)
 
-# -------- Desktop launcher (Docker Compose) --------
+# -------- Demo: switch between users (Docker Compose) --------
 
-.PHONY: demo demo-down demo-logs demo-clean
+.PHONY: demo-switch demo-switch-down demo-switch-logs demo-switch-clean
 
-# Start the desktop launcher: web UI, server, Postgres, Keycloak, OpenBao, Mailpit, receiver
-demo:
-	$(COMPOSE) up -d --build --wait
+# Demo with a user switcher: act as any demo user, no passwords (http://localhost:8058)
+demo-switch:
+	$(SWITCH_COMPOSE) up -d --build --wait
 	@echo ""
-	@echo "  VoteHub web UI      http://localhost:8078  (nb.admin / votehub-demo; more in deploy/compose/README.md)"
-	@echo "  VoteHub API docs    http://localhost:8077/cf/docs"
-	@echo "  Keycloak sign-in    http://localhost:8076/realms/votehub/account"
-	@echo "  Keycloak admin      http://localhost:8076/admin  (admin / see deploy/compose/.env)"
+	@echo "  VoteHub web UI      http://localhost:8058  (choose a user; switch in the menu with your name)"
+	@echo "  VoteHub API docs    http://localhost:8057/cf/docs"
+	@echo "  Mailpit             http://localhost:8055"
+	@echo "  Webhook receiver    http://localhost:8054"
+	@echo "  OpenBao             http://localhost:8053"
+	@echo ""
+
+## Stop the demo (keeps data)
+demo-switch-down:
+	$(SWITCH_COMPOSE) down
+
+## Follow the demo's logs
+demo-switch-logs:
+	$(SWITCH_COMPOSE) logs -f
+
+## Stop the demo and delete its data
+demo-switch-clean:
+	$(SWITCH_COMPOSE) down -v
+
+# -------- Demo: users with accounts (Docker Compose) --------
+
+.PHONY: demo-accounts demo-accounts-down demo-accounts-logs demo-accounts-clean demo-accounts-reset-password demo-accounts-e2e
+
+# Demo with real sign-in: every demo user has an account and a password (http://localhost:8068)
+demo-accounts:
+	$(ACCOUNTS_COMPOSE) up -d --build --wait
+	@echo ""
+	@echo "  VoteHub web UI      http://localhost:8068  (nb.admin / votehub-demo; more users in README.md)"
+	@echo "  VoteHub API docs    http://localhost:8067/cf/docs"
+	@echo "  Keycloak admin      http://localhost:8066/admin  (admin / admin-local)"
+	@echo "  Mailpit             http://localhost:8065"
+	@echo "  Webhook receiver    http://localhost:8064"
+	@echo "  OpenBao             http://localhost:8063"
+	@echo ""
+
+## Stop the demo (keeps data)
+demo-accounts-down:
+	$(ACCOUNTS_COMPOSE) down
+
+## Follow the demo's logs
+demo-accounts-logs:
+	$(ACCOUNTS_COMPOSE) logs -f
+
+## Stop the demo and delete its data
+demo-accounts-clean:
+	$(ACCOUNTS_COMPOSE) down -v
+
+## Give platform.admin of the demo a new one-time password
+demo-accounts-reset-password:
+	@$(COMPOSE_DIR)/platform-admin.sh reset-password http://localhost:8068 $(ACCOUNTS_COMPOSE)
+
+## Browser tests of sign-in, sign-up and mails against a running `make demo-accounts`
+demo-accounts-e2e:
+	$(call print_target_banner)
+	cd apps/web-mock && npm ci && npm run e2e:launcher
+
+# -------- Prod: no users, generated passwords (Docker Compose) --------
+
+.PHONY: prod prod-env prod-down prod-logs prod-clean prod-admin prod-reset-password
+
+# VoteHub without demo users or known passwords; register its administrator with prod-admin
+prod: prod-env
+	$(PROD_COMPOSE) up -d --build --wait
+	@echo ""
+	@echo "  VoteHub web UI      http://localhost:8078"
+	@echo "  Keycloak admin      http://localhost:8076/admin  (admin / KEYCLOAK_ADMIN_PASSWORD in $(COMPOSE_DIR)/.env.prod)"
 	@echo "  Mailpit             http://localhost:8075"
-	@echo "  Webhook receiver    http://localhost:8074"
-	@echo "  OpenBao             http://localhost:8073"
+	@echo ""
+	@echo "  First start: run 'make prod-admin' to register the platform administrator."
 	@echo ""
 
-## Stop the desktop launcher (keeps data)
-demo-down:
-	$(COMPOSE) down
+## Create prod's settings with generated passwords (deploy/compose/.env.prod), without starting it
+prod-env:
+	@$(COMPOSE_DIR)/prod-env.sh
 
-## Follow the launcher's logs
-demo-logs:
-	$(COMPOSE) logs -f
+# Register prod's platform administrator, or hand the account to someone else
+prod-admin: prod-env
+	@$(COMPOSE_DIR)/platform-admin.sh register http://localhost:8078 $(PROD_COMPOSE)
 
-## Stop the launcher and delete its data
-demo-clean:
-	$(COMPOSE) down -v
+## Give prod's platform administrator a new one-time password
+prod-reset-password: prod-env
+	@$(COMPOSE_DIR)/platform-admin.sh reset-password http://localhost:8078 $(PROD_COMPOSE)
+
+## Stop prod (keeps data)
+prod-down: prod-env
+	$(PROD_COMPOSE) down
+
+## Follow prod's logs
+prod-logs: prod-env
+	$(PROD_COMPOSE) logs -f
+
+## Stop prod and delete its data
+prod-clean: prod-env
+	$(PROD_COMPOSE) down -v

@@ -109,7 +109,7 @@ export function ProfilePage() {
                   </a>
                 </Button>
               ) : (
-                <p>This development server signs in demo users without one.</p>
+                <p>Demo users sign in without one.</p>
               )}
             </CardContent>
           )}

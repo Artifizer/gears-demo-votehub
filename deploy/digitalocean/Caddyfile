@@ -1,0 +1,23 @@
+# The public entrance of VoteHub on DigitalOcean: one domain for the web UI, the API and
+# sign-in.
+{$VOTEHUB_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Of Keycloak only VoteHub's realm and its page assets. The admin console and the
+	# master realm stay inside: votehub.sh reaches them from the Droplet.
+	@keycloak path /realms/votehub /realms/votehub/* /resources/*
+	handle @keycloak {
+		reverse_proxy keycloak:8076
+	}
+
+	@internal path /realms/* /admin /admin/*
+	handle @internal {
+		respond 404
+	}
+
+	handle {
+		@assets path /assets/*
+		encode @assets
+		reverse_proxy web:8078
+	}
+}

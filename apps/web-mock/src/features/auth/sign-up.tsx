@@ -94,7 +94,7 @@ function Accepted({ email, pending }: { email: string; pending: boolean }) {
         title="Your organization is ready"
         description={
           webConfig().sign_in === "demo"
-            ? "This development server signs in only its demo users. A platform administrator sees the new organization under Tenants."
+            ? "Without real sign-in, only the demo users can be used here. A platform administrator sees the new organization under Tenants."
             : "Sign in to open it."
         }
       >

@@ -35,7 +35,7 @@ fn port_override_rejects_an_empty_host() {
 #[test]
 fn every_shipped_config_parses() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config");
-    for env in ["dev", "e2e", "docker"] {
+    for env in ["dev", "e2e", "demo", "docker"] {
         let path = root.join(format!("{env}.yaml"));
         let config = AppConfig::load_or_default(Some(&path))
             .unwrap_or_else(|e| panic!("{}: {e:#}", path.display()));

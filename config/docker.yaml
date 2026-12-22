@@ -1,5 +1,6 @@
-# Desktop launcher (`make demo`, deploy/compose): PostgreSQL from the compose file
-# (ADR-0008). Secrets come from the environment, never from this file:
+# `make prod` and `make demo-accounts` (deploy/compose), and deploy/digitalocean: real sign-in
+# with Keycloak, PostgreSQL from the compose file (ADR-0008). `make demo-switch` uses demo.yaml.
+# Secrets come from the environment, never from this file:
 # APP__DATABASE__SERVERS__POSTGRES__PASSWORD is set by compose.
 server:
   home_dir: "~/.votehub/docker"
@@ -143,7 +144,7 @@ gears:
       idp:
         vendor: "constructorfabric"
         required: true
-  # Users live in Keycloak. The echo plugin is linked for dev and e2e only.
+  # Users live in Keycloak. The echo plugin is for dev, e2e and demo only.
   static-idp-plugin:
     config:
       vendor: "constructorfabric"
@@ -333,7 +334,8 @@ gears:
     config:
       root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
       service_subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
-      demo_data: "/etc/votehub/demo-data.json"
+      # compose.yaml chooses: demo-data.json for the demo, none in prod.
+      demo_data: "/etc/votehub/no-demo-data.json"
       # Emails and social sign-ups; the client may manage users only.
       keycloak:
         base_url: "http://keycloak:8076/"
