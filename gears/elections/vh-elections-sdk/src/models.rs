@@ -105,8 +105,16 @@ pub struct NewQuestion {
     /// Method configuration, validated against the method's `config_schema`.
     #[serde(default)]
     pub method_config: Value,
+    /// Whether a ballot must answer it (VH-QST-010).
+    #[serde(default = "required")]
+    pub required: bool,
     /// Options, in display order.
     pub options: Vec<NewOption>,
+}
+
+/// Questions are required unless they say otherwise.
+const fn required() -> bool {
+    true
 }
 
 /// A question of an election.
@@ -122,6 +130,9 @@ pub struct Question {
     pub method_type: String,
     /// Method configuration.
     pub method_config: Value,
+    /// Whether a ballot must answer it.
+    #[serde(default = "required")]
+    pub required: bool,
     /// Options, in display order.
     pub options: Vec<ElectionOption>,
 }
@@ -133,7 +144,8 @@ pub struct Election {
     pub id: Uuid,
     /// Tenant that owns the election.
     pub owner_tenant_id: Uuid,
-    /// Election collection (Resource Group) the election belongs to, if any.
+    /// Election collection (Resource Group) the election belongs to; absent only for one
+    /// made before collections.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collection_group_id: Option<Uuid>,
     /// Title.
@@ -182,7 +194,8 @@ pub struct NewElection {
     /// caller's tenant when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner_tenant_id: Option<Uuid>,
-    /// Election collection to put the election in, if any.
+    /// Election collection to put the election in, for good: one of the owner tenant or of
+    /// a tenant above it. Default: *General* of the organization.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collection_group_id: Option<Uuid>,
     /// Title.

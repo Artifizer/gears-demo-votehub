@@ -31,7 +31,7 @@ const FILTERS: { value: "all" | ElectionStatus; label: string }[] = [
 ]
 
 export function ElectionsListPage() {
-  const { canManageElections, roles } = useAdminContext()
+  const { canManageElections, isLimited } = useAdminContext()
   const elections = useElections()
   const license = useLicense()
   const [status, setStatus] = useState<(typeof FILTERS)[number]["value"]>("all")
@@ -46,14 +46,12 @@ export function ElectionsListPage() {
     .filter((e) => e.title.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => b.opensAt.localeCompare(a.opensAt))
   const lic = license.data
-  // Collections, and roles limited to them, exist only in the mock so far.
-  const scoped = isMock("elections") && roles.includes("election_manager") && !roles.includes("tenant_admin")
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Elections"
-        description={scoped ? "Elections in the collections assigned to you." : "Every election of your organization and its faculties."}
+        description={isLimited ? "Elections in the collections assigned to you." : "Every election of your organization and its faculties."}
         mock={isMock("elections")}
         actions={
           canManageElections && (

@@ -99,6 +99,10 @@ pub struct NewRoleAssignment {
     pub principal_kind: PrincipalKind,
     /// User or group id.
     pub principal_id: Uuid,
+    /// The one election collection the role is limited to; for `election_manager` only.
+    /// Without it a manager runs every election of the tenant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection_id: Option<Uuid>,
 }
 
 /// A role assignment.
@@ -114,6 +118,9 @@ pub struct RoleAssignment {
     pub principal_kind: PrincipalKind,
     /// User or group id.
     pub principal_id: Uuid,
+    /// The election collection an `election_manager` is limited to, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection_id: Option<Uuid>,
     /// User who assigned it.
     pub assigned_by: Uuid,
     /// When.
@@ -166,6 +173,10 @@ pub struct TenantAccess {
     pub tenant_type: Option<String>,
     /// Roles in effect at the tenant.
     pub roles: Vec<Role>,
+    /// The election collections `election_manager` is limited to here; empty when the
+    /// role is not limited, or not held.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub collections: Vec<Uuid>,
 }
 
 /// A user group the caller belongs to.

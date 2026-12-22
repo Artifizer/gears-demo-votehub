@@ -10,7 +10,13 @@ pub mod election {
     /// An election without its parts; enumerations hold their JSON names.
     #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Scopable)]
     #[sea_orm(table_name = "vh_elections_elections")]
-    #[secure(tenant_col = "owner_tenant_id", resource_col = "id", no_owner, no_type)]
+    #[secure(
+        tenant_col = "owner_tenant_id",
+        resource_col = "id",
+        no_owner,
+        no_type,
+        pep_prop(collection_id = "collection_group_id")
+    )]
     #[allow(
         missing_docs,
         reason = "the fields of `vh_elections_sdk::models::Election`"
@@ -72,6 +78,7 @@ pub mod question {
         pub method_type: String,
         #[sea_orm(column_type = "Text")]
         pub method_config: String,
+        pub required: bool,
     }
 
     /// No relations.

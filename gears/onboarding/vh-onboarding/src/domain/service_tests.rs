@@ -7,6 +7,7 @@ use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_access_sdk::models::{NewRoleAssignment, Role};
+use vh_elections_sdk::models::NewElection;
 use vh_gear_support::testing::{RecordingPdp, user_context};
 use vh_licensing_sdk::models::PlanId;
 use vh_onboarding_sdk::models::{
@@ -109,6 +110,32 @@ impl Platform for Recorder {
     }
     async fn ensure_group(&self, _: &SecurityContext, _: NewGroup) -> Result<(), CanonicalError> {
         Ok(())
+    }
+    async fn has_election(
+        &self,
+        _: &SecurityContext,
+        _: Uuid,
+        title: &str,
+    ) -> Result<bool, CanonicalError> {
+        let created = format!("create_election {title}");
+        Ok(self.calls().contains(&created))
+    }
+    async fn create_election(
+        &self,
+        _: &SecurityContext,
+        e: NewElection,
+    ) -> Result<Uuid, CanonicalError> {
+        self.note("create_election", &e.title)?;
+        Ok(Uuid::from_u128(4))
+    }
+    async fn schedule_election(&self, _: &SecurityContext, _: Uuid) -> Result<(), CanonicalError> {
+        self.note("schedule_election", "")
+    }
+    async fn open_election(&self, _: &SecurityContext, _: Uuid) -> Result<(), CanonicalError> {
+        self.note("open_election", "")
+    }
+    async fn delete_election(&self, _: &SecurityContext, _: Uuid) -> Result<(), CanonicalError> {
+        self.note("delete_election", "")
     }
     async fn ensure_member(
         &self,
@@ -434,9 +461,33 @@ async fn the_shipped_demo_data_loads_once() {
     assert_eq!(count("create_user"), users);
     assert_eq!(count("mark_verified"), users);
     let tenants = count("create_tenant");
+    let elections: usize = data.organizations.iter().map(|o| o.elections.len()).sum();
+    assert_eq!(count("create_election"), elections);
     demo::load(&data, &config(), &platform, &idp).await.unwrap();
     assert_eq!(
-        (count("create_user"), count("create_tenant")),
-        (users, tenants)
+        (
+            count("create_user"),
+            count("create_tenant"),
+            count("create_election")
+        ),
+        (users, tenants, elections)
     );
+}
+
+#[tokio::test]
+async fn a_demo_election_that_does_not_open_leaves_no_draft() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../config/demo-data.json"
+    );
+    let data: DemoData = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let recorder = Arc::new(Recorder {
+        fail: Some("open_election"),
+        ..Recorder::default()
+    });
+    let platform: Arc<dyn Platform> = recorder.clone();
+    let idp: Arc<dyn SelfSignupIdpV1> = recorder.clone();
+    assert!(demo::load(&data, &config(), &platform, &idp).await.is_err());
+    let names = recorder.names();
+    assert_eq!(names.last().map(String::as_str), Some("delete_election"));
 }

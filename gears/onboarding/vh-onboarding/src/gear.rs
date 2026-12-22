@@ -44,6 +44,7 @@ use crate::infra::platform::HubPlatform;
 #[toolkit::consumes(contract = authz_resolver_sdk::AuthZResolverApi, from = "authz-resolver")]
 #[toolkit::consumes(contract = vh_access_sdk::AccessApi, from = "access")]
 #[toolkit::consumes(contract = vh_licensing_sdk::LicensingApi, from = "licensing")]
+#[toolkit::consumes(contract = vh_elections_sdk::ElectionsApi, from = "elections")]
 #[derive(Default)]
 pub struct Onboarding {
     demo: OnceLock<DemoLoader>,

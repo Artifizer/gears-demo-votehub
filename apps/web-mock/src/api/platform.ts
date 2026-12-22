@@ -9,7 +9,7 @@ import type { Group, Role, RoleAssignment, Tenant, TenantKind, User } from "@/mo
 import type { Account } from "@/auth/auth"
 
 import { all, call, client, type Schemas } from "./client"
-import { DEPARTMENT_TYPE, ORGANIZATION_TYPE, USER_GROUP_TYPE, USER_TYPE } from "./gts"
+import { COLLECTION_TYPE, DEPARTMENT_TYPE, ORGANIZATION_TYPE, USER_GROUP_TYPE, USER_TYPE } from "./gts"
 import { isLive } from "./mode"
 import { adopt, replace } from "./world"
 
@@ -62,6 +62,20 @@ export function closure(groups: { id: string; parentId?: string }[]): Map<string
     for (let id: string | undefined = g.id; id; id = parent.get(id)) within.get(id)?.add(g.id)
   }
   return within
+}
+
+/** Election collections the caller may see; none for those who may not list groups. */
+export async function electionCollections(): Promise<{ id: string; name: string; tenantId: string }[]> {
+  try {
+    const found = await all((cursor) => client.GET("/resource-group/v1/groups", { params: { query: { limit: 200, cursor } } }))
+    return found
+      .filter((g) => g.type === COLLECTION_TYPE)
+      .map((g) => ({ id: g.id, name: g.name, tenantId: g.hierarchy.tenant_id }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 403) return []
+    throw e
+  }
 }
 
 /** User groups the caller may see, counting each member once, nested groups included. */
@@ -129,11 +143,16 @@ export async function loadUser(account: Account): Promise<User> {
     kind: tenantKind(t.tenant_type),
     parentId: t.parent_id ?? undefined,
   }))
+  const collections = me.tenants.some((t) => t.collections?.length) ? await electionCollections() : []
   // A role shows where it was granted, not again in every faculty that inherits it.
   const roles: RoleAssignment[] = me.tenants.flatMap((t) =>
     t.roles
       .filter((role) => !(t.parent_id && at.get(t.parent_id)?.roles.includes(role)))
-      .map((role) => ({ role, tenantId: t.tenant_id })),
+      .map((role) => {
+        if (role !== "election_manager" || !t.collections?.length) return { role, tenantId: t.tenant_id }
+        const names = t.collections.map((id) => collections.find((c) => c.id === id)?.name ?? id)
+        return { role, tenantId: t.tenant_id, collections: names, collectionIds: t.collections }
+      }),
   )
   const user: User = {
     id: me.user_id,

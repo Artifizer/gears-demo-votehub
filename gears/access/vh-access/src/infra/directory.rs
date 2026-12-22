@@ -15,6 +15,7 @@ use tenant_resolver_sdk::{
 };
 use toolkit::client_hub::ClientHub;
 use toolkit_canonical_errors::CanonicalError;
+use toolkit_gts::gts_id;
 use toolkit_odata::{CursorV1, ODataOrderBy, ODataQuery, OrderKey, SortDir, parse_filter_string};
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
@@ -22,6 +23,10 @@ use uuid::Uuid;
 use vh_access_sdk::models::MyGroup;
 
 use crate::domain::ports::{Directory, PortError, TenantNode};
+
+/// The group type of an election collection. Election Manager registers it, and depends
+/// on this gear, so its SDK cannot be used here.
+const COLLECTION: &str = gts_id!("cf.core.rg.group.v1~vh.votehub.elections.collection.v1~");
 
 /// The platform's tenant tree and user groups.
 pub struct PlatformDirectory {
@@ -40,6 +45,19 @@ impl PlatformDirectory {
         self.hub
             .get::<dyn ResourceGroupReadHierarchy>()
             .map_err(|err| PortError(format!("resource group is not available: {err}")))
+    }
+
+    /// The tenant of the group, when it is of the type.
+    async fn tenant_of(&self, group_id: Uuid, code: &str) -> Result<Option<Uuid>, PortError> {
+        match self
+            .groups()?
+            .get_group(&SecurityContext::anonymous(), group_id)
+            .await
+        {
+            Ok(group) => Ok((group.code == code).then_some(group.hierarchy.tenant_id)),
+            Err(CanonicalError::NotFound { .. }) => Ok(None),
+            Err(err) => Err(groups_failed(&err)),
+        }
     }
 }
 
@@ -217,17 +235,11 @@ impl Directory for PlatformDirectory {
     }
 
     async fn group_tenant(&self, group_id: Uuid) -> Result<Option<Uuid>, PortError> {
-        match self
-            .groups()?
-            .get_group(&SecurityContext::anonymous(), group_id)
-            .await
-        {
-            Ok(group) => {
-                Ok((group.code == USER_GROUP_RG_TYPE_CODE).then_some(group.hierarchy.tenant_id))
-            }
-            Err(CanonicalError::NotFound { .. }) => Ok(None),
-            Err(err) => Err(groups_failed(&err)),
-        }
+        self.tenant_of(group_id, USER_GROUP_RG_TYPE_CODE).await
+    }
+
+    async fn collection_tenant(&self, group_id: Uuid) -> Result<Option<Uuid>, PortError> {
+        self.tenant_of(group_id, COLLECTION).await
     }
 }
 

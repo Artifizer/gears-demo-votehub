@@ -44,6 +44,7 @@ fn assignment(kind: PrincipalKind, principal: u128, tenant_id: Uuid) -> NewRoleA
         role: Role::Voter,
         principal_kind: kind,
         principal_id: Uuid::from_u128(principal),
+        collection_id: None,
     }
 }
 
@@ -105,4 +106,24 @@ async fn another_tenants_rows_are_out_of_scope() {
             .await
             .unwrap()
     );
+}
+
+#[tokio::test]
+async fn a_manager_holds_one_row_per_collection() {
+    let store = store().await;
+    let scope = AccessScope::for_tenant(TENANT);
+    let everywhere = NewRoleAssignment {
+        role: Role::ElectionManager,
+        ..assignment(PrincipalKind::User, 10, TENANT)
+    };
+    let limited = |collection: u128| NewRoleAssignment {
+        collection_id: Some(Uuid::from_u128(collection)),
+        ..everywhere
+    };
+    for wanted in [everywhere, limited(1), limited(2), limited(1), everywhere] {
+        let stored = store.insert(&scope, wanted, ADMIN).await.unwrap();
+        assert_eq!(stored.collection_id, wanted.collection_id);
+    }
+    let held = store.held_by(everywhere.principal_id, &[]).await.unwrap();
+    assert_eq!(held.len(), 3, "{held:?}");
 }

@@ -1,12 +1,15 @@
 //! Lists, scopes and concurrent changes of the store.
 
 use toolkit_security::AccessScope;
+use toolkit_security::access_scope::{ScopeConstraint, ScopeFilter};
+use toolkit_security::pep_properties::OWNER_TENANT_ID;
 use uuid::Uuid;
 use vh_elections_sdk::models::ListQuery;
+use vh_gear_support::pep::COLLECTION_ID;
 use vh_gear_support::testing::user_context;
 
 use crate::domain::ports::{Change, ElectionStore, StoreError};
-use crate::domain::test_support::{World, council};
+use crate::domain::test_support::{COLLECTION, GENERAL, World, council};
 
 fn query(filter: Option<&str>, orderby: Option<&str>, cursor: Option<String>) -> ListQuery {
     ListQuery {
@@ -126,4 +129,30 @@ async fn a_large_electorate_is_frozen_in_chunks() {
         .store
         .voters(&stored.election, Some(Uuid::from_u128(2497)), 10);
     assert_eq!(last.await.unwrap(), [2498, 2499].map(Uuid::from_u128));
+}
+
+#[tokio::test]
+async fn a_scope_of_a_collection_hides_the_other_elections_of_the_tenant() {
+    let world = World::new().await;
+    let (api, ctx) = (&world.service, user_context());
+    let mut new = council();
+    new.collection_group_id = Some(COLLECTION);
+    let inside = api.create(&ctx, new).await.unwrap();
+    // It names no collection, so it goes to the default one.
+    let outside = api.create(&ctx, council()).await.unwrap();
+    assert_eq!(outside.collection_group_id, Some(GENERAL));
+
+    let limited = AccessScope::single(ScopeConstraint::new(vec![
+        ScopeFilter::in_uuids(OWNER_TENANT_ID, vec![ctx.subject_tenant_id()]),
+        ScopeFilter::eq(COLLECTION_ID, COLLECTION),
+    ]));
+    let store = &world.store;
+    let listed = store.list(&limited, &ListQuery::default()).await.unwrap();
+    let ids: Vec<Uuid> = listed.items.iter().map(|e| e.id).collect();
+    assert_eq!(ids, [inside.id]);
+    // Its questions are read too.
+    let found = store.find(&limited, inside.id).await.unwrap().unwrap();
+    assert_eq!(found.election, inside);
+    assert!(store.find(&limited, outside.id).await.unwrap().is_none());
+    assert!(store.insert(&limited, &outside).await.is_err());
 }

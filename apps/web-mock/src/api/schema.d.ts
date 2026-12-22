@@ -1520,6 +1520,11 @@ export interface components {
         };
         /** @description A tenant where the caller holds a role, directly, through a group or inherited. */
         TenantAccess: {
+            /**
+             * @description The election collections `election_manager` is limited to here; empty when the
+             *     role is not limited, or not held.
+             */
+            collections?: string[];
             /** @description Tenant name. */
             name: string;
             /**
@@ -1572,6 +1577,11 @@ export interface components {
             assigned_by: string;
             /**
              * Format: uuid
+             * @description The election collection an `election_manager` is limited to, if any.
+             */
+            collection_id?: string | null;
+            /**
+             * Format: uuid
              * @description Assignment id.
              */
             id: string;
@@ -1597,6 +1607,12 @@ export interface components {
         PrincipalKind: "user" | "group";
         /** @description A role to assign at a tenant; it applies in the tenant and its sub-tenants. */
         NewRoleAssignment: {
+            /**
+             * Format: uuid
+             * @description The one election collection the role is limited to; for `election_manager` only.
+             *     Without it a manager runs every election of the tenant.
+             */
+            collection_id?: string | null;
             /**
              * Format: uuid
              * @description User or group id.
@@ -2247,6 +2263,8 @@ export interface components {
             method_type: string;
             /** @description Options in display order. */
             options: components["schemas"]["FormOption"][];
+            /** @description Whether a ballot must answer it. */
+            required: boolean;
             /** @description Question text. */
             title: string;
         };
@@ -2398,7 +2416,8 @@ export interface components {
             closes_at: string;
             /**
              * Format: uuid
-             * @description Election collection to put the election in, if any.
+             * @description Election collection to put the election in, for good: one of the owner tenant or of
+             *     a tenant above it. Default: *General* of the organization.
              */
             collection_group_id?: string | null;
             /** @description Description shown to voters. */
@@ -2448,6 +2467,8 @@ export interface components {
             method_type: string;
             /** @description Options, in display order. */
             options: components["schemas"]["NewOption"][];
+            /** @description Whether a ballot must answer it (VH-QST-010). */
+            required?: boolean;
             /** @description Question text. */
             title: string;
         };
@@ -2480,7 +2501,8 @@ export interface components {
             closes_at: string;
             /**
              * Format: uuid
-             * @description Election collection (Resource Group) the election belongs to, if any.
+             * @description Election collection (Resource Group) the election belongs to; absent only for one
+             *     made before collections.
              */
             collection_group_id?: string | null;
             /**
@@ -2563,6 +2585,8 @@ export interface components {
              * @description Order within the election, from 0.
              */
             position: number;
+            /** @description Whether a ballot must answer it. */
+            required?: boolean;
             /** @description Question text. */
             title: string;
         };

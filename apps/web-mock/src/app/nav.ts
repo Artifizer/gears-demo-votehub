@@ -28,8 +28,6 @@ export interface NavItem {
   short?: string
   to: string
   icon: LucideIcon
-  /** Mocked until the gear behind it is built (PRD §12.1). */
-  mock?: boolean
   /** Roles that see this item; any role of the panel when omitted (PRD §5.3). */
   roles?: Role[]
 }
@@ -43,9 +41,9 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
   me: [
     {
       items: [
-        { title: "For you", to: "/me", icon: Inbox, mock: true },
-        { title: "My votes", to: "/me/votes", icon: Vote, mock: true },
-        { title: "Results", to: "/me/results", icon: Trophy, mock: true },
+        { title: "For you", to: "/me", icon: Inbox },
+        { title: "My votes", to: "/me/votes", icon: Vote },
+        { title: "Results", to: "/me/results", icon: Trophy },
       ],
     },
     {
@@ -59,9 +57,9 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
   admin: [
     {
       items: [
-        { title: "Overview", to: "/admin", icon: Gauge, mock: true },
-        { title: "Elections", to: "/admin/elections", icon: Vote, mock: true },
-        { roles: ["tenant_admin"], title: "Collections", to: "/admin/collections", icon: FolderKanban, mock: true },
+        { title: "Overview", to: "/admin", icon: Gauge },
+        { title: "Elections", to: "/admin/elections", icon: Vote },
+        { roles: ["tenant_admin"], title: "Collections", to: "/admin/collections", icon: FolderKanban },
       ],
     },
     {
@@ -78,24 +76,24 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
       items: [
         { roles: ["tenant_admin"], title: "License & usage", to: "/admin/license", icon: CreditCard },
         { roles: ["tenant_admin", "auditor"], title: "Webhooks", to: "/admin/webhooks", icon: Webhook },
-        { roles: ["tenant_admin", "auditor"], title: "Audit", to: "/admin/audit", icon: History, mock: true },
+        { roles: ["tenant_admin", "auditor"], title: "Audit", to: "/admin/audit", icon: History },
       ],
     },
   ],
   product: [
-    { items: [{ title: "Overview", to: "/product", icon: BarChart3, mock: true }] },
+    { items: [{ title: "Overview", to: "/product", icon: BarChart3 }] },
     {
       label: "Resources",
       items: [
         { title: "Tenants", to: "/product/tenants", icon: Building2 },
         { title: "Users", to: "/product/users", icon: Users },
-        { title: "Elections", to: "/product/elections", icon: Vote, mock: true },
-        { title: "Collections", to: "/product/collections", icon: FolderKanban, mock: true },
-        { title: "Licenses", to: "/product/licenses", icon: CreditCard, mock: true },
-        { title: "Webhooks", to: "/product/webhooks", icon: Webhook, mock: true },
+        { title: "Elections", to: "/product/elections", icon: Vote },
+        { title: "Collections", to: "/product/collections", icon: FolderKanban },
+        { title: "Licenses", to: "/product/licenses", icon: CreditCard },
+        { title: "Webhooks", to: "/product/webhooks", icon: Webhook },
       ],
     },
-    { label: "Operations", items: [{ title: "Audit", to: "/product/audit", icon: ScrollText, mock: true }] },
+    { label: "Operations", items: [{ title: "Audit", to: "/product/audit", icon: ScrollText }] },
   ],
 }
 

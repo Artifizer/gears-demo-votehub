@@ -78,6 +78,7 @@ pub fn question_rows(e: &Election) -> (Vec<question::ActiveModel>, Vec<option::A
             title: Set(q.title.clone()),
             method_type: Set(q.method_type.clone()),
             method_config: Set(q.method_config.to_string()),
+            required: Set(q.required),
         })
         .collect();
     let options = e
@@ -137,6 +138,7 @@ pub fn election(
                 position: small(q.position.into()),
                 title: q.title,
                 method_type: q.method_type,
+                required: q.required,
                 method_config: serde_json::from_str(&q.method_config)
                     .map_err(|err| StoreError::Failed(format!("method config: {err}")))?,
             })

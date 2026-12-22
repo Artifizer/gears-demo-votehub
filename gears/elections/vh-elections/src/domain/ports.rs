@@ -181,9 +181,28 @@ pub trait Platform: Send + Sync {
     async fn has_user_group(&self, tenant_id: Uuid, group_id: Uuid)
     -> Result<bool, CanonicalError>;
 
-    /// Whether the election collection exists in `tenant_id`.
+    /// Whether the election collection belongs to `tenant_id` or to a tenant above it in
+    /// the organization.
     async fn has_collection(&self, tenant_id: Uuid, group_id: Uuid)
     -> Result<bool, CanonicalError>;
+
+    /// The collection of elections that name none: *General* of the organization, made
+    /// when it is first needed.
+    async fn default_collection(&self, tenant_id: Uuid) -> Result<Uuid, CanonicalError>;
+
+    /// Makes the election a member of the collection, unless it is one.
+    async fn join_collection(
+        &self,
+        collection: Uuid,
+        election_id: Uuid,
+    ) -> Result<(), CanonicalError>;
+
+    /// Takes the election out of the collection, if it is a member.
+    async fn leave_collection(
+        &self,
+        collection: Uuid,
+        election_id: Uuid,
+    ) -> Result<(), CanonicalError>;
 
     /// The members of `groups` who hold `voter` in `tenant_id` (VH-AUD-007).
     async fn eligible_voters(

@@ -266,6 +266,7 @@ async fn save_tally(
         position: Set(i32::try_from(position).unwrap_or(i32::MAX)),
         method_type: Set(tally.method_type.clone()),
         method_config: Set(tally.method_config.to_string()),
+        required: Set(tally.required),
         options_json: Set(serde_json::to_string(&tally.options).map_err(|e| failed(&e))?),
         outcome_json: Set(tally.outcome.to_string()),
     };
@@ -345,6 +346,7 @@ fn figures_row(of: &Figures) -> figures::ActiveModel {
     figures::ActiveModel {
         election_id: Set(of.election_id),
         owner_tenant_id: Set(of.owner_tenant_id),
+        collection_id: Set(of.collection_id),
         revision: Set(of.revision + 1),
         phase: Set(phase_name(of.phase).to_owned()),
         secret: Set(of.secret),
@@ -385,6 +387,7 @@ fn figures_of(row: &figures::Model, tallies: Vec<Tally>) -> Result<Figures, Stor
     Ok(Figures {
         election_id: row.election_id,
         owner_tenant_id: row.owner_tenant_id,
+        collection_id: row.collection_id,
         revision: row.revision,
         phase,
         secret: row.secret,
@@ -410,6 +413,7 @@ fn tally_of(row: &tally::Model) -> Result<Tally, StoreError> {
         question_id: row.question_id,
         method_type: row.method_type.clone(),
         method_config: json(&row.method_config)?,
+        required: row.required,
         options: serde_json::from_str(&row.options_json).map_err(|e| failed(&e))?,
         outcome: json(&row.outcome_json)?,
     })

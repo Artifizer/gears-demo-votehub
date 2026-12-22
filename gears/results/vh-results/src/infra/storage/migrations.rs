@@ -16,6 +16,7 @@ impl MigratorTrait for Migrator {
         let mut all: Vec<Box<dyn MigrationTrait>> = vec![Box::new(CreateResults)];
         all.extend(toolkit_db::outbox::outbox_migrations());
         all.extend(event_broker_sdk::producer_registration_migrations());
+        all.push(Box::new(AddCollectionAndRequired));
         all
     }
 }
@@ -34,6 +35,7 @@ enum VhResultsFigures {
     Table,
     ElectionId,
     OwnerTenantId,
+    CollectionId,
     Revision,
     Phase,
     Secret,
@@ -64,6 +66,7 @@ enum VhResultsTallies {
     Position,
     MethodType,
     MethodConfig,
+    Required,
     OptionsJson,
     OutcomeJson,
 }
@@ -286,6 +289,64 @@ impl MigrationTrait for CreateResults {
         drop_table(manager, VhResultsTallies::Table).await?;
         drop_table(manager, VhResultsFigures::Table).await?;
         Ok(())
+    }
+}
+
+/// The election collection of the figures, since a manager may be limited to some
+/// collections, and whether every ballot answers a question.
+struct AddCollectionAndRequired;
+
+impl MigrationName for AddCollectionAndRequired {
+    fn name(&self) -> &'static str {
+        "m0002_vh_results_collection_required"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddCollectionAndRequired {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhResultsFigures as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .add_column(ColumnDef::new(T::CollectionId).uuid())
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(VhResultsTallies::Table)
+                    .add_column(
+                        ColumnDef::new(VhResultsTallies::Required)
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
+                    .to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhResultsFigures as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .drop_column(T::CollectionId)
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(VhResultsTallies::Table)
+                    .drop_column(VhResultsTallies::Required)
+                    .to_owned(),
+            )
+            .await
     }
 }
 

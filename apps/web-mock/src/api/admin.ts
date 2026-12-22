@@ -1,7 +1,7 @@
 // What the Vote Admin screens call: the real APIs for users, groups, faculties, roles,
 // elections and the licence, the in-memory mock for the gears of plan phase 7 (see mode.ts).
 
-import { accountOf, adminApi as mock, subtree, type AdminApi, type AssignmentRow, type GroupMember } from "@/mocks/admin-api"
+import { accountOf, adminApi as mock, subtree, type AdminApi, type AssignmentRow, type CollectionRow, type GroupMember } from "@/mocks/admin-api"
 import { directory } from "@/mocks/admin-data"
 import { ApiError, tenantById } from "@/mocks/api"
 import { groups as worldGroups } from "@/mocks/data"
@@ -9,9 +9,9 @@ import type { PlanId } from "@/mocks/types"
 
 import { call, client } from "./client"
 import { adminElections } from "./elections"
-import { DEPARTMENT_TYPE, USER_GROUP_TYPE, USER_TYPE } from "./gts"
+import { COLLECTION_TYPE, DEPARTMENT_TYPE, USER_GROUP_TYPE, USER_TYPE } from "./gts"
 import { isLive } from "./mode"
-import { assignments, closure, descendants, memberships, people, rememberGroups, tenantUsers, toTenant, userGroups } from "./platform"
+import { assignments, closure, descendants, electionCollections, memberships, people, rememberGroups, tenantUsers, toTenant, userGroups } from "./platform"
 import { webhooks } from "./webhooks"
 import { replace } from "./world"
 
@@ -120,10 +120,51 @@ const member = (groupId: string, userId: string) => ({
   params: { path: { group_id: groupId, resource_type: USER_TYPE, resource_id: userId } },
 })
 
+const collections: Partial<AdminApi> = {
+  collections: async (orgId): Promise<CollectionRow[]> => {
+    const tree = accountTree(orgId)
+    const [found, elections, assigned] = await Promise.all([
+      electionCollections(),
+      electionsOf(orgId),
+      // Election managers choose a collection, but do not see who else manages it.
+      roles.roleAssignments!(orgId).catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 403) return []
+        throw e
+      }),
+    ])
+    return found
+      .filter((c) => tree.includes(c.tenantId))
+      .map((c) => ({
+        ...c,
+        managers: assigned
+          .filter((a) => a.collectionId === c.id)
+          .map((a) => ({ id: a.principalId, name: a.principal, kind: a.kind, assignmentId: a.id })),
+        electionCount: elections.filter((e) => e.collectionId === c.id).length,
+      }))
+  },
+  createCollection: async (_actorId, c) => {
+    await call(
+      client.POST("/resource-group/v1/groups", { body: { type: COLLECTION_TYPE, name: c.name.trim(), tenant_id: c.tenantId } }),
+    )
+  },
+  renameCollection: async (id, name) => {
+    const params = { path: { group_id: id } }
+    await call(client.PUT("/resource-group/v1/groups/{group_id}", { params, body: { name: name.trim(), parent_id: null, metadata: null } }))
+  },
+  removeCollection: async (id) => {
+    await call(client.DELETE("/resource-group/v1/groups/{group_id}", { params: { path: { group_id: id } } }))
+  },
+}
+
 const roles: Partial<AdminApi> = {
   roleAssignments: async (orgId): Promise<AssignmentRow[]> => {
     const tree = accountTree(orgId)
-    const [list, { groups: known }, persons] = await Promise.all([assignments(), userGroups(), directoryOf(tree)])
+    const [list, { groups: known }, persons, named] = await Promise.all([
+      assignments(),
+      userGroups(),
+      directoryOf(tree),
+      electionCollections(),
+    ])
     return list
       .filter((a) => tree.includes(a.tenant_id))
       .map((a) => ({
@@ -133,12 +174,14 @@ const roles: Partial<AdminApi> = {
         principal: (a.principal_kind === "group" ? known : persons).find((p) => p.id === a.principal_id)?.name ?? a.principal_id,
         role: a.role,
         tenantId: a.tenant_id,
+        collectionId: a.collection_id ?? undefined,
+        collections: a.collection_id ? [named.find((c) => c.id === a.collection_id)?.name ?? a.collection_id] : undefined,
       }))
   },
   assignRole: async (_actorId, a) => {
     await call(
       client.POST("/access/v1/role-assignments", {
-        body: { tenant_id: a.tenantId, role: a.role, principal_kind: a.kind, principal_id: a.principalId },
+        body: { tenant_id: a.tenantId, role: a.role, principal_kind: a.kind, principal_id: a.principalId, collection_id: a.collectionId },
       }),
     )
   },
@@ -201,6 +244,7 @@ export const adminApi: AdminApi = {
   ...(isLive("onboarding") && invitations),
   ...(isLive("resource-group") && groups),
   ...(isLive("access") && roles),
+  ...(isLive("elections") && isLive("access") && isLive("resource-group") && collections),
   ...(isLive("licensing") && licensing),
   ...(isLive("elections") && adminElections),
   ...(isLive("notifications") && webhooks),

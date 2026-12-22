@@ -454,3 +454,16 @@ async fn results_are_released_once_every_ballot_is_counted() {
         "WRONG_STATUS",
     );
 }
+
+#[tokio::test]
+async fn an_election_is_a_member_of_its_collection_while_it_exists() {
+    let world = World::new().await;
+    let (api, ctx) = (&world.service, user_context());
+    let mut new = council();
+    new.collection_group_id = Some(COLLECTION);
+    let id = api.create(&ctx, new).await.unwrap().id;
+    let members = || world.platform.members.lock().unwrap().clone();
+    assert!(members().contains(&(COLLECTION, id)));
+    api.delete(&ctx, id).await.unwrap();
+    assert!(members().is_empty());
+}

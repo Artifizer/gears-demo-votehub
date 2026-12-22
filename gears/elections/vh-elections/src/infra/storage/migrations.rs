@@ -13,6 +13,7 @@ impl MigratorTrait for Migrator {
             vec![Box::new(CreateElections), Box::new(AddAdminEdit)];
         all.extend(toolkit_db::outbox::outbox_migrations());
         all.extend(event_broker_sdk::producer_registration_migrations());
+        all.push(Box::new(AddRequired));
         all
     }
 }
@@ -63,6 +64,47 @@ impl MigrationTrait for AddAdminEdit {
     }
 }
 
+/// Whether a question must be answered. Every question had to be before.
+struct AddRequired;
+
+impl MigrationName for AddRequired {
+    fn name(&self) -> &'static str {
+        "m0003_vh_elections_required"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddRequired {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsQuestions as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .add_column(
+                        ColumnDef::new(T::Required)
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
+                    .to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsQuestions as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .drop_column(T::Required)
+                    .to_owned(),
+            )
+            .await
+    }
+}
+
 #[derive(DeriveIden)]
 enum VhElectionsElections {
     Table,
@@ -99,6 +141,7 @@ enum VhElectionsQuestions {
     Title,
     MethodType,
     MethodConfig,
+    Required,
 }
 
 #[derive(DeriveIden)]

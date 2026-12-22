@@ -15,7 +15,8 @@ use vh_access_sdk::models::{PrincipalKind, Role};
 use super::{AM_SYSTEM, DecisionPoint, Held};
 use crate::domain::policy::Grantee;
 use crate::domain::test_support::{
-    ENGINEERING, FakeDirectory, FakeStore, NORTH, ROOT, SCIENCES, SOUTH, STUDENTS, USER,
+    BOARD, COUNCIL, ENGINEERING, FakeDirectory, FakeStore, NORTH, ROOT, SCIENCES, SOUTH, STUDENTS,
+    USER,
 };
 
 const TENANT: &str = gts_id!("cf.core.am.tenant.v1~");
@@ -158,7 +159,14 @@ fn with_bootstrap(grantee: Grantee, tenant_id: Uuid) -> DecisionPoint {
     DecisionPoint::new(
         Arc::new(FakeStore::default()),
         Arc::new(FakeDirectory::default()),
-        [(USER, Held { grantee, tenant_id })],
+        [(
+            USER,
+            Held {
+                grantee,
+                tenant_id,
+                collection_id: None,
+            },
+        )],
     )
 }
 
@@ -437,4 +445,89 @@ async fn a_broker_that_cannot_tell_types_apart_gets_no_subscription() {
     let mut request = listen(NORTH, NORTH, LIVE);
     request.context.supported_properties = vec!["owner_tenant_id".to_owned()];
     assert!(heard(&point, request).await.is_empty());
+}
+
+fn managing(limits: &[(Uuid, Option<Uuid>)]) -> DecisionPoint {
+    DecisionPoint::new(
+        Arc::new(FakeStore::managing(limits)),
+        Arc::new(FakeDirectory::default()),
+        [],
+    )
+}
+
+/// The permitted (tenants, collection) pairs of an election question.
+async fn limits(
+    point: &DecisionPoint,
+    mut request: EvaluationRequest,
+) -> Vec<(Vec<Uuid>, Option<Uuid>)> {
+    let uuid = |value: &serde_json::Value| Uuid::parse_str(value.as_str().unwrap()).unwrap();
+    request
+        .context
+        .supported_properties
+        .push("collection_id".to_owned());
+    let response = point.evaluate(&request).await.unwrap();
+    assert_eq!(response.decision, !response.context.constraints.is_empty());
+    let read = |constraint: &authz_resolver_sdk::Constraint| match constraint.predicates.as_slice()
+    {
+        [Predicate::In(tenants)] => (tenants.values.iter().map(uuid).collect(), None),
+        [Predicate::In(tenants), Predicate::Eq(collection)] => {
+            assert_eq!(collection.property, "collection_id");
+            let tenants = tenants.values.iter().map(uuid).collect();
+            (tenants, Some(uuid(&collection.value)))
+        }
+        other => panic!("unexpected {other:?}"),
+    };
+    response.context.constraints.iter().map(read).collect()
+}
+
+#[tokio::test]
+async fn a_limited_manager_reaches_the_elections_of_the_collections_only() {
+    let point = managing(&[(NORTH, Some(COUNCIL)), (ENGINEERING, Some(BOARD))]);
+    assert_eq!(
+        limits(&point, request(NORTH, ELECTION, "list")).await,
+        [
+            (vec![NORTH, ENGINEERING, SCIENCES], Some(COUNCIL)),
+            (vec![ENGINEERING], Some(BOARD)),
+        ]
+    );
+    let create = |tenant| on(request(NORTH, ELECTION, "create"), tenant);
+    assert_eq!(
+        limits(&point, create(SCIENCES)).await,
+        [(vec![SCIENCES], Some(COUNCIL))]
+    );
+    assert!(limits(&point, create(SOUTH)).await.is_empty());
+}
+
+#[tokio::test]
+async fn a_limit_does_not_take_from_an_unlimited_assignment() {
+    let point = managing(&[(NORTH, Some(COUNCIL)), (ENGINEERING, None)]);
+    let found = limits(&point, request(NORTH, ELECTION, "list")).await;
+    assert_eq!(
+        found,
+        [
+            (vec![ENGINEERING], None),
+            (vec![NORTH, ENGINEERING, SCIENCES], Some(COUNCIL)),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_resource_that_cannot_tell_collections_apart_is_refused_to_a_limited_manager() {
+    let point = managing(&[(NORTH, Some(COUNCIL))]);
+    let mut list = request(NORTH, ELECTION, "list");
+    for require_constraints in [true, false] {
+        list.context.require_constraints = require_constraints;
+        assert_eq!(ask(&point, list.clone()).await, None);
+    }
+}
+
+#[tokio::test]
+async fn a_limited_manager_reads_the_directory_and_hears_no_figures() {
+    let point = managing(&[(NORTH, Some(COUNCIL))]);
+    let groups = request(NORTH, gts_id!("cf.core.rg.group.v1~"), "list");
+    assert_eq!(
+        ask(&point, groups).await,
+        Some(vec![NORTH, ENGINEERING, SCIENCES])
+    );
+    assert!(heard(&point, listen(NORTH, NORTH, LIVE)).await.is_empty());
 }

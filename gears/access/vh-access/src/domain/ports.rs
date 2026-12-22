@@ -92,4 +92,8 @@ pub trait Directory: Send + Sync {
 
     /// The tenant of a user group; `None` for an unknown group or another group type.
     async fn group_tenant(&self, group_id: Uuid) -> Result<Option<Uuid>, PortError>;
+
+    /// The tenant of an election collection; `None` for an unknown group or another
+    /// group type.
+    async fn collection_tenant(&self, group_id: Uuid) -> Result<Option<Uuid>, PortError>;
 }

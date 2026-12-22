@@ -25,15 +25,16 @@ import { number } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { adminApi } from "@/api/admin"
 import { memberCount, planOf, subtree, accountOf } from "@/mocks/admin-api"
-import { tenantById } from "@/mocks/api"
+import { tenantById, tenantPath } from "@/mocks/api"
 import { tenants } from "@/mocks/data"
 import type { Election, Group } from "@/mocks/types"
 
 import { Meter, useAdminContext, useAdminMutation } from "../common"
 import { useCollections, useElection, useGroups } from "../queries"
 
-/** The real gear stores a collection, but nothing creates collections yet. */
-const hasCollections = isMock("elections")
+/** Where an election goes that names no collection. */
+const DEFAULT_COLLECTION = "General"
+const NO_COLLECTION = "none"
 
 const optionSchema = z.object({ id: z.string(), label: z.string().trim().min(1, "Give the option a label") })
 const questionSchema = z
@@ -42,6 +43,7 @@ const questionSchema = z
     title: z.string().trim().min(3, "Write the question"),
     method: z.enum(["single", "multiple", "rating"]),
     options: z.array(optionSchema).min(2, "Add at least two options"),
+    optional: z.boolean().optional(),
     maxChoices: z.number().int().min(1).optional(),
     scale: z.number().int().min(3).max(10).optional(),
   })
@@ -55,7 +57,7 @@ const schema = z
     title: z.string().trim().min(3, "At least 3 characters"),
     description: z.string().trim().max(500),
     tenantId: z.string().min(1),
-    collection: hasCollections ? z.string().min(1, "Choose a collection") : z.string(),
+    collectionId: z.string().optional(),
     opensAt: z.string().min(1, "Choose when voting opens"),
     closesAt: z.string().min(1, "Choose when voting closes"),
     secrecy: z.enum(["open", "secret"]),
@@ -65,6 +67,9 @@ const schema = z
     questions: z.array(questionSchema).min(1, "Add a question"),
   })
   .refine((v) => new Date(v.closesAt) > new Date(v.opensAt), { message: "Voting must close after it opens", path: ["closesAt"] })
+
+/** A manager limited to collections has to name one of them. */
+const limitedSchema = schema.refine((v) => v.collectionId, { message: "Choose a collection", path: ["collectionId"] })
 
 type FormValues = z.infer<typeof schema>
 
@@ -83,7 +88,7 @@ function fromElection(e: Election): FormValues {
     title: e.title,
     description: e.description,
     tenantId: e.tenantId,
-    collection: e.collection,
+    collectionId: e.collectionId,
     opensAt: toLocal(e.opensAt),
     closesAt: toLocal(e.closesAt),
     secrecy: e.secrecy,
@@ -102,7 +107,7 @@ export function ElectionBuilderPage() {
 }
 
 function Builder({ election }: { election?: Election }) {
-  const { org, user } = useAdminContext()
+  const { org, user, isLimited } = useAdminContext()
   const navigate = useNavigate()
   const collections = useCollections()
   const groups = useGroups()
@@ -110,14 +115,14 @@ function Builder({ election }: { election?: Election }) {
   const orgOptions = tenants.filter((t) => subtree(org.id).includes(t.id))
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(isLimited ? limitedSchema : schema),
     defaultValues: election
       ? fromElection(election)
       : {
           title: "",
           description: "",
           tenantId: org.id,
-          collection: "",
+          collectionId: undefined,
           opensAt: toLocal(new Date(Date.now() + 86_400_000).toISOString()),
           closesAt: toLocal(new Date(Date.now() + 8 * 86_400_000).toISOString()),
           secrecy: "open",
@@ -136,6 +141,13 @@ function Builder({ election }: { election?: Election }) {
   const overLimit = eligible > plan.votersPerElection
   // Said, not repaired: a secret election must never become open without its manager's doing.
   const secretRefused = values.secrecy === "secret" && !plan.secretBallots
+
+  /** An election goes to groups of its own organization and of those below it (VH-AUD-012). */
+  const usable = (tenantId: string) => (groups.data ?? []).filter((g) => subtree(tenantId).includes(g.tenantId))
+  const own = user.roles.flatMap((r) => r.collectionIds ?? [])
+  const path = tenantPath(values.tenantId ?? org.id).map((t) => t.id)
+  const choices = (collections.data ?? []).filter((c) => path.includes(c.tenantId) && (!isLimited || !own.length || own.includes(c.id)))
+  const hasDefault = isLimited || choices.some((c) => c.name === DEFAULT_COLLECTION)
 
   const save = useAdminMutation(
     async ({ v, schedule }: { v: FormValues; schedule: boolean }) => {
@@ -171,7 +183,8 @@ function Builder({ election }: { election?: Election }) {
     { ok: (values.questions ?? []).length > 0 && (values.questions ?? []).every((q) => (q.title ?? "").trim().length >= 3 && (q.options ?? []).filter((o) => o.label?.trim()).length >= 2), label: "Questions and options" },
     { ok: (values.groupIds ?? []).length > 0, label: "Sent to groups" },
     { ok: !overLimit, label: "Within the voter limit" },
-    ...(hasCollections ? [{ ok: !!values.collection, label: "Collection" }] : []),
+    ...(secretRefused ? [{ ok: false, label: "Secret ballots in the plan" }] : []),
+    ...(isLimited ? [{ ok: !!values.collectionId, label: "Collection" }] : []),
   ]
 
   return (
@@ -203,7 +216,16 @@ function Builder({ election }: { election?: Election }) {
                   control={control}
                   name="tenantId"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange} disabled={!!election && !isMock("elections")}>
+                    <Select
+                      value={field.value}
+                      onValueChange={(id) => {
+                        field.onChange(id)
+                        // Collections and groups of the other organization are not its to use.
+                        form.setValue("collectionId", undefined)
+                        form.setValue("groupIds", form.getValues("groupIds").filter((g) => usable(id).some((u) => u.id === g)))
+                      }}
+                      disabled={!!election && !isMock("elections")}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
@@ -218,18 +240,23 @@ function Builder({ election }: { election?: Election }) {
                   )}
                 />
               </Field>
-              {hasCollections && <Field label="Collection" error={formState.errors.collection?.message}>
+              <Field label="Collection" error={formState.errors.collectionId?.message}>
                 <Controller
                   control={control}
-                  name="collection"
+                  name="collectionId"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-full" aria-invalid={!!formState.errors.collection}>
-                        <SelectValue placeholder="Choose a collection" />
+                    <Select
+                      value={field.value ?? ""}
+                      onValueChange={(id) => field.onChange(id === NO_COLLECTION ? undefined : id)}
+                      disabled={!!election && !isMock("elections")}
+                    >
+                      <SelectTrigger className="w-full" aria-label="Collection" aria-invalid={!!formState.errors.collectionId}>
+                        <SelectValue placeholder={isLimited ? "Choose a collection" : DEFAULT_COLLECTION} />
                       </SelectTrigger>
                       <SelectContent>
-                        {collections.data?.map((c) => (
-                          <SelectItem key={c.id} value={c.name}>
+                        {!hasDefault && <SelectItem value={NO_COLLECTION}>{DEFAULT_COLLECTION}</SelectItem>}
+                        {choices.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
                             {c.name}
                           </SelectItem>
                         ))}
@@ -237,7 +264,7 @@ function Builder({ election }: { election?: Election }) {
                     </Select>
                   )}
                 />
-              </Field>}
+              </Field>
             </div>
           </Section>
 
@@ -268,7 +295,7 @@ function Builder({ election }: { election?: Election }) {
               control={control}
               name="groupIds"
               render={({ field }) => (
-                <GroupPicker groups={groups.data ?? []} value={field.value} onChange={field.onChange} />
+                <GroupPicker groups={usable(values.tenantId ?? org.id)} value={field.value} onChange={field.onChange} />
               )}
             />
             {formState.errors.groupIds && <p className="text-sm text-destructive">{formState.errors.groupIds.message}</p>}
@@ -579,6 +606,17 @@ function QuestionEditor({
         <Button type="button" variant="ghost" size="sm" onClick={() => options.append({ id: `o-${uid()}`, label: "" })}>
           <Plus /> Add option
         </Button>
+
+        <Controller
+          control={control}
+          name={`questions.${index}.optional`}
+          render={({ field }) => (
+            <label className="flex w-fit cursor-pointer items-center gap-2 pt-1 text-sm">
+              <Checkbox checked={field.value ?? false} onCheckedChange={(on) => field.onChange(on === true)} />
+              Voters may skip this question
+            </label>
+          )}
+        />
 
         {method === "multiple" && (
           <div className="flex items-center gap-2 pt-2">

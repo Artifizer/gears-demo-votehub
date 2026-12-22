@@ -33,6 +33,7 @@ pub fn empty(methods: &dyn Methods, election: &Election) -> Result<Vec<Tally>, C
                 question_id: question.id,
                 method_type: question.method_type.clone(),
                 method_config: question.method_config.clone(),
+                required: question.required,
                 options,
                 outcome,
             })
@@ -103,12 +104,19 @@ pub fn cleared(methods: &dyn Methods, tallies: &[Tally]) -> Result<Vec<Tally>, C
         .collect()
 }
 
-/// Whether every question was counted on exactly `ballots` ballots.
+/// Whether every required question was counted on exactly `ballots` ballots, and an
+/// optional one on no more.
 #[must_use]
 pub fn all_counted(tallies: &[Tally], ballots: u64) -> bool {
-    tallies
-        .iter()
-        .all(|tally| tally.outcome["total"].as_u64() == Some(ballots))
+    tallies.iter().all(|tally| {
+        tally.outcome["total"].as_u64().is_some_and(|total| {
+            if tally.required {
+                total == ballots
+            } else {
+                total <= ballots
+            }
+        })
+    })
 }
 
 /// Voters needed for the quorum, rounded up; 0 without a quorum.
@@ -124,4 +132,32 @@ pub fn quorum_votes(quorum: Quorum, eligible: u64) -> u64 {
 
 fn not_counted(rule: &str) -> CanonicalError {
     CanonicalError::internal(format!("ballots cannot be counted: {rule}")).create()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn an_optional_question_may_be_counted_on_fewer_ballots() {
+        let tally = |required, total| Tally {
+            question_id: Uuid::nil(),
+            method_type: String::new(),
+            method_config: Value::Null,
+            required,
+            options: Vec::new(),
+            outcome: json!({ "total": total }),
+        };
+        for (required, total, counted) in [
+            (true, 3, true),
+            (true, 2, false),
+            (false, 2, true),
+            (false, 0, true),
+            (false, 4, false),
+        ] {
+            assert_eq!(all_counted(&[tally(required, total)], 3), counted);
+        }
+    }
 }

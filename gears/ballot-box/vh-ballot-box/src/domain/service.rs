@@ -162,6 +162,7 @@ impl BallotService {
                     method_type: question.method_type,
                     method_config: question.method_config,
                     ballot_schema,
+                    required: question.required,
                     options: question
                         .options
                         .into_iter()

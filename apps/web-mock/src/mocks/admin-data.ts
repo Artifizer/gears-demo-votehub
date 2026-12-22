@@ -31,7 +31,7 @@ export interface Collection {
   id: string
   name: string
   tenantId: string
-  description: string
+  description?: string
   managerIds: string[]
 }
 

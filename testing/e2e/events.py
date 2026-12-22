@@ -74,21 +74,24 @@ def vote(api: Api, secrecy: str) -> tuple[str, str]:
     return created, ballot["choices"][0]["value"]["option_id"]
 
 
-def stored_by(broker: pathlib.Path, source: str) -> int:
+def stored_by(broker: pathlib.Path, source: str, elections: list[str]) -> int:
+    """Events of the source about these elections; the demo elections have events too."""
+    if not query(broker, "SELECT count(*) FROM sqlite_master WHERE name = 'evbk__event'")[0][0]:
+        return 0
+    about = " OR ".join(f"instr(body, '{election_id}')" for election_id in elections)
     needle = f'"source":"{source}"'
-    known = query(broker, "SELECT count(*) FROM sqlite_master WHERE name = 'evbk__event'")[0][0]
-    return query(broker, f"SELECT count(*) FROM evbk__event WHERE instr(body, '{needle}')")[0][0] if known else 0
+    return query(broker, f"SELECT count(*) FROM evbk__event WHERE instr(body, '{needle}') AND ({about})")[0][0]
 
 
-def deliveries(api: Api, home: pathlib.Path) -> None:
+def deliveries(api: Api, home: pathlib.Path, elections: list[str]) -> None:
     outboxes = [next(home.rglob(name)) for name in ("elections.db", "ballot-box.db", "results.db")]
     broker = next(home.rglob("events.db"))
     stored = counted = refused = 0
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline and (stored < EXPECTED or counted < EXPECTED_RESULTS) and not refused:
         time.sleep(0.25)
-        stored = stored_by(broker, "vh-elections") + stored_by(broker, "vh-ballot-box")
-        counted = stored_by(broker, "vh-results")
+        stored = stored_by(broker, "vh-elections", elections) + stored_by(broker, "vh-ballot-box", elections)
+        counted = stored_by(broker, "vh-results", elections)
         refused = sum(count(outbox, "toolkit_outbox_dead_letters") for outbox in outboxes)
     api.expect("events refused by the broker", refused, 0)
     api.expect("events stored by the broker", stored, EXPECTED)
@@ -171,9 +174,9 @@ def main() -> int:
         try:
             wait_demo_data(server.base, 60)
             api = Api(server.base)
-            _, open_choice = vote(api, "open")
+            open_id, open_choice = vote(api, "open")
             election_id, secret_choice = vote(api, "secret")
-            deliveries(api, home)
+            deliveries(api, home, [open_id, election_id])
             leaks(api, home, election_id, open_choice, secret_choice)
             interruptions(api, server)
         finally:

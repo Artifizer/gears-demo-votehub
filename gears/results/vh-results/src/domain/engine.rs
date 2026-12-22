@@ -142,6 +142,7 @@ impl Engine {
         Ok(Some(Figures {
             election_id: election.id,
             owner_tenant_id: election.owner_tenant_id,
+            collection_id: election.collection_group_id,
             revision: 0,
             phase,
             secret,

@@ -26,8 +26,9 @@ export interface RoleAssignment {
   tenantId: string
   /** Set when the role comes from a group rather than a direct assignment. */
   viaGroupId?: string
-  /** Election collections an election manager is scoped to. */
+  /** Election collections an election manager is limited to; all of the tenant when absent. */
   collections?: string[]
+  collectionIds?: string[]
 }
 
 export interface Group {
@@ -65,6 +66,8 @@ export interface Question {
   title: string
   method: VotingMethod
   options: Option[]
+  /** Voters may leave it out. */
+  optional?: boolean
   /** Multiple choice: the fewest options a voter must pick; one when absent. */
   minChoices?: number
   /** Multiple choice: the most options a voter may pick. */
@@ -78,7 +81,9 @@ export interface Election {
   title: string
   description: string
   tenantId: string
+  /** The name of its collection; empty when the reader may not see collections. */
   collection: string
+  collectionId?: string
   status: ElectionStatus
   opensAt: string
   closesAt: string

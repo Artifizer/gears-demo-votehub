@@ -222,8 +222,23 @@ const ELECTION_STAFF: &[&str] = &[
     "release",
 ];
 
+/// Whether its rows belong to an election collection, so that a manager may be limited to
+/// some of them (docs/arch/authorization.md §2.2).
+#[must_use]
+pub fn is_collected(resource_type: &str) -> bool {
+    [
+        ELECTION,
+        ELIGIBILITY,
+        BALLOT_FORM,
+        TURNOUT,
+        RESULT,
+        OVERVIEW,
+        EXPORT,
+    ]
+    .contains(&resource_type)
+}
+
 /// Election managers also read users and groups, to send an election to a group.
-/// Collections narrow the election rows in phase 7 (docs/arch/authorization.md §2.2).
 const ELECTION_MANAGER: &[Rule] = &[
     (TENANT, &["read", "list_children"]),
     (USER, &["list"]),
@@ -271,9 +286,14 @@ const AUDITOR: &[Rule] = &[
     (AUDIT, &["list"]),
 ];
 
-/// The product roles read the platform's tenants and users directly (ADR-0003); all
-/// other cross-tenant access is through the admin resource types.
-const PRODUCT_READ: &[Rule] = &[(TENANT, &["read", "list_children"]), (USER, &["list"])];
+/// The product roles read the platform's tenants, users, groups and role assignments
+/// directly (ADR-0003); all other cross-tenant access is through the admin resource types.
+const PRODUCT_READ: &[Rule] = &[
+    (TENANT, &["read", "list_children"]),
+    (USER, &["list"]),
+    (GROUP, &["list", "get"]),
+    (ASSIGNMENT, &["list"]),
+];
 
 const PLATFORM_OPERATOR: &[Rule] = &[
     (
@@ -285,13 +305,18 @@ const PLATFORM_OPERATOR: &[Rule] = &[
     (MEMBERSHIP, &["list", "create", "delete"]),
     (ASSIGNMENT, &["list", "create", "delete"]),
     (LICENSE, &["get", "update"]),
+    // The demo elections.
+    (ELECTION, &["list", "create", "schedule", "open", "delete"]),
 ];
 
 /// Topics are published under the event types of `vh_elections_sdk::gts::events`; the
 /// broker also asks for the right to act for the event's tenant (`request`).
+///
+/// Elections are members of their collection, and an organization without a collection
+/// gets one with its first election.
 const ELECTION_SERVICE: &[Rule] = &[
-    (GROUP, &["list", "get"]),
-    (MEMBERSHIP, &["list"]),
+    (GROUP, &["list", "get", "create"]),
+    (MEMBERSHIP, &["list", "create", "delete"]),
     (ASSIGNMENT, &["list"]),
     (LICENSE, &["get", "allocate"]),
     (EVENT_REQUEST, &["produce"]),

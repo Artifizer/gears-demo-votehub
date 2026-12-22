@@ -21,17 +21,17 @@ use vh_elections_sdk::models::{
     EligibilityQuery, ListQuery, NewElection, NewQuestion, Question, SnapshotMembership,
     VoterElectionPage, VotingView,
 };
-use vh_gear_support::pep::{ACCESS_DENIED, RESOURCE_PROPERTIES};
+use vh_gear_support::pep::{ACCESS_DENIED, COLLECTED_PROPERTIES, permits_in_collection};
 
 use super::ports::{Change, ElectionStore, Methods, Platform, Results, Stored};
 use super::rules::{self, Violation};
 use super::transitions::By;
 
 /// PEP descriptor of an election.
-pub const ELECTION: ResourceType = ResourceType::from_static(ELECTION_TYPE, RESOURCE_PROPERTIES);
+pub const ELECTION: ResourceType = ResourceType::from_static(ELECTION_TYPE, COLLECTED_PROPERTIES);
 /// PEP descriptor of an election's eligibility.
 pub const ELIGIBILITY: ResourceType =
-    ResourceType::from_static(ELIGIBILITY_TYPE, RESOURCE_PROPERTIES);
+    ResourceType::from_static(ELIGIBILITY_TYPE, COLLECTED_PROPERTIES);
 
 /// Reason of a refusal to a user who is not in the snapshot (VH-AUD-011).
 const NOT_ELIGIBLE: &str = "NOT_ELIGIBLE";
@@ -107,11 +107,18 @@ impl ElectionService {
             || denied(ACCESS_DENIED),
         )
         .await?;
+        let collection = match new.collection_group_id {
+            Some(collection) => collection,
+            None => self.platform.default_collection(tenant_id).await?,
+        };
+        if !permits_in_collection(&scope, tenant_id, Some(collection)) {
+            return Err(denied(ACCESS_DENIED));
+        }
         let now = now();
         let election = Election {
             id: Uuid::new_v4(),
             owner_tenant_id: tenant_id,
-            collection_group_id: new.collection_group_id,
+            collection_group_id: Some(collection),
             title: new.title.trim().to_owned(),
             description: new.description,
             status: ElectionStatus::Draft,
@@ -130,7 +137,14 @@ impl ElectionService {
             released_by: None,
         };
         self.check_definition(&election).await?;
-        self.store.insert(&scope, &election).await?;
+        // First: a collection with elections in it cannot be deleted.
+        self.platform
+            .join_collection(collection, election.id)
+            .await?;
+        if let Err(err) = self.store.insert(&scope, &election).await {
+            self.leave_collection(&election).await;
+            return Err(err.into());
+        }
         Ok(election)
     }
 
@@ -249,6 +263,7 @@ impl ElectionService {
             self.platform.return_unit(id).await?;
         }
         if self.store.delete(&scope, &stored).await? {
+            self.leave_collection(&stored.election).await;
             Ok(())
         } else {
             Err(conflict())
@@ -436,6 +451,21 @@ impl ElectionService {
         Ok((election, eligible))
     }
 
+    /// The election is gone. A membership that stays only keeps its collection from being
+    /// deleted, so a failure is not the caller's.
+    async fn leave_collection(&self, election: &Election) {
+        let Some(collection) = election.collection_group_id else {
+            return;
+        };
+        if let Err(err) = self
+            .platform
+            .leave_collection(collection, election.id)
+            .await
+        {
+            tracing::warn!(election_id = %election.id, error = %err, "the election stays a member of its collection");
+        }
+    }
+
     async fn check_definition(&self, election: &Election) -> Result<(), CanonicalError> {
         let mut found = rules::shape(election, self.methods.as_ref());
         found.extend(self.unknown_groups(election).await?);
@@ -504,6 +534,7 @@ fn questions(new: Vec<NewQuestion>) -> Vec<Question> {
             title: question.title.trim().to_owned(),
             method_type: question.method_type,
             method_config: settings(question.method_config),
+            required: question.required,
             options: question
                 .options
                 .into_iter()

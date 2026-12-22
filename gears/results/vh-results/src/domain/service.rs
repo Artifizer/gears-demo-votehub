@@ -13,7 +13,7 @@ use toolkit_macros::domain_model;
 use toolkit_security::{AccessScope, SecurityContext};
 use uuid::Uuid;
 use vh_elections_sdk::models::{ElectionStatus, ResultsVisibility, Secrecy};
-use vh_gear_support::pep::{ACCESS_DENIED, RESOURCE_PROPERTIES};
+use vh_gear_support::pep::{ACCESS_DENIED, COLLECTED_PROPERTIES};
 use vh_results_sdk::gts::{EXPORT_TYPE, OVERVIEW_TYPE, RESULT_TYPE, TURNOUT_TYPE, actions};
 use vh_results_sdk::models::{
     ElectionResults, Export, LiveState, NewExport, Overview, PageQuery, QuestionTally,
@@ -26,13 +26,13 @@ use vh_results_sdk::{
 use super::ports::{Elections, Figures, Phase, ResultsStore};
 
 /// PEP descriptor of turnout and live state.
-pub const TURNOUT: ResourceType = ResourceType::from_static(TURNOUT_TYPE, RESOURCE_PROPERTIES);
+pub const TURNOUT: ResourceType = ResourceType::from_static(TURNOUT_TYPE, COLLECTED_PROPERTIES);
 /// PEP descriptor of results.
-pub const RESULT: ResourceType = ResourceType::from_static(RESULT_TYPE, RESOURCE_PROPERTIES);
+pub const RESULT: ResourceType = ResourceType::from_static(RESULT_TYPE, COLLECTED_PROPERTIES);
 /// PEP descriptor of the overview.
-pub const OVERVIEW: ResourceType = ResourceType::from_static(OVERVIEW_TYPE, RESOURCE_PROPERTIES);
+pub const OVERVIEW: ResourceType = ResourceType::from_static(OVERVIEW_TYPE, COLLECTED_PROPERTIES);
 /// PEP descriptor of an export.
-pub const EXPORT: ResourceType = ResourceType::from_static(EXPORT_TYPE, RESOURCE_PROPERTIES);
+pub const EXPORT: ResourceType = ResourceType::from_static(EXPORT_TYPE, COLLECTED_PROPERTIES);
 
 /// Reason of a refusal to a voter before the release.
 const NOT_RELEASED: &str = "NOT_RELEASED";

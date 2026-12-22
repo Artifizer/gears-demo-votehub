@@ -3308,7 +3308,7 @@
             "type": "string"
           },
           "collection_group_id": {
-            "description": "Election collection (Resource Group) the election belongs to, if any.",
+            "description": "Election collection (Resource Group) the election belongs to; absent only for one\nmade before collections.",
             "format": "uuid",
             "type": [
               "string",
@@ -4543,6 +4543,10 @@
             },
             "type": "array"
           },
+          "required": {
+            "description": "Whether a ballot must answer it.",
+            "type": "boolean"
+          },
           "title": {
             "description": "Question text.",
             "type": "string"
@@ -4554,6 +4558,7 @@
           "method_type",
           "method_config",
           "ballot_schema",
+          "required",
           "options"
         ],
         "type": "object"
@@ -6385,7 +6390,7 @@
             "type": "string"
           },
           "collection_group_id": {
-            "description": "Election collection to put the election in, if any.",
+            "description": "Election collection to put the election in, for good: one of the owner tenant or of\na tenant above it. Default: *General* of the organization.",
             "format": "uuid",
             "type": [
               "string",
@@ -6529,6 +6534,10 @@
             },
             "type": "array"
           },
+          "required": {
+            "description": "Whether a ballot must answer it (VH-QST-010).",
+            "type": "boolean"
+          },
           "title": {
             "description": "Question text.",
             "type": "string"
@@ -6544,6 +6553,14 @@
       "NewRoleAssignment": {
         "description": "A role to assign at a tenant; it applies in the tenant and its sub-tenants.",
         "properties": {
+          "collection_id": {
+            "description": "The one election collection the role is limited to; for `election_manager` only.\nWithout it a manager runs every election of the tenant.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "principal_id": {
             "description": "User or group id.",
             "format": "uuid",
@@ -8743,6 +8760,10 @@
             "minimum": 0,
             "type": "integer"
           },
+          "required": {
+            "description": "Whether a ballot must answer it.",
+            "type": "boolean"
+          },
           "title": {
             "description": "Question text.",
             "type": "string"
@@ -10634,6 +10655,14 @@
             "format": "uuid",
             "type": "string"
           },
+          "collection_id": {
+            "description": "The election collection an `election_manager` is limited to, if any.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "description": "Assignment id.",
             "format": "uuid",
@@ -11604,6 +11633,14 @@
       "TenantAccess": {
         "description": "A tenant where the caller holds a role, directly, through a group or inherited.",
         "properties": {
+          "collections": {
+            "description": "The election collections `election_manager` is limited to here; empty when the\nrole is not limited, or not held.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "description": "Tenant name.",
             "type": "string"

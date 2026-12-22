@@ -95,7 +95,7 @@ export type ElectionAction = "open" | "close" | "release" | "duplicate" | "sched
 
 export type ElectionInput = Pick<
   Election,
-  "title" | "description" | "tenantId" | "collection" | "opensAt" | "closesAt" | "secrecy" | "resultsVisibility" | "questions" | "groupIds" | "quorumPercent"
+  "title" | "description" | "tenantId" | "collectionId" | "opensAt" | "closesAt" | "secrecy" | "resultsVisibility" | "questions" | "groupIds" | "quorumPercent"
 >
 
 /** A group member; `direct` is false when the membership comes from a nested group. */
@@ -109,7 +109,19 @@ export interface AssignmentRow {
   principal: string
   role: Role
   tenantId: string
+  /** The one election collection a manager's role is limited to. */
+  collectionId?: string
   collections?: string[]
+}
+
+/** An election collection with who is limited to it. */
+export interface CollectionRow {
+  id: string
+  name: string
+  tenantId: string
+  description?: string
+  managers: { id: string; name: string; kind: "user" | "group"; assignmentId?: string }[]
+  electionCount: number
 }
 
 export type AdminApi = typeof adminApi
@@ -124,7 +136,6 @@ export const adminApi = {
     const user = users.find((u) => u.id === userId)
     const roles = user?.roles.map((r) => r.role) ?? []
     const scoped = user?.roles.flatMap((r) => r.collections ?? []) ?? []
-    // Real role assignments carry no collections until phase 7: the manager sees them all.
     const unscoped = user?.roles.some((r) => r.role === "election_manager" && !r.collections)
     const ids = subtree(orgId)
     return respond(
@@ -132,7 +143,10 @@ export const adminApi = {
     )
   },
 
-  election: (id: string) => respond(elections.find((e) => e.id === id) ?? null),
+  election: (id: string): Promise<Election | null> => {
+    const e = elections.find((x) => x.id === id)
+    return respond(e ? { ...e, collectionId: collections.find((c) => c.name === e.collection)?.id } : null)
+  },
 
   saveElection: async (userId: string, input: ElectionInput, id?: string) => {
     await latency()
@@ -143,13 +157,15 @@ export const adminApi = {
     }
     if (input.secrecy === "secret" && !plan.secretBallots) throw new ApiError(402, `Secret ballots need a paid plan`)
     const existing = id ? elections.find((e) => e.id === id) : undefined
+    const collection = collections.find((c) => c.id === input.collectionId)?.name ?? existing?.collection ?? "General"
     if (existing) {
-      Object.assign(existing, input, { eligibleCount })
+      Object.assign(existing, input, { eligibleCount, collection })
       record(userId, input.tenantId, "Updated election", input.title)
       return structuredClone(existing)
     }
     const e: Election = {
       ...input,
+      collection,
       id: input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) + "-" + Date.now().toString(36).slice(-4),
       status: "draft",
       eligibleCount,
@@ -213,18 +229,35 @@ export const adminApi = {
     return structuredClone(e)
   },
 
-  collections: (orgId: string) => {
+  collections: (orgId: string): Promise<CollectionRow[]> => {
     const acc = accountOf(orgId)?.id ?? orgId
     return respond(
       collections
         .filter((c) => subtree(acc).includes(c.tenantId))
-        .map((c) => ({ ...c, electionCount: elections.filter((e) => e.collection === c.name && subtree(acc).includes(e.tenantId)).length })),
+        .map(({ managerIds, ...c }) => ({
+          ...c,
+          managers: managerIds.map((id) => ({ id, name: users.find((u) => u.id === id)?.name ?? directory.find((u) => u.id === id)?.name ?? id, kind: "user" as const })),
+          electionCount: elections.filter((e) => e.collection === c.name && subtree(acc).includes(e.tenantId)).length,
+        })),
     )
   },
-  createCollection: async (userId: string, c: Omit<Collection, "id">) => {
+  createCollection: async (userId: string, c: Pick<Collection, "name" | "tenantId">) => {
     await latency()
-    collections.push({ ...c, id: `c-${Date.now()}` })
+    collections.push({ ...c, managerIds: [], id: `c-${Date.now()}` })
     record(userId, c.tenantId, "Created collection", c.name)
+  },
+  renameCollection: async (id: string, name: string) => {
+    await latency()
+    const c = collections.find((x) => x.id === id)
+    if (!c) return
+    for (const e of elections) if (e.collection === c.name) e.collection = name
+    c.name = name
+  },
+  removeCollection: async (id: string) => {
+    await latency()
+    const c = collections.find((x) => x.id === id)
+    if (elections.some((e) => e.collection === c?.name)) throw new ApiError(409, "The collection has elections")
+    collections.splice(0, collections.length, ...collections.filter((x) => x.id !== id))
   },
 
   users: (orgId: string) => respond(directory.filter((u) => subtree(orgId).includes(u.tenantId))),
@@ -313,8 +346,9 @@ export const adminApi = {
       .map((g) => ({ kind: "group" as const, principalId: g.groupId, principal: groups.find((x) => x.id === g.groupId)?.name ?? g.groupId, role: g.role, tenantId: g.tenantId, collections: undefined as string[] | undefined }))
     return respond([...viaGroups, ...direct])
   },
-  assignRole: async (actorId: string, a: { kind: "user" | "group"; principalId: string; role: Role; tenantId: string }) => {
+  assignRole: async (actorId: string, a: { kind: "user" | "group"; principalId: string; role: Role; tenantId: string; collectionId?: string }) => {
     await latency()
+    collections.find((c) => c.id === a.collectionId)?.managerIds.push(a.principalId)
     if (a.kind === "group") groupRoles.push({ groupId: a.principalId, role: a.role, tenantId: a.tenantId })
     else directory.find((u) => u.id === a.principalId)?.roles.push(a.role)
     record(actorId, a.tenantId, "Assigned role", a.principalId, a.role)

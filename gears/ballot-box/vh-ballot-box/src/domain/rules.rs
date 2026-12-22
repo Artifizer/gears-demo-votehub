@@ -1,5 +1,5 @@
-//! Rules of a ballot: when it is accepted, that it answers every question once, and the
-//! voter's receipt.
+//! Rules of a ballot: when it is accepted, that it answers every required question, each
+//! once, and the voter's receipt.
 
 use std::collections::BTreeSet;
 
@@ -31,8 +31,8 @@ pub fn is_open(election: &VotingView, now: DateTime<Utc>) -> bool {
     election.status == ElectionStatus::Open && now < election.closes_at
 }
 
-/// Checks that `choices` answers every question once, each as its method allows
-/// (VH-VOT-003).
+/// Checks that `choices` answers every required question, none twice, each as its method
+/// allows (VH-VOT-003, VH-QST-010).
 ///
 /// # Errors
 /// `Internal` when the plugin of a question's method is not installed.
@@ -77,7 +77,9 @@ pub fn check(
             }),
         }
     }
-    let missing = questions.iter().filter(|q| !answered.contains(&q.id));
+    let missing = questions
+        .iter()
+        .filter(|q| q.required && !answered.contains(&q.id));
     found.extend(missing.map(|question| Violation {
         field: "choices".to_owned(),
         description: format!("question {} is not answered", question.id),

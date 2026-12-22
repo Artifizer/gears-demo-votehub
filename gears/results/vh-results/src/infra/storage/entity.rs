@@ -14,7 +14,8 @@ pub mod figures {
         tenant_col = "owner_tenant_id",
         resource_col = "election_id",
         no_owner,
-        no_type
+        no_type,
+        pep_prop(collection_id = "collection_id")
     )]
     #[allow(
         missing_docs,
@@ -25,6 +26,7 @@ pub mod figures {
         #[sea_orm(primary_key, auto_increment = false)]
         pub election_id: Uuid,
         pub owner_tenant_id: Uuid,
+        pub collection_id: Option<Uuid>,
         pub revision: i64,
         pub phase: String,
         pub secret: bool,
@@ -79,6 +81,7 @@ pub mod tally {
         pub method_type: String,
         #[sea_orm(column_type = "Text")]
         pub method_config: String,
+        pub required: bool,
         #[sea_orm(column_type = "Text")]
         pub options_json: String,
         #[sea_orm(column_type = "Text")]

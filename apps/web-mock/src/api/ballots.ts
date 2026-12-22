@@ -21,6 +21,10 @@ function toChoice(q: Question, answer: Answers[string] | undefined): unknown {
   return q.method === "single" ? { option_id: picked[0] } : { option_ids: picked }
 }
 
+/** Whether the voter chose anything; an optional question may stay without. */
+export const isAnswered = (answer: Answers[string] | undefined): answer is Answers[string] =>
+  answer !== undefined && (Array.isArray(answer) ? answer : Object.keys(answer)).length > 0
+
 type ChoiceValue = { option_id?: string; option_ids?: string[]; ratings?: Record<string, number> }
 
 function toAnswer(value: unknown): Answers[string] {
@@ -84,7 +88,8 @@ export const ballots = {
 
   cast: async (userId: string, election: Election, answers: Answers): Promise<Participation> => {
     if (isMocked(election.id)) return mockApi.cast(userId, election.id, answers)
-    const choices = election.questions.map((q) => ({ question_id: q.id, value: toChoice(q, answers[q.id]) }))
+    const answered = election.questions.filter((q) => isAnswered(answers[q.id]))
+    const choices = answered.map((q) => ({ question_id: q.id, value: toChoice(q, answers[q.id]) }))
     const params = { path: { election_id: election.id } }
     const receipt = await call(client.POST("/ballot-box/v1/elections/{election_id}/ballots", { params, body: { choices } }))
     return { electionId: receipt.election_id, votedAt: receipt.cast_at, receipt: receipt.receipt }

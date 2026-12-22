@@ -21,6 +21,8 @@ pub struct Model {
     pub principal_kind: String,
     /// User or group id.
     pub principal_id: Uuid,
+    /// Election collection the role is limited to.
+    pub collection_id: Option<Uuid>,
     /// User who assigned it.
     pub assigned_by: Uuid,
     /// When.

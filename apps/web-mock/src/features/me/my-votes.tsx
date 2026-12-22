@@ -166,7 +166,9 @@ function OwnAnswers({ electionId }: { electionId: string }) {
                   </li>
                 ))}
               </ul>
-            ) : null}
+            ) : (
+              <p className="text-sm text-muted-foreground">Not answered</p>
+            )}
           </div>
         )
       })}

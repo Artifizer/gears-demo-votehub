@@ -46,6 +46,8 @@ export function interestsOf(roles: Role[]): Interests {
 }
 
 let connected = false
+/** Whether the stream was asked for turnout and tallies. */
+let figures = false
 const watchers = new Set<() => void>()
 function setConnected(now: boolean) {
   if (connected === now) return
@@ -59,6 +61,9 @@ const watch = (watcher: () => void) => {
 
 /** Whether events arrive in this tab. */
 export const useConnected = () => useSyncExternalStore(watch, () => connected)
+
+/** Whether figures for those who run an election arrive in this tab. */
+const useFigures = () => useSyncExternalStore(watch, () => connected && figures)
 
 type Tallies = { question_id: string; counts: Record<string, number> }[]
 
@@ -144,16 +149,20 @@ export function useLiveUpdates(user: User): void {
   const queries = useQueryClient()
   const isShown = useShown()
   const roles = [...new Set(user.roles.map((r) => r.role))]
+  // Events do not say which collection they are about, so a manager limited to some hears
+  // none and asks for the figures instead.
+  const hears = [...new Set(user.roles.filter((r) => !r.collectionIds).map((r) => r.role))]
   const isProductOnly = roles.length > 0 && roles.every((r) => PRODUCT.includes(r))
   const enabled = isLive("results") && isShown && !isProductOnly
   // Everything below the organization, also when the user belongs to one of its faculties.
   const organization = tenantPath(user.tenantId).find((t) => t.kind !== "root")?.id ?? user.tenantId
-  const wanted = JSON.stringify(interestsOf(roles))
+  const wanted = JSON.stringify(interestsOf(hears))
   useEffect(() => {
     if (!enabled) return
     const reread = throttled((id) => void queries.invalidateQueries({ queryKey: ["me", user.id, "live-result", id] }), REREAD)
     const stop = listen(organization, JSON.parse(wanted) as Interests, {
       onConnected: () => {
+        figures = wanted.includes(TURNOUT_UPDATED)
         setConnected(true)
         void queries.invalidateQueries({ queryKey: ["admin", "live"] })
         void queries.invalidateQueries({ queryKey: ["me", user.id] })
@@ -167,7 +176,7 @@ export function useLiveUpdates(user: User): void {
 
 function useStreamedElection({ id, status }: Election): LiveState | undefined {
   const queries = useQueryClient()
-  const isConnected = useConnected()
+  const isConnected = useFigures()
   const isOpen = status === "open"
   const queryKey = ["admin", "live", id, status]
   const state = useQuery({

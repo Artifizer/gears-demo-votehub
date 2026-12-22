@@ -103,3 +103,17 @@ fn receipts_are_readable_and_differ() {
     let id = Uuid::new_v4();
     assert_eq!(receipt(id), receipt(id));
 }
+
+#[test]
+fn an_optional_question_may_be_left_out_but_not_answered_wrongly() {
+    let mut questions = election(Secrecy::Open).questions;
+    questions[1].required = false;
+    let good = ballot(ADA).choices;
+    let found = |choices: &[Choice]| check(&questions, choices, &Plugins).unwrap();
+    assert_eq!(found(&good), []);
+    assert_eq!(found(&good[..1]), []);
+    assert_eq!(found(&good[1..])[0].reason, "MISSING_ANSWER");
+    let mut invalid = good;
+    invalid[1].value = json!({"ratings": {}});
+    assert_eq!(found(&invalid)[0].reason, "INVALID_CHOICE");
+}

@@ -32,6 +32,10 @@ impl SqlAssignmentStore {
         wanted: NewRoleAssignment,
     ) -> Result<Option<RoleAssignment>, PortError> {
         let conn = self.db.conn().map_err(|e| failed(&e))?;
+        let limit = match wanted.collection_id {
+            Some(collection) => Column::CollectionId.eq(collection),
+            None => Column::CollectionId.is_null(),
+        };
         Entity::find()
             .secure()
             .scope_with(scope)
@@ -40,7 +44,8 @@ impl SqlAssignmentStore {
                     .add(Column::PrincipalId.eq(wanted.principal_id))
                     .add(Column::PrincipalKind.eq(wanted.principal_kind.as_str()))
                     .add(Column::OwnerTenantId.eq(wanted.tenant_id))
-                    .add(Column::Role.eq(wanted.role.as_str())),
+                    .add(Column::Role.eq(wanted.role.as_str()))
+                    .add(limit),
             )
             .one(&conn)
             .await
@@ -121,6 +126,7 @@ impl AssignmentStore for SqlAssignmentStore {
             role: assignment.role.as_str().to_owned(),
             principal_kind: assignment.principal_kind.as_str().to_owned(),
             principal_id: assignment.principal_id,
+            collection_id: assignment.collection_id,
             assigned_by,
             assigned_at: Utc::now(),
         };
@@ -130,6 +136,7 @@ impl AssignmentStore for SqlAssignmentStore {
             role: Set(row.role.clone()),
             principal_kind: Set(row.principal_kind.clone()),
             principal_id: Set(row.principal_id),
+            collection_id: Set(row.collection_id),
             assigned_by: Set(row.assigned_by),
             assigned_at: Set(row.assigned_at),
         };
@@ -189,6 +196,7 @@ fn to_model(row: &Model) -> Result<RoleAssignment, PortError> {
         role,
         principal_kind,
         principal_id: row.principal_id,
+        collection_id: row.collection_id,
         assigned_by: row.assigned_by,
         assigned_at: row.assigned_at,
     })

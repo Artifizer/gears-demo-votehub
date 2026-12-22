@@ -393,6 +393,7 @@ pub fn election(secrecy: Secrecy) -> Election {
                 title: "Chair?".to_owned(),
                 method_type: SingleChoice.method_type().to_owned(),
                 method_config: json!({}),
+                required: true,
                 options: vec![option(ADA, "Ada"), option(GRACE, "Grace")],
             },
             Question {
@@ -401,6 +402,7 @@ pub fn election(secrecy: Secrecy) -> Election {
                 title: "Food?".to_owned(),
                 method_type: Rating.method_type().to_owned(),
                 method_config: json!({"scale_min": 1, "scale_max": 5}),
+                required: true,
                 options: vec![option(SOUP, "Soup")],
             },
         ],

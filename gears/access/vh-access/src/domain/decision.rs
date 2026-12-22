@@ -7,6 +7,9 @@
 //!   role's property: the request's `barrier_mode` cannot widen it.
 //! * An assignment outside the caller's own account is ignored: a user belongs to one
 //!   organization (VH-ORG-008).
+//! * A manager limited to election collections reaches election data of those collections
+//!   only (VH-ROLE-003). A PEP that cannot tell collections apart gets no constraint for
+//!   such a role, so the role gives nothing there.
 //! * A user hears the events of a topic by type: what a role may hear in the tenants where
 //!   it applies, and what is addressed to the user anywhere in their organization.
 //! * No assignment, or a failed dependency, never permits.
@@ -24,7 +27,8 @@ use uuid::Uuid;
 use vh_access_sdk::models::Role;
 
 use super::policy::{
-    Audience, Grantee, TENANT, USER, audience_of, is_event_type, permits, permits_any_user,
+    Audience, Grantee, TENANT, USER, audience_of, is_collected, is_event_type, permits,
+    permits_any_user,
 };
 use super::ports::{AssignmentStore, Directory, PortError};
 
@@ -39,6 +43,9 @@ const AM_SYSTEM: (&str, Uuid) = (
 /// The property of a consume scope that Event Broker compares with an event's type.
 const EVENT_TYPE: &str = "event_type";
 
+/// The property that names the election collection of a row.
+const COLLECTION_ID: &str = "collection_id";
+
 /// A role held at a tenant.
 #[domain_model]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +54,31 @@ pub struct Held {
     pub grantee: Grantee,
     /// Where.
     pub tenant_id: Uuid,
+    /// The election collection it is limited to.
+    pub collection_id: Option<Uuid>,
+}
+
+/// Where the caller may act: whole tenants, and single collections of tenants.
+#[domain_model]
+#[derive(Debug, Default)]
+struct Reach {
+    tenants: BTreeSet<Uuid>,
+    /// Tenants by collection.
+    collections: BTreeMap<Uuid, BTreeSet<Uuid>>,
+}
+
+impl Reach {
+    fn retain(&mut self, keep: impl Fn(&Uuid) -> bool) {
+        self.tenants.retain(&keep);
+        for tenants in self.collections.values_mut() {
+            tenants.retain(&keep);
+        }
+        self.collections.retain(|_, tenants| !tenants.is_empty());
+    }
+
+    fn is_empty(&self) -> bool {
+        self.tenants.is_empty() && self.collections.is_empty()
+    }
 }
 
 /// Decides access from the stored and the configured assignments.
@@ -96,6 +128,7 @@ impl DecisionPoint {
             let entry = Held {
                 grantee: Grantee::Role(assignment.role),
                 tenant_id: assignment.tenant_id,
+                collection_id: assignment.collection_id,
             };
             if !assignment.role.is_product()
                 && !held.contains(&entry)
@@ -161,6 +194,36 @@ impl DecisionPoint {
         Ok(roles)
     }
 
+    /// The election collections a manager is limited to, per tenant. A tenant where the
+    /// role also applies without a limit is not listed.
+    ///
+    /// # Errors
+    /// A dependency failed.
+    pub async fn collections_by_tenant(
+        &self,
+        user_id: Uuid,
+        home: Uuid,
+    ) -> Result<BTreeMap<Uuid, BTreeSet<Uuid>>, PortError> {
+        let mut limited: BTreeMap<Uuid, BTreeSet<Uuid>> = BTreeMap::new();
+        let mut unlimited = BTreeSet::new();
+        for held in self.held(user_id, home).await? {
+            if held.grantee != Grantee::Role(Role::ElectionManager) {
+                continue;
+            }
+            let tenants = self.reach(held).await?;
+            match held.collection_id {
+                None => unlimited.extend(tenants),
+                Some(collection) => {
+                    for tenant in tenants {
+                        limited.entry(tenant).or_default().insert(collection);
+                    }
+                }
+            }
+        }
+        limited.retain(|tenant, _| !unlimited.contains(tenant));
+        Ok(limited)
+    }
+
     /// Answers a PEP request.
     ///
     /// # Errors
@@ -180,11 +243,13 @@ impl DecisionPoint {
         let action = request.action.name.as_str();
         let subject = &request.subject;
 
-        let mut tenants = BTreeSet::new();
+        let mut reach = Reach::default();
         if subject.subject_type.as_deref() == Some(AM_SYSTEM.0) && subject.id == AM_SYSTEM.1 {
             if permits(Grantee::PlatformOperator, resource_type, action) {
                 let root = self.directory.root().await?;
-                tenants.extend(self.directory.subtree(root, true).await?);
+                reach
+                    .tenants
+                    .extend(self.directory.subtree(root, true).await?);
             }
         } else {
             let home = uuid_property(&subject.properties, "tenant_id").filter(|id| !id.is_nil());
@@ -192,16 +257,21 @@ impl DecisionPoint {
                 return Ok(deny(DenyReason::INVALID_REQUEST));
             };
             if permits_any_user(resource_type, action) {
-                tenants.insert(home);
+                reach.tenants.insert(home);
             }
             let all_held = self.held(subject.id, home).await?;
             for held in &all_held {
-                if permits(held.grantee, resource_type, action) {
-                    tenants.extend(self.reach(*held).await?);
+                if !permits(held.grantee, resource_type, action) {
+                    continue;
+                }
+                let tenants = self.reach(*held).await?;
+                match held.collection_id.filter(|_| is_collected(resource_type)) {
+                    None => reach.tenants.extend(tenants),
+                    Some(id) => reach.collections.entry(id).or_default().extend(tenants),
                 }
             }
             let audience = audience_of(resource_type);
-            if action == "consume" && tenants.is_empty() && !audience.is_empty() {
+            if action == "consume" && reach.is_empty() && !audience.is_empty() {
                 return self.subscription(request, home, &all_held, audience).await;
             }
         }
@@ -209,9 +279,9 @@ impl DecisionPoint {
         // event's tenant as the owner. The owner must be within reach, not in the context.
         let is_publishing = action == "produce" && is_event_type(resource_type);
         if !(is_publishing && request.resource.properties.contains_key(OWNER_TENANT_ID)) {
-            self.narrow_to_context(request, &mut tenants).await?;
+            self.narrow_to_context(request, &mut reach).await?;
         }
-        Ok(respond(request, &tenants))
+        Ok(respond(request, &reach))
     }
 
     /// What a user hears of a topic: one constraint per event type, so that Event Broker
@@ -225,28 +295,34 @@ impl DecisionPoint {
     ) -> Result<EvaluationResponse, PortError> {
         let mut constraints = Vec::new();
         for of_type in audience {
-            let mut tenants = BTreeSet::new();
+            let mut reach = Reach::default();
             let (event_type, addressed_to) = match *of_type {
                 Audience::Role(event_type) => {
                     for held in held {
-                        if permits(held.grantee, event_type, "consume") {
-                            tenants.extend(self.reach(*held).await?);
+                        // An event does not say its collection, so a limited manager
+                        // hears none and reads the figures instead.
+                        if held.collection_id.is_none()
+                            && permits(held.grantee, event_type, "consume")
+                        {
+                            reach.tenants.extend(self.reach(*held).await?);
                         }
                     }
                     (event_type, None)
                 }
                 Audience::Recipient(event_type) => {
                     let account = self.directory.account_of(home).await?;
-                    tenants.extend(self.directory.subtree(account, false).await?);
+                    reach
+                        .tenants
+                        .extend(self.directory.subtree(account, false).await?);
                     (event_type, Some(request.subject.id))
                 }
             };
-            self.narrow_to_context(request, &mut tenants).await?;
-            if tenants.is_empty() {
+            self.narrow_to_context(request, &mut reach).await?;
+            if reach.is_empty() {
                 continue;
             }
             let mut predicates = vec![
-                Predicate::In(InPredicate::new(OWNER_TENANT_ID, tenants)),
+                Predicate::In(InPredicate::new(OWNER_TENANT_ID, reach.tenants)),
                 Predicate::Eq(EqPredicate::new(EVENT_TYPE, event_type)),
             ];
             if let Some(user) = addressed_to {
@@ -269,7 +345,7 @@ impl DecisionPoint {
     async fn narrow_to_context(
         &self,
         request: &EvaluationRequest,
-        tenants: &mut BTreeSet<Uuid>,
+        reach: &mut Reach,
     ) -> Result<(), PortError> {
         let Some(context) = &request.context.tenant_context else {
             return Ok(());
@@ -278,10 +354,10 @@ impl DecisionPoint {
             return Ok(());
         };
         if context.mode == TenantMode::RootOnly {
-            tenants.retain(|id| *id == root);
+            reach.retain(|id| *id == root);
         } else {
             let inside = self.directory.subtree(root, true).await?;
-            tenants.retain(|id| inside.contains(id));
+            reach.retain(|id| inside.contains(id));
         }
         Ok(())
     }
@@ -300,44 +376,65 @@ fn is_consuming_subtree(request: &EvaluationRequest) -> bool {
     request.action.name == "consume" && context.is_some_and(|c| c.mode == TenantMode::Subtree)
 }
 
-fn respond(request: &EvaluationRequest, tenants: &BTreeSet<Uuid>) -> EvaluationResponse {
+fn respond(request: &EvaluationRequest, reach: &Reach) -> EvaluationResponse {
     let resource = &request.resource;
-    let owner = match resource.properties.get(OWNER_TENANT_ID) {
-        None => None,
-        Some(_) => match uuid_property(&resource.properties, OWNER_TENANT_ID) {
-            Some(owner) if tenants.contains(&owner) => Some(owner),
-            // Not permitted there, or malformed: it must not widen to every tenant.
-            _ => return deny(DenyReason::INSUFFICIENT_PERMISSIONS),
-        },
-    };
-    if tenants.is_empty() {
+    let within = |tenants: &BTreeSet<Uuid>| -> Vec<Uuid> { tenants.iter().copied().collect() };
+    let mut whole = within(&reach.tenants);
+    let mut limited: Vec<(Uuid, Vec<Uuid>)> = reach
+        .collections
+        .iter()
+        .map(|(collection, tenants)| (*collection, within(tenants)))
+        .collect();
+    let mut properties: &[&str] = &[OWNER_TENANT_ID];
+    if resource.properties.contains_key(OWNER_TENANT_ID) {
+        // Malformed, or not permitted there: it must not widen to every tenant.
+        let Some(owner) = uuid_property(&resource.properties, OWNER_TENANT_ID) else {
+            return deny(DenyReason::INSUFFICIENT_PERMISSIONS);
+        };
+        let is_whole = whole.contains(&owner);
+        limited.retain(|(_, tenants)| tenants.contains(&owner));
+        if !is_whole && limited.is_empty() {
+            return deny(DenyReason::INSUFFICIENT_PERMISSIONS);
+        }
+        // For a tenant's children the owner is the parent: keep the whole reach.
+        if !is_keyed_by_tenant(&resource.resource_type) && !is_consuming_subtree(request) {
+            whole = if is_whole { vec![owner] } else { Vec::new() };
+            for (_, tenants) in &mut limited {
+                *tenants = vec![owner];
+            }
+        }
+    }
+    if is_keyed_by_tenant(&resource.resource_type) {
+        properties = &[RESOURCE_ID, OWNER_TENANT_ID];
+    }
+    if whole.is_empty() && limited.is_empty() {
         return deny(DenyReason::INSUFFICIENT_PERMISSIONS);
     }
-    let everywhere = || tenants.iter().copied().collect::<Vec<_>>();
-    let (properties, permitted): (&[&str], Vec<Uuid>) = match owner {
-        // For a tenant's children the owner is the parent: keep the whole reach.
-        _ if is_keyed_by_tenant(&resource.resource_type) => {
-            (&[RESOURCE_ID, OWNER_TENANT_ID], everywhere())
-        }
-        Some(owner) if !is_consuming_subtree(request) => (&[OWNER_TENANT_ID], vec![owner]),
-        _ => (&[OWNER_TENANT_ID], everywhere()),
-    };
+    let supported = &request.context.supported_properties;
+    let is_supported = |property: &str| supported.iter().any(|name| name == property);
     // Alternatives: a table is filtered by the one whose column it has.
-    let constraints: Vec<Constraint> = properties
+    let mut constraints: Vec<Constraint> = properties
         .iter()
-        .filter(|property| {
-            let supported = &request.context.supported_properties;
-            supported.iter().any(|name| name == *property)
-        })
+        .filter(|property| is_supported(property) && !whole.is_empty())
         .map(|property| Constraint {
-            predicates: vec![Predicate::In(InPredicate::new(
-                *property,
-                permitted.clone(),
-            ))],
+            predicates: vec![Predicate::In(InPredicate::new(*property, whole.clone()))],
         })
         .collect();
-    if constraints.is_empty() && request.context.require_constraints {
-        return deny(DenyReason::INVALID_REQUEST);
+    if is_supported(OWNER_TENANT_ID) && is_supported(COLLECTION_ID) {
+        constraints.extend(limited.into_iter().map(|(collection, tenants)| Constraint {
+            predicates: vec![
+                Predicate::In(InPredicate::new(OWNER_TENANT_ID, tenants)),
+                Predicate::Eq(EqPredicate::new(COLLECTION_ID, collection)),
+            ],
+        }));
+    }
+    if constraints.is_empty() {
+        if whole.is_empty() {
+            return deny(DenyReason::INSUFFICIENT_PERMISSIONS);
+        }
+        if request.context.require_constraints {
+            return deny(DenyReason::INVALID_REQUEST);
+        }
     }
     permit(constraints)
 }

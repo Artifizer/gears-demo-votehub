@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 
-import { ballots } from "@/api/ballots"
+import { ballots, isAnswered } from "@/api/ballots"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -197,11 +197,14 @@ function QuestionStep({
   return (
     <Card className="animate-in fade-in-0 slide-in-from-right-4 duration-300">
       <CardHeader className="gap-2">
-        <Badge variant="secondary" className="w-fit">
-          {METHOD_LABEL[q.method]}
-          {q.method === "multiple" && q.maxChoices ? ` · up to ${q.maxChoices}` : ""}
-          {q.method === "rating" ? ` · 1–${q.scale ?? 5}` : ""}
-        </Badge>
+        <div className="flex gap-2">
+          <Badge variant="secondary">
+            {METHOD_LABEL[q.method]}
+            {q.method === "multiple" && q.maxChoices ? ` · up to ${q.maxChoices}` : ""}
+            {q.method === "rating" ? ` · 1–${q.scale ?? 5}` : ""}
+          </Badge>
+          {q.optional && <Badge variant="outline">Optional</Badge>}
+        </div>
         <h1 ref={headingRef} tabIndex={-1} data-slot="ballot-title" className="font-heading text-xl font-semibold tracking-tight outline-none">
           {q.title}
         </h1>
@@ -218,9 +221,16 @@ function QuestionStep({
         <Button variant="ghost" onClick={onBack}>
           <ArrowLeft /> Back
         </Button>
-        <Button onClick={onNext}>
-          Next <ArrowRight />
-        </Button>
+        <div className="flex gap-2">
+          {q.optional && isAnswered(value) && (
+            <Button variant="ghost" onClick={() => onChange([])}>
+              Clear answer
+            </Button>
+          )}
+          <Button onClick={onNext}>
+            {q.optional && !isAnswered(value) ? "Skip" : "Next"} <ArrowRight />
+          </Button>
+        </div>
       </CardFooter>
     </Card>
   )
@@ -291,7 +301,7 @@ function Review({
 }
 
 function AnswerSummary({ question: q, answer }: { question: Question; answer?: Answer }) {
-  if (!answer) return null
+  if (!isAnswered(answer)) return <p className="mt-3 text-sm text-muted-foreground">Not answered</p>
   if (Array.isArray(answer)) {
     return (
       <ul className="mt-3 flex flex-wrap gap-1.5">

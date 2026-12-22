@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use account_management_sdk::gts::{USER_GROUP_RG_TYPE_CODE, USER_RESOURCE_TYPE};
 use async_trait::async_trait;
-use resource_group_sdk::ResourceGroupClient;
+use resource_group_sdk::{CreateGroupRequest, ResourceGroupClient};
 use tenant_resolver_sdk::{
     BarrierMode, GetDescendantsOptions, TenantId, TenantResolverClient, TenantResolverError,
 };
@@ -18,12 +18,16 @@ use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_access_sdk::AccessApi;
 use vh_access_sdk::models::{Role, RoleHolderQuery};
-use vh_elections_sdk::gts::COLLECTION_GROUP_TYPE;
+use vh_elections_sdk::gts::{COLLECTION_GROUP_TYPE, ELECTION_TYPE};
 use vh_elections_sdk::models::EligibleGroup;
+use vh_gear_support::tenancy::account_of;
 use vh_licensing_sdk::LicensingApi;
 use vh_licensing_sdk::models::{ActiveElection, License};
 
 use crate::domain::ports::Platform;
+
+/// Name of the collection of elections that name none.
+const DEFAULT_COLLECTION: &str = "General";
 
 /// The other gears, looked up at each call: some of them start after this one.
 pub struct HubPlatform {
@@ -172,10 +176,81 @@ impl Platform for HubPlatform {
         tenant_id: Uuid,
         group_id: Uuid,
     ) -> Result<bool, CanonicalError> {
-        Ok(self
-            .group(group_id)
-            .await?
-            .is_some_and(|(owner, code)| owner == tenant_id && code == COLLECTION_GROUP_TYPE))
+        match self.group(group_id).await? {
+            Some((owner, code)) if code == COLLECTION_GROUP_TYPE => {
+                self.is_within(tenant_id, owner).await
+            }
+            _ => Ok(false),
+        }
+    }
+
+    async fn default_collection(&self, tenant_id: Uuid) -> Result<Uuid, CanonicalError> {
+        let tenants = self.client::<dyn TenantResolverClient>()?;
+        let account = account_of(tenants.as_ref(), tenant_id)
+            .await
+            .map_err(|err| internal("tenant resolver", &err))?;
+        // One per organization, whoever asks first.
+        let id = Uuid::new_v5(&account, DEFAULT_COLLECTION.as_bytes());
+        if self.group(id).await?.is_some() {
+            return Ok(id);
+        }
+        // A group with a chosen id is made in the tenant of the caller only.
+        let inside = SecurityContext::builder()
+            .subject_id(self.identity.subject_id())
+            .subject_tenant_id(account)
+            .build()
+            .map_err(|err| internal("service identity", &err))?;
+        let collection =
+            CreateGroupRequest::new(COLLECTION_GROUP_TYPE, DEFAULT_COLLECTION).with_id(Some(id));
+        let made = self.groups()?.create_group(&inside, collection).await;
+        match made {
+            Ok(_) => Ok(id),
+            // Someone else was first.
+            Err(err) => match self.group(id).await? {
+                Some(_) => Ok(id),
+                None => Err(err),
+            },
+        }
+    }
+
+    async fn join_collection(
+        &self,
+        collection: Uuid,
+        election_id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        let joined = self
+            .groups()?
+            .add_membership(
+                &self.identity,
+                collection,
+                ELECTION_TYPE,
+                &election_id.to_string(),
+            )
+            .await;
+        match joined {
+            Ok(_) | Err(CanonicalError::AlreadyExists { .. }) => Ok(()),
+            Err(err) => Err(err),
+        }
+    }
+
+    async fn leave_collection(
+        &self,
+        collection: Uuid,
+        election_id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        let left = self
+            .groups()?
+            .remove_membership(
+                &self.identity,
+                collection,
+                ELECTION_TYPE,
+                &election_id.to_string(),
+            )
+            .await;
+        match left {
+            Ok(()) | Err(CanonicalError::NotFound { .. }) => Ok(()),
+            Err(err) => Err(err),
+        }
     }
 
     async fn eligible_voters(

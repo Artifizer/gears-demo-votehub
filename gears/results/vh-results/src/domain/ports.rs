@@ -55,6 +55,8 @@ pub struct Tally {
     pub method_type: String,
     /// The question's method settings.
     pub method_config: Value,
+    /// Whether every ballot answers it.
+    pub required: bool,
     /// Its options.
     pub options: Vec<Uuid>,
     /// The method's result so far.
@@ -89,6 +91,8 @@ pub struct Figures {
     pub election_id: Uuid,
     /// Tenant that owns the election.
     pub owner_tenant_id: Uuid,
+    /// Election collection.
+    pub collection_id: Option<Uuid>,
     /// Counts the changes of the row; a write names the revision it was made from.
     pub revision: i64,
     /// Where the election is.

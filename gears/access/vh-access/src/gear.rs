@@ -108,6 +108,7 @@ fn bootstrap(config: &AccessConfig) -> anyhow::Result<Vec<(Uuid, Held)>> {
                 Held {
                     grantee,
                     tenant_id: assignment.tenant_id,
+                    collection_id: None,
                 },
             ))
         })

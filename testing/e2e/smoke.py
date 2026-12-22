@@ -14,6 +14,8 @@ with --url), then checks that
 * elections run from draft to closed, by hand and by the clock (elections.py);
 * voters cast one ballot each (ballots.py);
 * ballots are counted, compared, and shown to whom they may be (results.py);
+* managers are limited to collections, and questions may be optional
+  (election_collections.py);
 * webhooks and mails are sent (notifications.py);
 * product administrators search, edit with an audit, and see the platform's figures
   (product_admin.py).
@@ -35,6 +37,7 @@ import urllib.error
 import urllib.request
 
 import ballots
+import election_collections
 import elections
 import identity
 import notifications
@@ -152,7 +155,7 @@ def main() -> int:
         failures = checks(base)
         if not args.public_only:
             wait_demo_data(base, args.timeout)
-            for part in (identity, elections, ballots, results, notifications, product_admin):
+            for part in (identity, elections, ballots, results, election_collections, notifications, product_admin):
                 if args.only not in (None, part.__name__):
                     continue
                 failures += part.checks(base)

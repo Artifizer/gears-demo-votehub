@@ -90,6 +90,7 @@ pub fn election() -> Election {
             position: 0,
             method_type: String::new(),
             method_config: json!({}),
+            required: true,
             options: [(0x11, "Ada"), (0x12, "Grace")]
                 .map(|(id, label)| ElectionOption {
                     position: 0,

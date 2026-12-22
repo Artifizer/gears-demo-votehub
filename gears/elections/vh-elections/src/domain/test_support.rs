@@ -37,6 +37,8 @@ use crate::infra::storage::migrations::Migrator;
 pub const CALLER: Uuid = Uuid::from_u128(1);
 pub const OTHER_VOTER: Uuid = Uuid::from_u128(2);
 pub const STUDENTS: Uuid = Uuid::from_u128(0x200);
+/// The collection of elections that name none.
+pub const GENERAL: Uuid = Uuid::from_u128(0x301);
 /// A group of the university nobody is in.
 pub const EMPTY: Uuid = Uuid::from_u128(0x201);
 pub const COLLECTION: Uuid = Uuid::from_u128(0x300);
@@ -69,6 +71,8 @@ impl EventSink for Recorder {
 pub struct FakePlatform {
     pub limits: Mutex<Limits>,
     pub units: Mutex<BTreeSet<Uuid>>,
+    /// (collection, election)
+    pub members: Mutex<BTreeSet<(Uuid, Uuid)>>,
     /// What someone else does the next time a unit is taken.
     pub on_take: Mutex<Option<Interruption>>,
     service: Mutex<std::sync::Weak<ElectionService>>,
@@ -103,7 +107,21 @@ impl Platform for FakePlatform {
     }
 
     async fn has_collection(&self, _: Uuid, group_id: Uuid) -> Result<bool, CanonicalError> {
-        Ok(group_id == COLLECTION)
+        Ok([COLLECTION, GENERAL].contains(&group_id))
+    }
+
+    async fn default_collection(&self, _: Uuid) -> Result<Uuid, CanonicalError> {
+        Ok(GENERAL)
+    }
+
+    async fn join_collection(&self, collection: Uuid, id: Uuid) -> Result<(), CanonicalError> {
+        self.members.lock().unwrap().insert((collection, id));
+        Ok(())
+    }
+
+    async fn leave_collection(&self, collection: Uuid, id: Uuid) -> Result<(), CanonicalError> {
+        self.members.lock().unwrap().remove(&(collection, id));
+        Ok(())
     }
 
     async fn eligible_voters(
@@ -228,6 +246,7 @@ impl World {
                 secret_ballots: false,
             }),
             units: Mutex::default(),
+            members: Mutex::default(),
             on_take: Mutex::default(),
             service: Mutex::default(),
         });
@@ -302,6 +321,7 @@ pub fn council() -> NewElection {
             title: "Who?".to_owned(),
             method_type: SingleChoice.method_type().to_owned(),
             method_config: json!({}),
+            required: true,
             options: ["Ada", "Grace"]
                 .map(|label| NewOption {
                     label: label.to_owned(),

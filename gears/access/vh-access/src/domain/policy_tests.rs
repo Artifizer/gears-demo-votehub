@@ -44,7 +44,8 @@ fn product_roles_see_admin_resources_and_no_tenant_resources() {
         assert!(may(role, TENANT, "read"));
         assert!(!may(role, TENANT, "create"));
         assert!(!may(role, ELECTION, "list"));
-        assert!(!may(role, ASSIGNMENT, "list"));
+        assert!(may(role, ASSIGNMENT, "list"));
+        assert!(!may(role, ASSIGNMENT, "create"));
     }
     assert!(may(Role::ProductAdmin, ADMIN_ELECTION, "update"));
     assert!(!may(Role::ProductSupport, ADMIN_ELECTION, "update"));

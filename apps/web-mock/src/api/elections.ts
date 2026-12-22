@@ -8,11 +8,12 @@ import type { Election, Question, VotingMethod } from "@/mocks/types"
 import { call, client, pages, type Schemas } from "./client"
 import { VOTING_METHOD } from "./gts"
 import { isLive } from "./mode"
+import { electionCollections } from "./platform"
 import { turnoutOf, turnouts } from "./results"
 
 type Config = { min_choices?: number; max_choices?: number; scale_max?: number } | null
 
-type AnyQuestion = Pick<Schemas["Question"], "id" | "title" | "method_type" | "method_config"> & {
+type AnyQuestion = Pick<Schemas["Question"], "id" | "title" | "method_type" | "method_config" | "required"> & {
   options: { id: string; label: string }[]
 }
 
@@ -24,6 +25,7 @@ export function toQuestion(q: AnyQuestion): Question {
     id: q.id,
     title: q.title,
     method: known,
+    optional: !q.required,
     options: q.options.map((o) => ({ id: o.id, label: o.label })),
     minChoices: known === "multiple" ? config?.min_choices : undefined,
     maxChoices: known === "multiple" ? config?.max_choices : undefined,
@@ -33,14 +35,17 @@ export function toQuestion(q: AnyQuestion): Question {
 
 type Known = Pick<Schemas["ElectionSummary"], "id" | "title" | "status" | "secrecy" | "opens_at" | "closes_at"> & Partial<Schemas["Election"]>
 
+type Collections = Awaited<ReturnType<typeof electionCollections>>
+
 /** Lists leave out most of an election; what is missing stays empty. */
-function toElection(e: Known): Election {
+function toElection(e: Known, collections: Collections = []): Election {
   return {
     id: e.id,
     title: e.title,
     description: e.description ?? "",
     tenantId: e.owner_tenant_id ?? "",
-    collection: "",
+    collection: collections.find((c) => c.id === e.collection_group_id)?.name ?? "",
+    collectionId: e.collection_group_id ?? undefined,
     status: e.status,
     opensAt: e.opens_at,
     closesAt: e.closes_at,
@@ -81,6 +86,7 @@ function toBody(e: ElectionInput) {
       title: q.title,
       method_type: VOTING_METHOD[q.method],
       method_config: methodConfig(q),
+      required: !q.optional,
       options: q.options.map((o) => ({ label: o.label })),
     })),
   }
@@ -98,26 +104,28 @@ const act = (id: string, action: "schedule" | "unschedule" | "open" | "close" | 
   call(client.POST("/elections/v1/elections/{id}", { params: { path: { id: `${id}:${action}` } } }))
 
 async function create(e: ElectionInput) {
-  return toElection(await call(client.POST("/elections/v1/elections", { body: { ...toBody(e), owner_tenant_id: e.tenantId } })))
+  return toElection(await call(client.POST("/elections/v1/elections", { body: { ...toBody(e), owner_tenant_id: e.tenantId, collection_group_id: e.collectionId } })))
 }
 
 export const adminElections: Pick<AdminApi, "elections" | "election" | "saveElection" | "transition"> = {
   elections: async (orgId) => {
     const tree = subtree(orgId)
-    const [list, voted] = await Promise.all([
+    const [list, voted, collections] = await Promise.all([
       pages((cursor) => client.GET("/elections/v1/elections", { params: { query: { limit: 100, cursor } } })),
       isLive("results") ? turnouts() : undefined,
+      electionCollections(),
     ])
     return Promise.all(
       list
         .filter((e) => tree.includes(e.owner_tenant_id))
         // The overview shows the quorum of open elections; at most a plan's worth of them.
-        .map(async (e) => counted(toElection(e.status === "open" ? await read(e.id) : e), voted?.get(e.id))),
+        .map(async (e) => counted(toElection(e.status === "open" ? await read(e.id) : e, collections), voted?.get(e.id))),
     )
   },
   election: async (id) => {
     try {
-      const e = toElection(await read(id))
+      const [found, collections] = await Promise.all([read(id), electionCollections()])
+      const e = toElection(found, collections)
       if (e.status !== "draft" && e.status !== "scheduled") return counted(e, isLive("results") ? await turnoutOf(id) : undefined)
       const now = await call(client.GET("/elections/v1/elections/{id}/eligibility", { params: { path: { id } } }))
       return { ...e, eligibleCount: now.eligible_count }
@@ -144,5 +152,5 @@ const listMine = () => pages((cursor) => client.GET("/elections/v1/me/elections"
 /** The signed-in user's elections, from their opening on. */
 export const voterElections = {
   mine: async (userId: string): Promise<Election[]> =>
-    isLive("elections") ? (await listMine()).map(toElection) : mockApi.myElections(userId),
+    isLive("elections") ? (await listMine()).map((e) => toElection(e)) : mockApi.myElections(userId),
 }

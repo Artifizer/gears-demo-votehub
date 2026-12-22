@@ -132,6 +132,168 @@
             "67726f75-7000-4000-8000-000000000001"
           ]
         }
+      ],
+      "collections": [
+        {
+          "id": "636f6c6c-6563-4000-8000-000000000001",
+          "name": "Student council"
+        },
+        {
+          "id": "636f6c6c-6563-4000-8000-000000000002",
+          "name": "Campus services"
+        },
+        {
+          "id": "636f6c6c-6563-4000-8000-000000000003",
+          "name": "Staff board"
+        }
+      ],
+      "elections": [
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000001",
+          "title": "Student council presidency",
+          "description": "Choose who speaks for the students this year. The second question is optional.",
+          "stage": "open",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "closes_in_hours": 168,
+          "quorum_percent": 30,
+          "groups": [
+            "67726f75-7000-4000-8000-000000000001"
+          ],
+          "questions": [
+            {
+              "title": "Who should be president?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [
+                {
+                  "label": "Amara Diallo"
+                },
+                {
+                  "label": "Jonas Weber"
+                },
+                {
+                  "label": "Yuki Tanaka"
+                }
+              ]
+            },
+            {
+              "title": "What should the council work on first?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
+              "method_config": {
+                "min_choices": 1,
+                "max_choices": 2
+              },
+              "required": false,
+              "options": [
+                {
+                  "label": "Affordable housing"
+                },
+                {
+                  "label": "Night buses"
+                },
+                {
+                  "label": "Mental health support"
+                },
+                {
+                  "label": "Study spaces"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000002",
+          "title": "Library opening hours",
+          "description": "Rate each proposal. The results are live while voting runs.",
+          "stage": "open",
+          "secrecy": "open",
+          "results_visibility": "live",
+          "closes_in_hours": 72,
+          "groups": [
+            "67726f75-7000-4000-8000-000000000001",
+            "67726f75-7000-4000-8000-000000000003"
+          ],
+          "questions": [
+            {
+              "title": "How useful is each proposal to you?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1",
+              "method_config": {
+                "scale_min": 1,
+                "scale_max": 5
+              },
+              "options": [
+                {
+                  "label": "Open until midnight"
+                },
+                {
+                  "label": "Open on Sundays"
+                },
+                {
+                  "label": "24 hours before exams"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000003",
+          "title": "Staff board representative",
+          "description": "One seat on the staff board.",
+          "stage": "scheduled",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "opens_in_hours": 48,
+          "closes_in_hours": 216,
+          "groups": [
+            "67726f75-7000-4000-8000-000000000003"
+          ],
+          "questions": [
+            {
+              "title": "Who should represent the staff?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [
+                {
+                  "label": "Hana Suzuki"
+                },
+                {
+                  "label": "Marco Rossi"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000001",
+          "title": "Engineering lab equipment",
+          "description": "A draft of the faculty: change it, send it to a group and open it.",
+          "stage": "draft",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "opens_in_hours": 24,
+          "closes_in_hours": 96,
+          "groups": [],
+          "questions": [
+            {
+              "title": "What should the lab buy next?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [
+                {
+                  "label": "3D printer"
+                },
+                {
+                  "label": "Laser cutter"
+                },
+                {
+                  "label": "Oscilloscopes"
+                }
+              ]
+            }
+          ]
+        }
       ]
     },
     {

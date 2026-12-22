@@ -25,6 +25,8 @@ pub struct FormQuestion {
     pub method_config: Value,
     /// JSON Schema of a valid choice for this question (from the method).
     pub ballot_schema: Value,
+    /// Whether a ballot must answer it.
+    pub required: bool,
     /// Options in display order.
     pub options: Vec<FormOption>,
 }
