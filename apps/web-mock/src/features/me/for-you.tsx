@@ -2,7 +2,7 @@ import { ArrowRight, CalendarClock, CheckCheck, Inbox, Trophy, Vote } from "luci
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
-import { isMock } from "@/api/mode"
+import { isLive, isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
 import { EmptyState, PageHeader, SectionTitle } from "@/components/common/page-header"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,8 @@ import { useSession } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 import { useMyElections, useMyParticipations, useMyResults } from "./queries"
+
+const SHOWS_RESULTS = isMock("elections") || isLive("results")
 
 function greeting() {
   const h = new Date().getHours()
@@ -43,11 +45,11 @@ export function ForYouPage() {
         actions={isMock("elections") && <LiveIndicator />}
       />
 
-      <div data-slot="stats" className="grid grid-cols-3 gap-2 sm:gap-4">
+      <div data-slot="stats" className={cn("grid gap-2 sm:gap-4", SHOWS_RESULTS ? "grid-cols-3" : "grid-cols-2")}>
         <Stat icon={<Inbox />} label="Waiting for your vote" value={loading ? undefined : open.length} tone="primary" />
         <Stat icon={<CheckCheck />} label="Votes cast" value={participations.data?.length} />
-        {/* Results are mocked until the Results Engine is built: no invented number here. */}
-        {isMock("elections") && (
+        {/* No invented number next to real ones. */}
+        {SHOWS_RESULTS && (
           <Stat icon={<Trophy />} label="Results released" value={results.data?.length} />
         )}
       </div>
@@ -106,12 +108,13 @@ export function ForYouPage() {
             }
           >
             <span className="flex items-center gap-2">
-              Latest results <MockBadge />
+              Latest results {isMock("results") && <MockBadge />}
             </span>
           </SectionTitle>
           <Card className="py-2">
             <CardContent className="divide-y px-0">
-              {results.data?.map(({ election, result }) => (
+              {results.data?.length === 0 && <p className="px-6 py-4 text-sm text-muted-foreground">Nothing released yet.</p>}
+              {results.data?.slice(0, 5).map(({ election, result }) => (
                 <Link
                   key={election.id}
                   to={`/me/results#${election.id}`}
@@ -123,7 +126,8 @@ export function ForYouPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{election.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      Released {relativeTime(result.releasedAt)} · {percent(result.turnout, election.eligibleCount)} turnout
+                      {result.releasedAt && `Released ${relativeTime(result.releasedAt)} · `}
+                      {percent(result.turnout, result.eligible ?? election.eligibleCount)} turnout
                     </p>
                   </div>
                   <ArrowRight className="size-4 text-muted-foreground" />

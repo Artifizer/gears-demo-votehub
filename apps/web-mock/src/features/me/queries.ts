@@ -17,7 +17,7 @@ export function useMyParticipations() {
 
 export function useMyResults() {
   const { user } = useSession()
-  return useQuery({ queryKey: ["me", user.id, "results"], queryFn: () => api.myResults(user.id) })
+  return useQuery({ queryKey: ["me", user.id, "results"], queryFn: () => ballots.results(user.id) })
 }
 
 export function useMyGroups() {

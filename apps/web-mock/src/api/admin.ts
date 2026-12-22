@@ -182,8 +182,7 @@ const licensing: Partial<AdminApi> = {
             activeElections: license.usage.active_elections,
             largestElection: Math.max(0, ...active.map((e) => e.eligibleCount)),
             secretElections: active.filter((e) => e.secrecy === "secret").length,
-            // The Ballot Box, which counts ballots, is still mocked.
-            ballotsThisMonth: mocked.usage.ballotsThisMonth,
+            ballotsThisMonth: isLive("results") ? elections.reduce((sum, e) => sum + e.votedCount, 0) : mocked.usage.ballotsThisMonth,
           }
         : mocked.usage,
     }

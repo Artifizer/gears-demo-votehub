@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { number } from "@/lib/format"
 import { adminApi } from "@/api/admin"
-import { isMock } from "@/api/mode"
+import { isLive, isMock } from "@/api/mode"
 import { type ElectionAction } from "@/mocks/admin-api"
 import type { Election } from "@/mocks/types"
 
@@ -41,13 +41,13 @@ const CONFIRM: Partial<Record<ElectionAction, { title: string; body: (e: Electio
   },
   release: {
     title: "Release the results?",
-    body: () => "Voters see the results in VoteHub and the results.released event goes to your webhooks. This cannot be undone.",
+    body: () => `Voters see the results in VoteHub${isMock("elections") ? " and the results.released event goes to your webhooks" : ""}. This cannot be undone.`,
     cta: "Release results",
   },
 }
 
-/** The server releases only results that the Results Engine has reconciled. */
-const canRelease = isMock("elections")
+/** Real results are released with the real Results Engine, which has to count them first. */
+const canRelease = isMock("elections") || isLive("results")
 
 const LABEL: Record<ElectionAction, string> = {
   open: "Opened",

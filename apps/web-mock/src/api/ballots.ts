@@ -2,11 +2,15 @@
 // voter's own participation.
 
 import { ApiError, api as mockApi } from "@/mocks/api"
-import type { Answers, Election, Participation, Question, VotingView } from "@/mocks/types"
+import type { Answers, Election, ElectionResult, Participation, Question, VotingView } from "@/mocks/types"
 
-import { call, client, type Schemas } from "./client"
-import { pages, toQuestion } from "./elections"
+import { call, client, pages, type Schemas } from "./client"
+import { toQuestion, voterElections } from "./elections"
 import { isLive } from "./mode"
+import { resultOf } from "./results"
+
+/** How many released results are shown. */
+export const LATEST_RESULTS = 20
 
 /** The mocked elections have readable ids and stay reachable: they show every state. */
 export const isMocked = (electionId: string) => !isLive("ballot-box") || !/^[0-9a-f-]{36}$/i.test(electionId)
@@ -69,7 +73,8 @@ export const ballots = {
     if (isMocked(electionId)) return mockApi.votingView(userId, electionId)
     try {
       const params = { path: { election_id: electionId } }
-      return toView(await call(client.GET("/ballot-box/v1/elections/{election_id}/ballot-form", { params })))
+      const view = toView(await call(client.GET("/ballot-box/v1/elections/{election_id}/ballot-form", { params })))
+      return view.state === "released" && isLive("results") ? { ...view, result: await resultOf(electionId) } : view
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return { state: "not_found" }
       if (e instanceof ApiError && e.status === 403) return { state: "not_eligible" }
@@ -90,5 +95,15 @@ export const ballots = {
     if (!isLive("ballot-box")) return mockApi.myParticipations(userId)
     const list = await pages((cursor) => client.GET("/ballot-box/v1/me/participations", { params: { query: { limit: 100, cursor } } }))
     return list.map((p) => toParticipation(p)).sort((a, b) => b.votedAt.localeCompare(a.votedAt))
+  },
+
+  /** The latest released results of the user's elections. */
+  results: async (userId: string): Promise<{ election: Election; result: ElectionResult }[]> => {
+    if (!isLive("results")) return mockApi.myResults(userId)
+    const released = (await voterElections.mine(userId)).filter((e) => e.status === "released")
+    const latest = released.sort((a, b) => b.closesAt.localeCompare(a.closesAt)).slice(0, LATEST_RESULTS)
+    // The questions are in the ballot form.
+    const views = await Promise.all(latest.map((e) => ballots.view(userId, e.id)))
+    return views.flatMap(({ election, result }) => (election && result ? [{ election, result }] : []))
   },
 }

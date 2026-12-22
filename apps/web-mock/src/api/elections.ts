@@ -1,27 +1,14 @@
 // Election Manager in the shapes the screens use: definitions, lifecycle, eligibility.
-// Ballots are in ./ballots; turnout and results come with the Results Engine.
+// Ballots are in ./ballots, turnout and results in ./results.
 
 import { subtree, type AdminApi, type ElectionInput } from "@/mocks/admin-api"
 import { ApiError, api as mockApi } from "@/mocks/api"
 import type { Election, Question, VotingMethod } from "@/mocks/types"
 
-import { call, client, type Schemas } from "./client"
+import { call, client, pages, type Schemas } from "./client"
 import { VOTING_METHOD } from "./gts"
 import { isLive } from "./mode"
-
-type Page<T> = { items: T[]; next_cursor?: string | null }
-
-/** Every item of a list paged the way VoteHub's gears do it. */
-export async function pages<T>(page: (cursor: string | undefined) => Promise<{ data?: Page<T>; error?: unknown; response: Response }>): Promise<T[]> {
-  const items: T[] = []
-  let cursor: string | undefined
-  do {
-    const next = await call(page(cursor))
-    items.push(...next.items)
-    cursor = next.next_cursor ?? undefined
-  } while (cursor)
-  return items
-}
+import { turnoutOf, turnouts } from "./results"
 
 type Config = { min_choices?: number; max_choices?: number; scale_max?: number } | null
 
@@ -99,6 +86,11 @@ function toBody(e: ElectionInput) {
   }
 }
 
+/** The election with its turnout as Results Engine counts it. */
+function counted(e: Election, turnout: Schemas["Turnout"] | undefined): Election {
+  return turnout ? { ...e, votedCount: turnout.participated, eligibleCount: turnout.eligible } : e
+}
+
 const read = (id: string) => call(client.GET("/elections/v1/elections/{id}", { params: { path: { id } } }))
 
 /** `POST /elections/{id}:<action>`. */
@@ -112,18 +104,21 @@ async function create(e: ElectionInput) {
 export const adminElections: Pick<AdminApi, "elections" | "election" | "saveElection" | "transition"> = {
   elections: async (orgId) => {
     const tree = subtree(orgId)
-    const list = await pages((cursor) => client.GET("/elections/v1/elections", { params: { query: { limit: 100, cursor } } }))
+    const [list, voted] = await Promise.all([
+      pages((cursor) => client.GET("/elections/v1/elections", { params: { query: { limit: 100, cursor } } })),
+      isLive("results") ? turnouts() : undefined,
+    ])
     return Promise.all(
       list
         .filter((e) => tree.includes(e.owner_tenant_id))
         // The overview shows the quorum of open elections; at most a plan's worth of them.
-        .map(async (e) => toElection(e.status === "open" ? await read(e.id) : e)),
+        .map(async (e) => counted(toElection(e.status === "open" ? await read(e.id) : e), voted?.get(e.id))),
     )
   },
   election: async (id) => {
     try {
       const e = toElection(await read(id))
-      if (e.status !== "draft" && e.status !== "scheduled") return e
+      if (e.status !== "draft" && e.status !== "scheduled") return counted(e, isLive("results") ? await turnoutOf(id) : undefined)
       const now = await call(client.GET("/elections/v1/elections/{id}/eligibility", { params: { path: { id } } }))
       return { ...e, eligibleCount: now.eligible_count }
     } catch (e) {

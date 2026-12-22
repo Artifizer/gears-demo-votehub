@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { adminApi } from "@/api/admin"
+import { isLive } from "@/api/mode"
+import { staffResults } from "@/api/results"
+import type { Election } from "@/mocks/types"
 
 import { useAdminContext } from "./common"
 
@@ -11,6 +14,16 @@ export function useElections() {
 
 export function useElection(id: string) {
   return useQuery({ queryKey: ["admin", "election", id], queryFn: () => adminApi.election(id) })
+}
+
+/** Results for those who run the election; asked again until the ballots are counted. */
+export function useStaffResults({ id, status }: Election) {
+  return useQuery({
+    queryKey: ["admin", "results", id, status],
+    queryFn: () => staffResults(id),
+    enabled: isLive("results") && status !== "draft" && status !== "scheduled",
+    refetchInterval: (query) => (status === "closed" && query.state.data?.reconciliation?.status !== "matched" ? 1000 : false),
+  })
 }
 
 export function useCollections() {

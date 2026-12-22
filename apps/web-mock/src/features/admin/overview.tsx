@@ -3,7 +3,8 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
-import { COUNTS_TURNOUT, isMock } from "@/api/mode"
+import { useLiveElection } from "@/api/live"
+import { COUNTS_TURNOUT, isLive, isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
 import { PageHeader, SectionTitle } from "@/components/common/page-header"
 import { Button } from "@/components/ui/button"
@@ -12,7 +13,6 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { LiveIndicator, StatusBadge } from "@/features/elections/election-meta"
 import { number, percent, relativeTime } from "@/lib/format"
 import { ballotsPerDay } from "@/mocks/admin-data"
-import { useLiveElection } from "@/mocks/live"
 import type { Election } from "@/mocks/types"
 
 import { Meter, StatCard, personName, useAdminContext } from "./common"
@@ -59,8 +59,12 @@ export function AdminOverviewPage() {
         >
           {lic && <Meter value={lic.usage.activeElections} max={lic.plan.activeElections} className="mt-2" />}
         </StatCard>
-        <StatCard label={<Mocked>Ballots, last 30 days</Mocked>} icon={<Vote />} value={number(monthBallots)} hint="+38% on the previous 30 days" />
-        <StatCard label={<Mocked>Average turnout</Mocked>} icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released elections" />
+        {isLive("results") ? (
+          <StatCard label="Ballots cast" icon={<Vote />} value={elections.data ? number(open.reduce((s, e) => s + e.votedCount, 0)) : undefined} hint="In the elections open now" />
+        ) : (
+          <StatCard label={<Mocked>Ballots, last 30 days</Mocked>} icon={<Vote />} value={number(monthBallots)} hint="+38% on the previous 30 days" />
+        )}
+        <StatCard label={isLive("results") ? "Average turnout" : <Mocked>Average turnout</Mocked>} icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released elections" />
         <StatCard
           label="Largest electorate"
           icon={<Users />}
@@ -104,9 +108,9 @@ export function AdminOverviewPage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-base">
-              Open now {isMock("elections") && <LiveIndicator />}
+              Open now {COUNTS_TURNOUT && <LiveIndicator />}
             </CardTitle>
-            <CardDescription>{isMock("elections") ? "Turnout against quorum, updating live" : "Ballots are collected; turnout is counted once the Results Engine is built"}</CardDescription>
+            <CardDescription>{COUNTS_TURNOUT ? "Turnout against quorum, updating live" : "Ballots are collected; turnout is not counted here"}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {open.length === 0 && <p className="text-sm text-muted-foreground">No election is open.</p>}
@@ -157,7 +161,7 @@ function Mocked({ children }: { children: ReactNode }) {
 }
 
 function LiveTurnoutRow({ election: e }: { election: Election }) {
-  const live = useLiveElection(e.id)
+  const live = useLiveElection(e)
   const voted = live?.votedCount ?? e.votedCount
   const pct = e.eligibleCount ? (voted / e.eligibleCount) * 100 : 0
   return (

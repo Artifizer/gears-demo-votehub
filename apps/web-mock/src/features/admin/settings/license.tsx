@@ -84,7 +84,7 @@ export function LicensePage() {
             </div>
             <div className="space-y-1 rounded-xl border p-4">
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                Ballots cast {!isMock("elections") && <MockBadge compact />}
+                Ballots cast {!isMock("elections") && isMock("results") && <MockBadge compact />}
               </p>
               <p className="tabular text-xl font-semibold">{number(usage.ballotsThisMonth)}</p>
               <p className="text-xs text-muted-foreground">All elections, not metered</p>

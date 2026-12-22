@@ -17,6 +17,7 @@ import { Link, useParams } from "react-router"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { EmptyState } from "@/components/common/page-header"
+import { useLiveElection } from "@/api/live"
 import { COUNTS_TURNOUT, isLive, isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Badge } from "@/components/ui/badge"
@@ -33,11 +34,10 @@ import { reconciliation } from "@/mocks/admin-api"
 import { deliveries, webhooks } from "@/mocks/admin-data"
 import { tenantById } from "@/mocks/api"
 import { results } from "@/mocks/data"
-import { useLiveElection } from "@/mocks/live"
 import type { Election, ElectionStatus } from "@/mocks/types"
 
 import { useAdminContext } from "../common"
-import { useElection, useGroups } from "../queries"
+import { useElection, useGroups, useStaffResults } from "../queries"
 import { PrimaryElectionAction } from "./election-actions"
 
 const STEPS: { status: ElectionStatus; label: string }[] = [
@@ -150,7 +150,7 @@ function Lifecycle({ status }: { status: ElectionStatus }) {
 const turnoutConfig = { voted: { label: "Ballots", color: "var(--chart-1)" } } satisfies ChartConfig
 
 function Dashboard({ election: e }: { election: Election }) {
-  const live = useLiveElection(e.id)
+  const live = useLiveElection(e)
   if (e.status === "draft" || e.status === "scheduled") {
     return (
       <EmptyState icon={<Timer className="size-5" />} title="Not open yet">
@@ -161,7 +161,7 @@ function Dashboard({ election: e }: { election: Election }) {
   if (!COUNTS_TURNOUT) {
     return (
       <div className="space-y-6">
-        <NotBuilt>Ballots are collected. How many, and for what, is shown once the Results Engine is built.</NotBuilt>
+        <NotBuilt>Ballots are collected. The Results Engine, which counts them, is mocked here.</NotBuilt>
         <div className="grid gap-4 sm:grid-cols-2">
           <Kpi label="Eligible voters" value={number(e.eligibleCount)} icon={<Users />} hint="fixed when voting opened" />
           <EndKpi election={e} />
@@ -194,7 +194,7 @@ function Dashboard({ election: e }: { election: Election }) {
             Turnout over time
             {e.status === "open" && <LiveIndicator />}
           </CardTitle>
-          <CardDescription>Ballots accepted by the Ballot Box, streamed through the Event Broker</CardDescription>
+          <CardDescription>Ballots accepted by the Ballot Box, counted by the Results Engine</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={turnoutConfig} className="aspect-auto h-64 w-full">
@@ -216,7 +216,7 @@ function Dashboard({ election: e }: { election: Election }) {
                 minTickGap={40}
                 tickFormatter={(t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
               />
-              <YAxis tickLine={false} axisLine={false} width={48} domain={[0, "auto"]} />
+              <YAxis tickLine={false} axisLine={false} width={48} domain={[0, "auto"]} allowDecimals={false} />
               <ChartTooltip
                 content={<ChartTooltipContent labelFormatter={(_, p) => new Date(Number(p?.[0]?.payload?.t)).toLocaleString()} />}
               />
@@ -238,7 +238,7 @@ function Dashboard({ election: e }: { election: Election }) {
           <CardContent className="flex items-start gap-3 text-sm">
             <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div>
-              <p className="font-medium">Secret ballot: only turnout is streamed</p>
+              <p className="font-medium">Secret ballot: only turnout is shown</p>
               <p className="text-muted-foreground">
                 Per-option counts are sealed until voting closes and the Results Engine reconciles the totals.
               </p>
@@ -340,20 +340,86 @@ function QuorumBar({ pct, quorum }: { pct: number; quorum: number }) {
 }
 
 function CloseAndRelease({ election: el }: { election: Election }) {
+  if (isLive("results")) return <Release election={el} />
   return isLive("elections") ? <CloseOnly election={el} /> : <MockedRelease election={el} />
 }
 
-function CloseOnly({ election: el }: { election: Election }) {
+const count = (n: number, what: string) => `${number(n)} ${what}${n === 1 ? "" : "s"}`
+
+/** What the comparison of the totals found. */
+function comparison(totals: NonNullable<ReturnType<typeof useStaffResults>["data"]>["reconciliation"]) {
+  if (!totals || totals.status === "pending") return "The ballots are being counted…"
+  const { ballots, participations, counted } = totals
+  if (totals.status === "matched") return `${count(ballots, "ballot")} = ${count(participations, "participation")}. Totals match.`
+  return `${count(participations, "participation")}, ${count(ballots, "ballot")}, ${number(counted)} counted. The totals differ, so the results cannot be released.`
+}
+
+function Release({ election: el }: { election: Election }) {
+  const { data } = useStaffResults(el)
   const closed = el.status === "closed" || el.status === "released"
+  const totals = data?.reconciliation
+  const matched = totals?.status === "matched"
+  const result = data?.result
+  const pct = result?.eligible ? (result.turnout / result.eligible) * 100 : 0
   return (
     <div className="space-y-4">
-      <StepCard
-        n={1}
-        done={closed}
-        title="Close voting"
-        body={closed ? `Closed ${relativeTime(el.closesAt)}. No more ballots are accepted.` : `Voting is ${el.status}; it closes ${relativeTime(el.closesAt)} or when you close it.`}
-      />
-      <NotBuilt>Reconciling the totals and releasing the results arrive with the Results Engine. Until then an election ends here.</NotBuilt>
+      <div className="grid gap-4 md:grid-cols-3">
+        <CloseStep election={el} />
+        <StepCard
+          n={2}
+          done={matched}
+          warn={totals?.status === "mismatched"}
+          title="Reconcile totals"
+          body={closed ? comparison(totals) : "After closing, the Results Engine checks every ballot against a participation."}
+          icon={<ShieldCheck />}
+        />
+        <StepCard
+          n={3}
+          done={matched && !!result?.quorumReached}
+          warn={matched && !result?.quorumReached}
+          title={el.quorumPercent ? `Quorum ${el.quorumPercent}%` : "No quorum"}
+          body={
+            !matched
+              ? `Currently ${pct.toFixed(1)}% turnout.`
+              : result?.quorumReached
+                ? `Reached with ${pct.toFixed(1)}% turnout.`
+                : `Not reached: ${pct.toFixed(1)}% turnout. Results can still be released, marked as inquorate.`
+          }
+        />
+      </div>
+      {el.status !== "released" && (
+        <Card>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium">{matched ? "Ready to release" : closed ? "Not ready to release" : "Release comes after closing"}</p>
+              <p className="text-sm text-muted-foreground">Releasing shows the results to voters.</p>
+            </div>
+            {matched && <PrimaryElectionAction election={el} />}
+          </CardContent>
+        </Card>
+      )}
+      {matched && result && <ResultCard election={el} result={result} />}
+    </div>
+  )
+}
+
+function CloseStep({ election: el }: { election: Election }) {
+  const closed = el.status === "closed" || el.status === "released"
+  return (
+    <StepCard
+      n={1}
+      done={closed}
+      title="Close voting"
+      body={closed ? `Closed ${relativeTime(el.closesAt)}. No more ballots are accepted.` : `Voting is ${el.status}; it closes ${relativeTime(el.closesAt)} or when you close it.`}
+    />
+  )
+}
+
+function CloseOnly({ election: el }: { election: Election }) {
+  return (
+    <div className="space-y-4">
+      <CloseStep election={el} />
+      <NotBuilt>The Results Engine, which counts the ballots, is mocked here: an election ends with its closing.</NotBuilt>
     </div>
   )
 }
@@ -369,12 +435,7 @@ function MockedRelease({ election: el }: { election: Election }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
-        <StepCard
-          n={1}
-          done={closed}
-          title="Close voting"
-          body={closed ? `Closed ${relativeTime(el.closesAt)}. No more ballots are accepted.` : `Voting is ${el.status}; it closes ${relativeTime(el.closesAt)} or when you close it.`}
-        />
+        <CloseStep election={el} />
         <StepCard
           n={2}
           done={closed}

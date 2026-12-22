@@ -29,7 +29,7 @@ async function vote(voter: Page, title: string) {
   expect(statuses).toEqual([200, ...Array<number>(9).fill(409)])
 }
 
-/** Draft, schedule, open, one vote, close. */
+/** Draft, schedule, open, one vote, close, count, release. */
 export async function runElection(browser: Browser, signIn: SignIn, secret = false) {
   const title = `Library board ${Date.now().toString(36)}`
   const manager = await (await browser.newContext()).newPage()
@@ -64,7 +64,7 @@ export async function runElection(browser: Browser, signIn: SignIn, secret = fal
   await manager.getByRole("button", { name: `Actions for ${title}` }).click()
   await manager.getByRole("menuitem", { name: "Open now" }).click()
   await manager.getByRole("button", { name: "Open voting" }).click()
-  await expect(row.getByText("3 eligible")).toBeVisible()
+  await expect(row.getByText("0 / 3")).toBeVisible()
 
   await voter.reload()
   await expect(voter.getByText(title)).toBeVisible()
@@ -85,8 +85,32 @@ export async function runElection(browser: Browser, signIn: SignIn, secret = fal
   await expect(voter.getByText(title)).toHaveCount(0)
 
   await manager.goto(address)
+  await expect(manager.getByText("of 3 in the snapshot")).toBeVisible()
+  await expect(manager.getByText("33.3%", { exact: true })).toBeVisible()
+  await expect(manager.getByText("Secret ballot: only turnout is shown")).toHaveCount(secret ? 1 : 0)
+  await notMocked(manager)
   await manager.getByRole("button", { name: "Close voting" }).click()
   await manager.getByRole("alertdialog").getByRole("button", { name: "Close voting" }).click()
   await expect(manager.getByText("Closed: ")).toBeVisible()
-  await expect(manager.getByRole("button", { name: "Release results" })).toHaveCount(0)
+
+  // The ballots are counted and compared, then the manager releases the results.
+  await expect(manager.getByText("1 ballot = 1 participation. Totals match.")).toBeVisible()
+  await notMocked(manager)
+  await voter.goto("/me/results")
+  await expect(voter.getByRole("heading", { name: "Results" })).toBeVisible()
+  await expect(voter.getByText(title)).toHaveCount(0)
+  await manager.getByRole("button", { name: "Release results" }).first().click()
+  await manager.getByRole("alertdialog").getByRole("button", { name: "Release results" }).click()
+  await expect(manager.getByText("Results released: ")).toBeVisible()
+
+  await voter.reload()
+  await notMocked(voter)
+  const card = voter.locator("[data-slot=card]").filter({ hasText: title })
+  await expect(card.getByText("33.3%")).toBeVisible()
+  // One secret ballot would show who chose what.
+  await expect(card.getByText(/^Too few secret ballots/)).toHaveCount(secret ? 1 : 0)
+  const winner = card.locator("[data-slot=tally-row]").filter({ hasText: /Ada.*1 · 100/ })
+  await expect(winner).toHaveCount(secret ? 0 : 1)
+  await voter.goto(ballot)
+  await expect(voter.getByText("You voted in this election.")).toBeVisible()
 }

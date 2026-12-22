@@ -111,8 +111,13 @@ export interface QuestionResult {
 
 export interface ElectionResult {
   electionId: string
-  releasedAt: string
+  /** Missing while only those who run the election see the results. */
+  releasedAt?: string
   turnout: number
+  /** Voters in the snapshot. */
+  eligible?: number
+  /** The tallies are held back: too few secret ballots to keep them secret. */
+  suppressed?: boolean
   quorumReached: boolean
   questions: QuestionResult[]
 }

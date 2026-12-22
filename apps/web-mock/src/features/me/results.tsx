@@ -1,5 +1,7 @@
 import { BadgeCheck, Crown, Download, Star, Trophy } from "lucide-react"
 
+import { LATEST_RESULTS } from "@/api/ballots"
+import { isMock } from "@/api/mode"
 import { EmptyState, PageHeader } from "@/components/common/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -21,8 +23,8 @@ export function ResultsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Results"
-        description="Released results of elections you were eligible for. New releases appear here live."
-        mock
+        description={isMock("results") ? "Released results of elections you were eligible for. New releases appear here live." : `The latest ${LATEST_RESULTS} released results of elections you were eligible for.`}
+        mock={isMock("results")}
       />
       {results.isPending ? (
         <Skeleton className="h-80 rounded-xl" />
@@ -42,29 +44,30 @@ export function ResultsPage() {
 }
 
 export function ResultCard({ election: e, result: r }: { election: Election; result: ElectionResult }) {
+  const eligible = r.eligible ?? e.eligibleCount
   return (
     <Card id={e.id} className="scroll-mt-20">
       <CardHeader>
         <CardTitle className="text-lg">{e.title}</CardTitle>
         <CardDescription>
-          {tenantById(e.tenantId)?.name} · released {date(r.releasedAt)}
+          {tenantById(e.tenantId)?.name} · {r.releasedAt ? `released ${date(r.releasedAt)}` : "not released: voters do not see this yet"}
         </CardDescription>
-        <CardAction>
+        {isMock("results") && <CardAction>
           <Button variant="outline" size="sm">
             <Download />
             Export
           </Button>
-        </CardAction>
+        </CardAction>}
       </CardHeader>
       <CardContent className="space-y-6">
         <div data-slot="metrics" className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-4">
-          <Metric label="Turnout" value={percent(r.turnout, e.eligibleCount, 1)} />
+          <Metric label="Turnout" value={percent(r.turnout, eligible, 1)} />
           <Metric label="Ballots" value={number(r.turnout)} />
-          <Metric label="Eligible" value={number(e.eligibleCount)} />
+          <Metric label="Eligible" value={number(eligible)} />
           <div data-slot="metric">
-            <p className="text-xs text-muted-foreground">Quorum ({e.quorumPercent}%)</p>
-            <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-success-strong">
-              <BadgeCheck className="size-4" />
+            <p className="text-xs text-muted-foreground">Quorum{e.quorumPercent > 0 && ` (${e.quorumPercent}%)`}</p>
+            <p className={cn("mt-0.5 flex items-center gap-1 text-sm font-semibold", r.quorumReached && "text-success-strong")}>
+              {r.quorumReached && <BadgeCheck className="size-4" />}
               {r.quorumReached ? "Reached" : "Not reached"}
             </p>
           </div>
@@ -75,6 +78,11 @@ export function ResultCard({ election: e, result: r }: { election: Election; res
             Totals reconciled
           </Badge>
         </div>
+        {r.suppressed && (
+          <p role="note" className="text-sm text-muted-foreground">
+            Too few secret ballots were cast to show the counts without revealing who chose what.
+          </p>
+        )}
         {e.questions.map((q, i) => {
           const qr = r.questions.find((x) => x.questionId === q.id)
           if (!qr) return null
@@ -107,7 +115,7 @@ function TallyResult({ question: q, result }: { question: Question; result: Ques
   return (
     <ul data-slot="tally" className="space-y-2.5">
       {sorted.map((t) => {
-        const winner = t.count === top
+        const winner = t.count === top && top > 0
         return (
           <li key={t.optionId} data-slot="tally-row" data-winner={winner || undefined} className="space-y-1">
             <div className="flex items-center justify-between text-sm">
@@ -123,7 +131,7 @@ function TallyResult({ question: q, result }: { question: Question; result: Ques
               <div
                 data-slot="tally-bar"
                 className={cn("h-full rounded-full transition-all", winner ? "bg-primary" : "bg-primary/35")}
-                style={{ width: `${(t.count / total) * 100}%` }}
+                style={{ width: `${total ? (t.count / total) * 100 : 0}%` }}
               />
             </div>
           </li>
