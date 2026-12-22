@@ -320,6 +320,7 @@ pub fn council() -> NewElection {
         }],
         questions: vec![NewQuestion {
             title: "Who?".to_owned(),
+            description: String::new(),
             method_type: SingleChoice.method_type().to_owned(),
             method_config: json!({}),
             required: true,

@@ -5,24 +5,27 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
+use uuid::Uuid;
 use vh_onboarding_sdk::OnboardingApi;
 use vh_onboarding_sdk::models::{
-    Invitation, NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
+    GithubImport, GithubInvitations, Invitation, NewGithubImport, NewGithubInvitations,
+    NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
 };
 
-use crate::domain::SignupService;
+use crate::domain::{GithubImports, SignupService};
 
 /// [`OnboardingApi`] over the domain service. The sign-up methods ignore
 /// the anonymous caller's context: Onboarding acts with its own service identity.
 pub struct OnboardingLocalClient {
     service: Arc<SignupService>,
+    github: Arc<GithubImports>,
 }
 
 impl OnboardingLocalClient {
-    /// A client of `service`.
+    /// A client of the services.
     #[must_use]
-    pub fn new(service: Arc<SignupService>) -> Self {
-        Self { service }
+    pub fn new(service: Arc<SignupService>, github: Arc<GithubImports>) -> Self {
+        Self { service, github }
     }
 }
 
@@ -71,6 +74,24 @@ impl OnboardingApi for OnboardingLocalClient {
     ) -> Result<Invitation, CanonicalError> {
         let service = Arc::clone(&self.service);
         to_the_end(async move { service.invite(&ctx, invitation).await }).await
+    }
+
+    async fn create_github_import(
+        &self,
+        ctx: SecurityContext,
+        import: NewGithubImport,
+    ) -> Result<GithubImport, CanonicalError> {
+        self.github.create(&ctx, import).await
+    }
+
+    async fn invite_github_members(
+        &self,
+        ctx: SecurityContext,
+        import_id: Uuid,
+        invitations: NewGithubInvitations,
+    ) -> Result<GithubInvitations, CanonicalError> {
+        let github = Arc::clone(&self.github);
+        to_the_end(async move { github.invite(&ctx, import_id, invitations).await }).await
     }
 }
 

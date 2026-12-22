@@ -17,8 +17,11 @@ use vh_elections_sdk::models::{ElectionKind, ElectionStatus, ResultsVisibility};
 pub struct FormQuestion {
     /// Question id.
     pub id: Uuid,
-    /// Question text.
+    /// Question text, plain.
     pub title: String,
+    /// Longer text under it, in Markdown.
+    #[serde(default)]
+    pub description: String,
     /// Voting method plugin instance (`gts.cf.toolkit.plugins.plugin.v1~…`).
     pub method_type: String,
     /// The method's settings for this question (its `config_schema`).

@@ -77,6 +77,7 @@ pub fn question_rows(e: &Election) -> (Vec<question::ActiveModel>, Vec<option::A
             election_id: Set(e.id),
             position: Set(index(q.position)),
             title: Set(q.title.clone()),
+            description: Set(q.description.clone()),
             method_type: Set(q.method_type.clone()),
             method_config: Set(q.method_config.to_string()),
             required: Set(q.required),
@@ -138,6 +139,7 @@ pub fn election(
                 id: q.id,
                 position: small(q.position.into()),
                 title: q.title,
+                description: q.description,
                 method_type: q.method_type,
                 required: q.required,
                 method_config: serde_json::from_str(&q.method_config)

@@ -1,6 +1,6 @@
 //! The sign-up saga and its compensation, invitations, and the switches around them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -15,14 +15,18 @@ use vh_elections_sdk::models::{ElectionStatus, NewElection};
 use vh_gear_support::testing::{RecordingPdp, user_context};
 use vh_licensing_sdk::models::PlanId;
 use vh_onboarding_sdk::models::{
-    NewInvitation, NewSignup, SignedInIdentity, SignupStatus, SocialSignup,
+    GithubInvitationStatus, GithubInvitee, GithubMemberStatus, NewGithubImport,
+    NewGithubInvitations, NewInvitation, NewSignup, SignedInIdentity, SignupStatus, SocialSignup,
 };
-use vh_onboarding_sdk::{SelfSignupIdpV1, SignupResourceError};
+use vh_onboarding_sdk::{GithubIdentity, SelfSignupIdpV1, SignupResourceError};
 
 use super::{SignupService, split_name};
 use crate::config::OnboardingConfig;
 use crate::demo_data::{DemoData, DemoStage};
 use crate::domain::demo;
+use crate::domain::github::{
+    GithubDirectory, GithubImports, GithubPeople, GithubPerson, GithubSource,
+};
 use crate::domain::platform::{NewGroup, NewTenant, NewUser, Platform};
 
 const ROOT: Uuid = Uuid::from_u128(1);
@@ -67,6 +71,7 @@ impl FakeElection {
                 .map(|(n, q)| FormQuestion {
                     id: position(n),
                     title: q.title.clone(),
+                    description: q.description.clone(),
                     method_type: q.method_type.clone(),
                     method_config: q.method_config.clone(),
                     ballot_schema: Value::Null,
@@ -180,6 +185,12 @@ impl Platform for Recorder {
     ) -> Result<Uuid, CanonicalError> {
         self.note("create_user", &format!("{user:?}"))?;
         let mut users = self.users.lock().unwrap();
+        // The test of the rate limit signs the same address up again.
+        if user.password.is_none() && users.contains_key(&user.username) {
+            return Err(SignupResourceError::already_exists("the user exists")
+                .with_resource(user.username)
+                .create());
+        }
         // The first is the one the sign-up tests look for.
         let id = if users.is_empty() {
             NEW_USER
@@ -196,6 +207,13 @@ impl Platform for Recorder {
         username: &str,
     ) -> Result<Option<Uuid>, CanonicalError> {
         Ok(self.users.lock().unwrap().get(username).copied())
+    }
+    async fn user_addresses(
+        &self,
+        _: &SecurityContext,
+        _: Uuid,
+    ) -> Result<HashSet<String>, CanonicalError> {
+        Ok(self.users.lock().unwrap().keys().cloned().collect())
     }
     async fn delete_user(
         &self,
@@ -352,8 +370,45 @@ impl SelfSignupIdpV1 for Recorder {
     async fn leave_organization(&self, _: Uuid, _: Uuid) -> Result<(), CanonicalError> {
         self.note("leave_organization", "")
     }
+    async fn tenants_of(
+        &self,
+        people: &[GithubIdentity],
+    ) -> Result<Vec<Option<Uuid>>, CanonicalError> {
+        Ok(people
+            .iter()
+            .map(|person| (person.login == "faculty").then_some(ROOT))
+            .collect())
+    }
+    async fn link_github(&self, _: Uuid, who: &GithubIdentity) -> Result<(), CanonicalError> {
+        self.note("link_github", &format!("{} {}", who.id, who.login))
+    }
     async fn mark_verified(&self, _: Uuid) -> Result<(), CanonicalError> {
         self.note("mark_verified", "")
+    }
+}
+
+#[async_trait]
+impl GithubDirectory for Recorder {
+    async fn members(&self, from: &GithubSource, _: &str) -> Result<GithubPeople, CanonicalError> {
+        self.note("members", &format!("{}/{:?}", from.organization, from.team))?;
+        let person = |id, login: &str, email: Option<&str>, email_verified| GithubPerson {
+            identity: GithubIdentity {
+                id,
+                login: login.to_owned(),
+                email: email.map(str::to_owned),
+            },
+            email_verified,
+            name: (id == 1).then(|| "Ada King Lovelace".to_owned()),
+        };
+        Ok(GithubPeople {
+            people: vec![
+                person(4, "faculty", None, false),
+                person(3, "Cleo", None, false),
+                person(2, "bob", Some("bob@home.example"), false),
+                person(1, "ada", Some("ada@acme.example"), true),
+            ],
+            truncated: false,
+        })
     }
 }
 
@@ -399,7 +454,7 @@ fn the_config_follows_the_switch() {
     };
     let off = service(&Arc::default(), off).signup_config();
     assert!(!off.self_registration);
-    assert!(off.social_providers.is_empty());
+    assert_eq!(off.social_providers, ["github"], "for the users who exist");
 }
 
 #[tokio::test]
@@ -733,4 +788,178 @@ async fn a_demo_election_that_does_not_open_leaves_no_draft() {
     assert!(load(&shipped("demo-data.json"), &recorder).await.is_err());
     let names = recorder.names();
     assert_eq!(names.last().map(String::as_str), Some("delete_election"));
+}
+
+fn imports(platform: &Arc<Recorder>, pdp: &Arc<RecordingPdp>, sign_in: bool) -> GithubImports {
+    let service = SignupService::new(config(), pdp.enforcer(), platform.clone(), platform.clone());
+    GithubImports::new(
+        Arc::new(service),
+        platform.clone(),
+        platform.clone(),
+        platform.clone(),
+        sign_in,
+    )
+}
+
+fn acme(organization: &str, team: &str, token: &str) -> NewGithubImport {
+    NewGithubImport {
+        tenant_id: ROOT,
+        organization: organization.to_owned(),
+        team: Some(team.to_owned()),
+        token: token.to_owned(),
+    }
+}
+
+fn invitee(login: &str, email: &str) -> GithubInvitee {
+    GithubInvitee {
+        login: login.to_owned(),
+        email: email.to_owned(),
+        first_name: "Some".to_owned(),
+        last_name: "One".to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn an_import_tells_the_uninvited_from_the_members() {
+    let platform = Arc::<Recorder>::default();
+    let known = ("bob@home.example".to_owned(), Uuid::from_u128(9));
+    platform.users.lock().unwrap().insert(known.0, known.1);
+    let imports = imports(&platform, &RecordingPdp::permitting(), true);
+    let list = imports
+        .create(&user_context(), acme(" acme ", " ", "t0ken"))
+        .await
+        .unwrap();
+    assert_eq!(platform.calls(), ["members acme/None"]);
+    let seen: Vec<_> = list
+        .members
+        .iter()
+        .map(|m| (m.login.as_str(), m.first_name.as_str(), m.status))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ("ada", "Ada King", GithubMemberStatus::Uninvited),
+            ("bob", "bob", GithubMemberStatus::Member),
+            ("Cleo", "Cleo", GithubMemberStatus::Uninvited),
+            ("faculty", "faculty", GithubMemberStatus::Member),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn invitees_are_invited_and_connected_only_at_the_email_github_shows() {
+    let platform = Arc::<Recorder>::default();
+    let imports = imports(&platform, &RecordingPdp::permitting(), true);
+    let ctx = user_context();
+    let list = imports
+        .create(&ctx, acme("acme", "core", "t"))
+        .await
+        .unwrap();
+    let people = vec![
+        invitee("ADA", "Ada@Acme.example"),
+        invitee("bob", "someone.else@home.example"),
+        invitee("cleo", "ada@acme.example"),
+        invitee("mallory", "mallory@home.example"),
+    ];
+    let roles = vec![Role::Voter];
+    let made = imports
+        .invite(&ctx, list.id, NewGithubInvitations { people, roles })
+        .await
+        .unwrap();
+    let outcomes: Vec<_> = made
+        .results
+        .iter()
+        .map(|r| (r.status, r.github_linked))
+        .collect();
+    assert_eq!(
+        outcomes,
+        [
+            (GithubInvitationStatus::Invited, true),
+            (GithubInvitationStatus::Invited, false),
+            (GithubInvitationStatus::AlreadyRegistered, false),
+            (GithubInvitationStatus::Failed, false),
+        ]
+    );
+    let calls = platform.calls();
+    assert!(calls.contains(&"link_github 1 ada".to_owned()), "{calls:?}");
+    assert_eq!(platform.count("link_github"), 1);
+    assert_eq!(platform.count("mark_verified"), 1);
+    assert_eq!(platform.count("password_email"), 2);
+}
+
+#[tokio::test]
+async fn an_invitation_stands_without_the_github_account() {
+    for (fail, sign_in, links) in [(Some("link_github"), true, 1), (None, false, 0)] {
+        let platform = Arc::new(Recorder {
+            fail,
+            ..Recorder::default()
+        });
+        let imports = imports(&platform, &RecordingPdp::permitting(), sign_in);
+        let ctx = user_context();
+        let list = imports.create(&ctx, acme("acme", "", "t")).await.unwrap();
+        let invitations = NewGithubInvitations {
+            people: vec![invitee("ada", "ada@acme.example")],
+            roles: vec![],
+        };
+        let made = imports.invite(&ctx, list.id, invitations).await.unwrap();
+        assert_eq!(made.results[0].status, GithubInvitationStatus::Invited);
+        assert!(!made.results[0].github_linked);
+        assert_eq!(platform.count("link_github"), links);
+        assert_eq!(platform.count("delete_user"), 0);
+    }
+}
+
+#[tokio::test]
+async fn an_import_is_refused_before_github_is_asked() {
+    let platform = Arc::<Recorder>::default();
+    let denied = imports(&platform, &RecordingPdp::denying(), true)
+        .create(&user_context(), acme("acme", "", "t"))
+        .await;
+    assert!(matches!(
+        denied,
+        Err(CanonicalError::PermissionDenied { .. })
+    ));
+    let imports = imports(&platform, &RecordingPdp::permitting(), true);
+    for bad in [
+        acme("acme/core", "", "t"),
+        acme("acme", "core team", "t"),
+        acme("acme", "", " "),
+        acme("acme", "", "a\nb"),
+    ] {
+        let result = imports.create(&user_context(), bad).await;
+        assert!(matches!(
+            result,
+            Err(CanonicalError::InvalidArgument { .. })
+        ));
+    }
+    assert!(platform.calls().is_empty());
+}
+
+#[tokio::test]
+async fn an_import_belongs_to_who_made_it_and_gives_no_product_role() {
+    let platform = Arc::<Recorder>::default();
+    let imports = imports(&platform, &RecordingPdp::permitting(), true);
+    let ctx = user_context();
+    let list = imports.create(&ctx, acme("acme", "", "t")).await.unwrap();
+    let asking = |roles| NewGithubInvitations {
+        people: vec![invitee("ada", "ada@acme.example")],
+        roles,
+    };
+    let stranger = SecurityContext::builder()
+        .subject_id(SERVICE)
+        .subject_tenant_id(ROOT)
+        .build()
+        .unwrap();
+    for (ctx, id) in [(&stranger, list.id), (&ctx, Uuid::new_v4())] {
+        let result = imports.invite(ctx, id, asking(vec![])).await;
+        assert!(matches!(result, Err(CanonicalError::NotFound { .. })));
+    }
+    let product = imports
+        .invite(&ctx, list.id, asking(vec![Role::ProductAdmin]))
+        .await;
+    assert!(matches!(
+        product,
+        Err(CanonicalError::InvalidArgument { .. })
+    ));
+    assert_eq!(platform.count("create_user"), 0);
 }

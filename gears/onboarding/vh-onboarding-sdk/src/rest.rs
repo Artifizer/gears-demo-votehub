@@ -3,10 +3,12 @@
 
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
+use uuid::Uuid;
 
 use crate::contract::OnboardingApi;
 use crate::models::{
-    Invitation, NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
+    GithubImport, GithubInvitations, Invitation, NewGithubImport, NewGithubInvitations,
+    NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
 };
 
 /// HTTP projection of [`OnboardingApi`].
@@ -44,4 +46,19 @@ pub trait OnboardingApiRest: OnboardingApi {
         ctx: SecurityContext,
         invitation: NewInvitation,
     ) -> Result<Invitation, CanonicalError>;
+
+    #[post("/github-imports")]
+    async fn create_github_import(
+        &self,
+        ctx: SecurityContext,
+        import: NewGithubImport,
+    ) -> Result<GithubImport, CanonicalError>;
+
+    #[post("/github-imports/{import_id}/invitations")]
+    async fn invite_github_members(
+        &self,
+        ctx: SecurityContext,
+        import_id: Uuid,
+        invitations: NewGithubInvitations,
+    ) -> Result<GithubInvitations, CanonicalError>;
 }

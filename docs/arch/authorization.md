@@ -188,6 +188,7 @@ Resource types are VoteHub GTS types (vendor `vh`, package `votehub`, namespace 
 | `PUT /license` | `gts.vh.votehub.licensing.license.v1~` | `update` | Admin of the **top-level** tenant (the account) |
 | audit and event history | `gts.vh.votehub.audit.record.v1~` | `list` | Admin, Aud. |
 | Product Admin API | `gts.vh.votehub.admin.*` | `describe`, `list`, `get` / `update` | `product_admin`, `product_support` (read) at root |
+| `POST /invitations`, `POST /github-imports`, `POST /github-imports/{id}/invitations` | `gts.vh.votehub.onboarding.invitation.v1~` | `create` | Admin |
 | `POST /signups`, `/signups/social`, `GET /config` | — | — | anonymous (no PEP; rate-limited, ADR-0018) |
 
 Notes:

@@ -1,5 +1,7 @@
 //! What Onboarding asks of the platform and of the other VoteHub gears.
 
+use std::collections::HashSet;
+
 use async_trait::async_trait;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
@@ -105,6 +107,12 @@ pub trait Platform: Send + Sync {
         tenant_id: Uuid,
         username: &str,
     ) -> Result<Option<Uuid>, CanonicalError>;
+    /// The usernames and emails of the tenant's users, in lower case.
+    async fn user_addresses(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+    ) -> Result<HashSet<String>, CanonicalError>;
     /// Deletes a user (compensation).
     async fn delete_user(
         &self,

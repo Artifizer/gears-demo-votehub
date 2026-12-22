@@ -88,6 +88,7 @@ pub fn election() -> Election {
         questions: vec![Question {
             id: Uuid::from_u128(0x10),
             title: "Chair".to_owned(),
+            description: String::new(),
             position: 0,
             method_type: String::new(),
             method_config: json!({}),

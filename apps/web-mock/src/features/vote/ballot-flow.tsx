@@ -18,6 +18,7 @@ import { Link } from "react-router"
 import { toast } from "sonner"
 
 import { ballots, isAnswered } from "@/api/ballots"
+import { Markdown } from "@/components/common/markdown"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -209,6 +210,7 @@ function QuestionStep({
         <h1 ref={headingRef} tabIndex={-1} data-slot="ballot-title" className="font-heading text-xl font-semibold tracking-tight outline-none">
           {q.title}
         </h1>
+        {q.description && <Markdown>{q.description}</Markdown>}
       </CardHeader>
       <CardContent className="space-y-3">
         <QuestionInput question={q} value={value} onChange={onChange} />

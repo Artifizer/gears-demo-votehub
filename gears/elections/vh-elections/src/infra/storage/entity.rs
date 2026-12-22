@@ -76,6 +76,8 @@ pub mod question {
         pub election_id: Uuid,
         pub position: i32,
         pub title: String,
+        #[sea_orm(column_type = "Text")]
+        pub description: String,
         pub method_type: String,
         #[sea_orm(column_type = "Text")]
         pub method_config: String,

@@ -66,6 +66,8 @@ export interface Option {
 export interface Question {
   id: string
   title: string
+  /** Longer text under the title, in Markdown. */
+  description?: string
   method: VotingMethod
   options: Option[]
   /** Voters may leave it out. */

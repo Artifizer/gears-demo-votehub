@@ -13,7 +13,7 @@ import { turnoutOf, turnouts } from "./results"
 
 type Config = { min_choices?: number; max_choices?: number; scale_max?: number } | null
 
-type AnyQuestion = Pick<Schemas["Question"], "id" | "title" | "method_type" | "method_config" | "required"> & {
+type AnyQuestion = Pick<Schemas["Question"], "id" | "title" | "description" | "method_type" | "method_config" | "required"> & {
   options: { id: string; label: string }[]
 }
 
@@ -24,6 +24,7 @@ export function toQuestion(q: AnyQuestion): Question {
   return {
     id: q.id,
     title: q.title,
+    description: q.description || undefined,
     method: known,
     optional: !q.required,
     options: q.options.map((o) => ({ id: o.id, label: o.label })),
@@ -86,6 +87,7 @@ function toBody(e: ElectionInput) {
     eligible_groups: e.groupIds.map((id) => ({ group_id: id, include_subgroups: true })),
     questions: e.questions.map((q) => ({
       title: q.title,
+      description: q.description ?? "",
       method_type: VOTING_METHOD[q.method],
       method_config: methodConfig(q),
       required: !q.optional,

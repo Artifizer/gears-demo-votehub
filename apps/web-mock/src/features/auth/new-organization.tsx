@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 import { AuthLayout } from "./auth-layout"
+import { useSignupConfig } from "./social"
 
 /** The last step of a first social sign-in: the user has no organization yet. */
 export function NewOrganizationPage() {
@@ -17,6 +18,7 @@ export function NewOrganizationPage() {
   const navigate = useNavigate()
   const queries = useQueryClient()
   const [name, setName] = useState("")
+  const config = useSignupConfig()
   const create = useMutation({
     mutationFn: async () => {
       await signUpSocial(name.trim())
@@ -30,6 +32,18 @@ export function NewOrganizationPage() {
 
   if (auth.status !== "signed-in") return <Navigate to="/sign-in" replace />
   if (auth.account.tenantId && !create.isPending) return <Navigate to="/" replace />
+
+  if (config.data && !config.data.self_registration)
+    return (
+      <AuthLayout
+        title={`Welcome, ${auth.account.name}`}
+        description="Your account does not belong to an organization yet. Ask an administrator of your organization to invite you, then sign in with the email that got the invitation."
+      >
+        <Button type="button" variant="outline" onClick={() => void signOut()}>
+          Sign out
+        </Button>
+      </AuthLayout>
+    )
 
   return (
     <AuthLayout title={`Welcome, ${auth.account.name}`} description="Name your organization to finish. If you were invited, sign in with the email that got the invitation instead.">

@@ -67,6 +67,7 @@ export const GUIDES: Record<"admin" | "product", GuideCategory[]> = {
           steps: [
             "Choose a type: election, poll or survey. It sets the wording and suggests the rules.",
             "Add a title and one or more questions: single choice, multiple choice or rating.",
+            "Under Details for voters, explain a question with bold text, lists, tables and links. Preview shows the result.",
             "Choose the groups that can vote.",
             "Set the start, the end and the quorum (the lowest turnout you need).",
             "Choose an open or a secret ballot, and when voters see the results.",
@@ -127,6 +128,7 @@ export const GUIDES: Record<"admin" | "product", GuideCategory[]> = {
           steps: [
             "Click Invite user and enter a name, an email and a role.",
             "The person gets an email with a link to set a password.",
+            "To invite many people at once, click Import from GitHub and choose from an organization or a team.",
             "To remove someone, click the icon at the end of their row.",
           ],
           note: "Removing a user deletes the account and cannot be undone.",

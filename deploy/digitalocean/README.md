@@ -38,8 +38,9 @@ private again.
    ```
 
 5. Add your mail provider to `deploy/digitalocean/.env` (the `SMTP_` settings). The file
-   also holds the generated passwords and the settings for GitHub and Google sign-in, which
-   must be there before the first start.
+   also holds the generated passwords and the settings for GitHub and Google sign-in
+   ([how to set them up](../compose/README.md#settings); the callback URL here is
+   `https://<your-domain>/realms/votehub/broker/github/endpoint`).
 6. Start VoteHub:
 
    ```bash
@@ -48,8 +49,8 @@ private again.
 
 VoteHub is now at `https://<your-domain>`. Register the platform administrator next.
 
-To change a setting later, edit `.env` and run `votehub.sh start` again. The domain, the
-generated passwords and the GitHub and Google settings are fixed at the first start.
+To change a setting later, edit `.env` and run `votehub.sh start` again. The domain and
+the generated passwords are fixed at the first start.
 
 ## Register the platform administrator
 
@@ -91,7 +92,8 @@ old version stays up: run it again later. Two things need attention afterwards:
 
 * Webhook secrets are kept in memory only, so rotate the secret of each webhook.
 * Keycloak's realm file (`deploy/compose/keycloak/votehub-realm.json`) is read only at the
-  first start; later changes to it do not reach a running deployment.
+  first start; later changes to it do not reach a running deployment. The GitHub and Google
+  settings do: `votehub.sh start` applies them.
 
 To go back to the version before an update, check out its commit, then restore the backup
 that the update made, because the database may have changed too:

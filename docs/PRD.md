@@ -224,6 +224,7 @@ settings, its voting form and its results (DESIGN §5, ADR-0013).
 | VH-QST-010 | Each question is required or optional. | MVP |
 | VH-QST-011 | Option order can be randomized per voter. | Next |
 | VH-QST-012 | Questions and options can be reordered in the builder. | MVP |
+| VH-QST-015 | A question may have a **longer text** under its title, written in Markdown (up to 10,000 characters): bold and italic text, headings, lists, tables, quotes and links. Managers preview it while they write; voters read it on the ballot. Raw HTML is never interpreted and nothing is loaded from other sites: an image is shown as a link, so no third party learns who opened a ballot. | MVP |
 | VH-QST-020 | A new method can be added as a plugin without changing Election Manager, Ballot Box or Results Engine. | MVP |
 
 ### 4.3 Eligibility
@@ -373,6 +374,7 @@ Users are managed by **Account Management** and sign in through **Keycloak** (OI
 | VH-AUTH-007 | Passwords: minimum length 12, checked against a common-password list (Keycloak password policy). | MVP |
 | VH-AUTH-008 | Sessions follow the realm settings (demo: 30 minutes idle, 10 hours maximum); signing out ends the session. | MVP |
 | VH-AUTH-009 | Two-factor authentication (TOTP) for product administrators. | Next |
+| VH-AUTH-010 | **Import from GitHub**: a tenant admin lists the members of a GitHub organization or team with a GitHub access token of their own, sees who is not in VoteHub yet, and invites the people they choose with one role. Many people hide their email on GitHub, so the admin can enter or correct it. The token is used for that one request and never stored or logged. Someone invited at the email GitHub shows for them can sign in with GitHub, where that sign-in is on, and confirms the email once unless the GitHub organization has verified its domain; others set a password from the mail. | MVP |
 
 ### 6.2 Organizations
 

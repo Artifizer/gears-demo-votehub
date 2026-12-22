@@ -1,11 +1,14 @@
 //! [`Platform`] on Account Management, Resource Group, Access, Licensing, Election Manager
 //! and Ballot Box, looked up in the `ClientHub` at each use.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use account_management_sdk::AccountManagementClient;
 use account_management_sdk::gts::{USER_GROUP_RG_TYPE_CODE, USER_RESOURCE_TYPE};
-use account_management_sdk::idp_user::{IdpNewUser, IdpUserFilterField, ListUsersQuery};
+use account_management_sdk::idp_user::{
+    IdpNewUser, IdpUserFilterField, IdpUserPagination, ListUsersQuery,
+};
 use account_management_sdk::tenant::CreateTenantRequest;
 use async_trait::async_trait;
 use resource_group_sdk::{CreateGroupRequest, ResourceGroupClient};
@@ -134,6 +137,34 @@ impl Platform for HubPlatform {
             .into_iter()
             .find(|user| user.username == username)
             .map(|user| user.id))
+    }
+
+    async fn user_addresses(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+    ) -> Result<HashSet<String>, CanonicalError> {
+        let accounts = self.get::<dyn AccountManagementClient>()?;
+        let mut addresses = HashSet::new();
+        let mut cursor = None;
+        loop {
+            let pagination =
+                IdpUserPagination::new(IdpUserPagination::MAX_TOP, cursor).map_err(|err| {
+                    tracing::error!(error = %err, "user list paging");
+                    CanonicalError::internal("the users could not be listed").create()
+                })?;
+            let page = accounts
+                .list_users(ctx, tenant_id, ListUsersQuery::new(pagination))
+                .await?;
+            for user in page.items {
+                addresses.extend(user.email.map(|email| email.to_lowercase()));
+                addresses.insert(user.username.to_lowercase());
+            }
+            cursor = page.page_info.next_cursor;
+            if cursor.is_none() {
+                return Ok(addresses);
+            }
+        }
     }
 
     async fn delete_user(

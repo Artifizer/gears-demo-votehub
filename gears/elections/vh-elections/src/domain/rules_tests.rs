@@ -137,3 +137,23 @@ async fn the_options_of_all_questions_are_limited_together() {
     election.questions.push(question);
     assert_eq!(shape(&election, &Plugins).len(), 1);
 }
+
+#[tokio::test]
+async fn a_question_has_a_long_text_with_a_limit() {
+    let world = World::new().await;
+    let mut new = council();
+    new.questions[0].description = format!(" **{}** ", "x".repeat(9_996));
+    let ctx = user_context();
+    let election = world.service.create(&ctx, new.clone()).await.unwrap();
+    let stored = world.service.get(&ctx, election.id).await.unwrap();
+    assert_eq!(
+        stored.questions[0].description,
+        new.questions[0].description.trim()
+    );
+    let mut longer = stored;
+    longer.questions[0].description.push('x');
+    assert_eq!(
+        reasons(&shape(&longer, &Plugins)),
+        [("questions[0].description", "TOO_LONG")]
+    );
+}

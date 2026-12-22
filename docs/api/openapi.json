@@ -4590,6 +4590,10 @@
           "ballot_schema": {
             "description": "JSON Schema of a valid choice for this question (from the method)."
           },
+          "description": {
+            "description": "Longer text under it, in Markdown.",
+            "type": "string"
+          },
           "id": {
             "description": "Question id.",
             "format": "uuid",
@@ -4614,7 +4618,7 @@
             "type": "boolean"
           },
           "title": {
-            "description": "Question text.",
+            "description": "Question text, plain.",
             "type": "string"
           }
         },
@@ -4849,6 +4853,158 @@
           "metadata"
         ],
         "type": "object"
+      },
+      "GithubImport": {
+        "description": "The members GitHub listed. Onboarding remembers them for half an hour, for the\ninvitations.",
+        "properties": {
+          "id": {
+            "description": "Id, for the invitations.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "members": {
+            "description": "Members, by username.",
+            "items": {
+              "$ref": "#/components/schemas/GithubMember"
+            },
+            "type": "array"
+          },
+          "tenant_id": {
+            "description": "Tenant they are invited to.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "truncated": {
+            "description": "Whether there are more members than an import takes.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "members",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "GithubInvitationResult": {
+        "description": "The outcome for one person.",
+        "properties": {
+          "github_linked": {
+            "description": "Whether their GitHub account already opens the new user.",
+            "type": "boolean"
+          },
+          "login": {
+            "description": "GitHub username.",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GithubInvitationStatus",
+            "description": "Outcome."
+          }
+        },
+        "required": [
+          "login",
+          "status",
+          "github_linked"
+        ],
+        "type": "object"
+      },
+      "GithubInvitationStatus": {
+        "description": "How an invitation went.",
+        "enum": [
+          "invited",
+          "already_registered",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "GithubInvitations": {
+        "description": "The outcomes, in the order of the request.",
+        "properties": {
+          "results": {
+            "description": "One per person.",
+            "items": {
+              "$ref": "#/components/schemas/GithubInvitationResult"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "GithubInvitee": {
+        "description": "A member to invite, with the details the administrator confirmed.",
+        "properties": {
+          "email": {
+            "description": "Email the invitation goes to.",
+            "type": "string"
+          },
+          "first_name": {
+            "description": "Given name.",
+            "type": "string"
+          },
+          "last_name": {
+            "description": "Family name.",
+            "type": "string"
+          },
+          "login": {
+            "description": "GitHub username, one of the import's.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "email",
+          "first_name",
+          "last_name"
+        ],
+        "type": "object"
+      },
+      "GithubMember": {
+        "description": "A member of a GitHub organization or team.",
+        "properties": {
+          "email": {
+            "description": "Email GitHub shows for them; most people hide it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "first_name": {
+            "description": "Given name; the username when the profile has no name.",
+            "type": "string"
+          },
+          "last_name": {
+            "description": "Family name; the username when the profile has no name.",
+            "type": "string"
+          },
+          "login": {
+            "description": "GitHub username.",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GithubMemberStatus",
+            "description": "Whether they can be invited."
+          }
+        },
+        "required": [
+          "login",
+          "first_name",
+          "last_name",
+          "status"
+        ],
+        "type": "object"
+      },
+      "GithubMemberStatus": {
+        "description": "Whether a GitHub member can be invited.",
+        "enum": [
+          "uninvited",
+          "member"
+        ],
+        "type": "string"
       },
       "Grant": {
         "description": "A grant: a root or a sub-grant.",
@@ -6538,6 +6694,60 @@
         ],
         "type": "object"
       },
+      "NewGithubImport": {
+        "description": "Asks for the members of a GitHub organization or team. `Debug` hides the token.",
+        "properties": {
+          "organization": {
+            "description": "GitHub organization, as in its address.",
+            "type": "string"
+          },
+          "team": {
+            "description": "Team of the organization, as in its address; the whole organization when absent.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenant_id": {
+            "description": "Tenant (organization or faculty) to invite them to.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "token": {
+            "description": "Token of a GitHub user who may see the members (write-only). It is used for this\nrequest and not kept.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant_id",
+          "organization",
+          "token"
+        ],
+        "type": "object"
+      },
+      "NewGithubInvitations": {
+        "description": "Invitations of members of an import.",
+        "properties": {
+          "people": {
+            "description": "Whom to invite, at most 50 at a time.",
+            "items": {
+              "$ref": "#/components/schemas/GithubInvitee"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "description": "Roles each of them gets.",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "people"
+        ],
+        "type": "object"
+      },
       "NewInvitation": {
         "description": "An invitation of a new user to the caller's organization.",
         "properties": {
@@ -6590,6 +6800,10 @@
       "NewQuestion": {
         "description": "A question, as written by the manager.",
         "properties": {
+          "description": {
+            "description": "Longer text under it, in Markdown (VH-QST-015); clients show no raw HTML from it.",
+            "type": "string"
+          },
           "method_config": {
             "description": "Method configuration, validated against the method's `config_schema`."
           },
@@ -6609,7 +6823,7 @@
             "type": "boolean"
           },
           "title": {
-            "description": "Question text.",
+            "description": "Question text, plain.",
             "type": "string"
           }
         },
@@ -8813,6 +9027,10 @@
       "Question": {
         "description": "A question of an election.",
         "properties": {
+          "description": {
+            "description": "Longer text under it, in Markdown.",
+            "type": "string"
+          },
           "id": {
             "description": "Question id.",
             "format": "uuid",
@@ -8843,7 +9061,7 @@
             "type": "boolean"
           },
           "title": {
-            "description": "Question text.",
+            "description": "Question text, plain.",
             "type": "string"
           }
         },
@@ -11217,7 +11435,7 @@
             "type": "boolean"
           },
           "social_providers": {
-            "description": "Social providers enabled in Keycloak (`github`, `google`).",
+            "description": "Social providers enabled in Keycloak (`github`, `google`), for sign-in also where\nself-registration is off.",
             "items": {
               "type": "string"
             },
@@ -28302,6 +28520,225 @@
             "description": "Internal Server Error"
           }
         },
+        "x-toolkit-visibility": "exposed"
+      }
+    },
+    "/onboarding/v1/github-imports": {
+      "post": {
+        "operationId": "onboarding_api_rest_create_github_import",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGithubImport"
+              }
+            }
+          },
+          "description": "",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubImport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-toolkit-visibility": "exposed"
+      }
+    },
+    "/onboarding/v1/github-imports/{import_id}/invitations": {
+      "post": {
+        "operationId": "onboarding_api_rest_invite_github_members",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGithubInvitations"
+              }
+            }
+          },
+          "description": "",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubInvitations"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "x-toolkit-visibility": "exposed"
       }
     },

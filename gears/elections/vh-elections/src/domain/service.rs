@@ -534,6 +534,7 @@ fn questions(new: Vec<NewQuestion>) -> Vec<Question> {
             id: Uuid::new_v4(),
             position: position(index),
             title: question.title.trim().to_owned(),
+            description: question.description.trim().to_owned(),
             method_type: question.method_type,
             method_config: settings(question.method_config),
             required: question.required,

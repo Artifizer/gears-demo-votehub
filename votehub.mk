@@ -237,6 +237,7 @@ demo-switch-clean:
 # Demo with real sign-in: every demo user has an account and a password (http://localhost:8068)
 demo-accounts:
 	$(ACCOUNTS_COMPOSE) up -d --build --wait
+	@$(COMPOSE_DIR)/social-sign-in.sh $(ACCOUNTS_COMPOSE)
 	@echo ""
 	@echo "  VoteHub web UI      http://localhost:8068  (nb.admin / votehub-demo; more users in README.md)"
 	@echo "  VoteHub API docs    http://localhost:8067/cf/docs"
@@ -274,6 +275,7 @@ demo-accounts-e2e:
 # VoteHub without demo users or known passwords; register its administrator with prod-admin
 prod: prod-env
 	$(PROD_COMPOSE) up -d --build --wait
+	@$(COMPOSE_DIR)/social-sign-in.sh $(PROD_COMPOSE)
 	@echo ""
 	@echo "  VoteHub web UI      http://localhost:8078"
 	@echo "  Keycloak admin      http://localhost:8076/admin  (admin / KEYCLOAK_ADMIN_PASSWORD in $(COMPOSE_DIR)/.env.prod)"

@@ -37,7 +37,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 * **Tenant = organization.** Universities are top-level tenants (accounts); faculties
   are managed sub-tenants. Users are managed by Account Management and sign in through
   Keycloak: self-registration with email confirmation, forgot password, GitHub/Google
-  social login, and invitations.
+  social login, invitations, and import of members from GitHub.
 * **User groups** live in Resource Group; elections are **sent to groups**.
 * **Charts are live**: votes flow Ballot Box → Event Broker → Results Engine → Event
   Broker → browser (SSE); all topics and event types are GTS types in Types Registry.
@@ -245,7 +245,15 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 - [x] `vh-onboarding`: self-registration → confirmation email in Mailpit → first sign-in
       as tenant admin of a new organization
 - [x] Social login with GitHub/Google (mock OIDC provider in CI); tested with the mock
-      provider only, GitHub and Google need client ids
+      provider and a stand-in for GitHub only, the real ones need client ids
+- [x] Sign-in with GitHub can be switched on in a deployment that already runs:
+      `deploy/compose/social-sign-in.sh` hands the settings to Keycloak after each start of
+      `make prod`, `make demo-accounts` and the DigitalOcean deployment. The sign-in buttons
+      stay when self-registration is off
+- [x] Import from GitHub (VH-AUTH-010): members of an organization or a team, who of them is
+      not in VoteHub yet, and invitations for the chosen ones, who can
+      then sign in with GitHub. Checked with a real Keycloak and a stand-in for GitHub
+  - [ ] Try it with a real GitHub organization and OAuth app
 - [x] Account Management: root tenant, universities, faculties; users invited by tenant
       admins (Keycloak set-password email in Mailpit)
 - [x] User groups in Resource Group (create, nest, members)
@@ -281,6 +289,8 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
       Vote Admin and the user panel are live
   - [x] release after reconciliation: refused until the Results Engine reports that the
         totals match
+  - [x] a longer text for each question, in Markdown (VH-QST-015), with a preview in the
+        builder; no raw HTML and no remote images on a ballot
   - [x] election collections and managers scoped to them
         ([authorization.md](arch/authorization.md#6-interim-state-vs-target))
   - [x] demo elections in `config/demo-data.json`

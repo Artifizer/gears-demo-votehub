@@ -33,6 +33,9 @@ def configure(home: str, address: str, log_level: str) -> pathlib.Path:
     config = replaced(config, "file_level: info", f"file_level: {log_level}")
     # The webhook receiver of apps/web-mock/e2e/local/webhooks.spec.ts.
     config = replaced(config, "http://localhost:8074", "http://127.0.0.1:8189")
+    # The stand-in for GitHub of apps/web-mock/e2e/local/github-import.spec.ts.
+    demo_data = '      demo_data: "config/demo-data.json"\n'
+    config = replaced(config, demo_data, f'{demo_data}      github_api_url: "http://127.0.0.1:8194/graphql"\n')
     path = pathlib.Path(home) / "config.yaml"
     path.write_text(config)
     return path

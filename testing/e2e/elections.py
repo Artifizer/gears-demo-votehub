@@ -54,6 +54,11 @@ def drafts(api: Api) -> None:
     path = f"{ELECTIONS}/{created.get('id')}"
     api.expect("a draft of the manager's tenant", (created.get("status"), created.get("owner_tenant_id")),
                ("draft", NORTH))
+    details = "Read the **statutes** and the [minutes](https://example.org/minutes)."
+    question = election("")["questions"][0]
+    changed = api.call("nb.manager", "PATCH", path, {"questions": [question | {"description": details}]})
+    api.expect("the text of the question", [q.get("description") for q in changed.get("questions", [])], [details])
+    api.call("nb.manager", "PATCH", path, {"questions": [question | {"description": "x" * 10_001}]}, want=400)
     changed = api.call("nb.manager", "PATCH", path, {"title": "Council", "questions": []})
     api.expect("the change", (changed.get("title"), changed.get("questions")), ("Council", []))
     refused = api.call("nb.manager", "POST", f"{path}:schedule", want=400)

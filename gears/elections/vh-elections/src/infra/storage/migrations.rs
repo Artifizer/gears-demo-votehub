@@ -15,6 +15,7 @@ impl MigratorTrait for Migrator {
         all.extend(event_broker_sdk::producer_registration_migrations());
         all.push(Box::new(AddRequired));
         all.push(Box::new(AddKind));
+        all.push(Box::new(AddQuestionDescription));
         all
     }
 }
@@ -106,6 +107,42 @@ impl MigrationTrait for AddRequired {
     }
 }
 
+/// The Markdown text under a question.
+struct AddQuestionDescription;
+
+impl MigrationName for AddQuestionDescription {
+    fn name(&self) -> &'static str {
+        "m0005_vh_elections_question_description"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddQuestionDescription {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsQuestions as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .add_column(ColumnDef::new(T::Description).text().not_null().default(""))
+                    .to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsQuestions as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .drop_column(T::Description)
+                    .to_owned(),
+            )
+            .await
+    }
+}
+
 /// Election, poll or survey (ADR-0019). Everything was an election before.
 struct AddKind;
 
@@ -185,6 +222,7 @@ enum VhElectionsQuestions {
     MethodType,
     MethodConfig,
     Required,
+    Description,
 }
 
 #[derive(DeriveIden)]

@@ -177,6 +177,12 @@ pub fn shape(election: &Election, methods: &dyn Methods) -> Vec<Violation> {
     for (n, question) in election.questions.iter().enumerate() {
         let field = |name: &str| format!("questions[{n}].{name}");
         text(&mut found, &field("title"), &question.title, MAX_LABEL);
+        text(
+            &mut found,
+            &field("description"),
+            &question.description,
+            MAX_DESCRIPTION,
+        );
         if !methods.known(&question.method_type) {
             found.push(violation(
                 field("method_type"),

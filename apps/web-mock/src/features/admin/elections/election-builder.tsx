@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { isMock } from "@/api/mode"
+import { Markdown } from "@/components/common/markdown"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -19,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Slider } from "@/components/ui/slider"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { KIND, KINDS } from "@/features/elections/kind"
@@ -41,7 +43,8 @@ const optionSchema = z.object({ id: z.string(), label: z.string().trim().min(1, 
 const questionSchema = z
   .object({
     id: z.string(),
-    title: z.string().trim().min(3, "Write the question"),
+    title: z.string().trim().min(3, "Write the question").max(500, "At most 500 characters"),
+    description: z.string().trim().max(10_000, "At most 10,000 characters").optional(),
     method: z.enum(["single", "multiple", "rating"]),
     options: z.array(optionSchema).min(2, "Add at least two options"),
     optional: z.boolean().optional(),
@@ -83,7 +86,7 @@ const toLocal = (iso: string) => {
 
 /** Voters may skip the questions of a survey unless its manager says otherwise. */
 function blankQuestion(kind: ElectionKind = "election"): FormValues["questions"][number] {
-  return { id: `q-${uid()}`, title: "", method: "single", optional: kind === "survey", options: [{ id: `o-${uid()}`, label: "" }, { id: `o-${uid()}`, label: "" }] }
+  return { id: `q-${uid()}`, title: "", description: "", method: "single", optional: kind === "survey", options: [{ id: `o-${uid()}`, label: "" }, { id: `o-${uid()}`, label: "" }] }
 }
 
 function fromElection(e: Election): FormValues {
@@ -570,6 +573,42 @@ function GroupPicker({ groups, value, onChange }: { groups: Group[]; value: stri
   )
 }
 
+/** The longer text of a question, written in Markdown and shown as voters will see it. */
+function QuestionText({ index, control, register, error }: { index: number; control: Control<FormValues>; register: UseFormRegister<FormValues>; error?: string }) {
+  const name = `questions.${index}.description` as const
+  const text = useWatch({ control, name }) ?? ""
+  return (
+    <Tabs defaultValue="write" className="pl-12">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground">Details for voters</p>
+        <TabsList>
+          <TabsTrigger value="write">Write</TabsTrigger>
+          <TabsTrigger value="preview">Preview</TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="write" className="space-y-1">
+        <Textarea
+          rows={3}
+          className="max-h-96 bg-card"
+          placeholder="Background, arguments, links…"
+          aria-label={`Details of question ${index + 1}`}
+          aria-invalid={!!error}
+          {...register(name)}
+        />
+        <p className="text-xs text-muted-foreground">
+          Markdown works here: **bold**, *italic*, lists, tables and [links](https://example.org).
+        </p>
+      </TabsContent>
+      <TabsContent value="preview">
+        <div className="min-h-16 rounded-lg border bg-card px-3 py-2">
+          {text.trim() ? <Markdown>{text}</Markdown> : <p className="text-sm text-muted-foreground">Nothing to preview yet</p>}
+        </div>
+      </TabsContent>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </Tabs>
+  )
+}
+
 function QuestionEditor({
   index,
   control,
@@ -580,7 +619,7 @@ function QuestionEditor({
   index: number
   control: Control<FormValues>
   register: UseFormRegister<FormValues>
-  errors?: { title?: { message?: string }; options?: { message?: string; root?: { message?: string } } & Record<number, { label?: { message?: string } } | undefined>; maxChoices?: { message?: string } }
+  errors?: { title?: { message?: string }; description?: { message?: string }; options?: { message?: string; root?: { message?: string } } & Record<number, { label?: { message?: string } } | undefined>; maxChoices?: { message?: string } }
   onRemove?: () => void
 }) {
   const options = useFieldArray({ control, name: `questions.${index}.options`, keyName: "key" })
@@ -617,6 +656,8 @@ function QuestionEditor({
           </Button>
         )}
       </div>
+
+      <QuestionText index={index} control={control} register={register} error={errors?.description?.message} />
 
       <div className="space-y-2 pl-12">
         <p className="text-xs font-medium text-muted-foreground">{method === "rating" ? "Items to rate" : "Options"}</p>

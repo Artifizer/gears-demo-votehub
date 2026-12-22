@@ -23,6 +23,38 @@ import { elections, groups, results, tenants, users } from "./data"
 import { liveSnapshot } from "./live"
 import type { Election, ElectionResult, Group, PlanId, Role, Tenant } from "./types"
 
+export interface GithubMember {
+  login: string
+  firstName: string
+  lastName: string
+  /** Missing for the many people who hide it. */
+  email?: string
+  status: "uninvited" | "member"
+}
+
+export interface GithubImport {
+  id: string
+  members: GithubMember[]
+  /** There are more members than an import reads. */
+  truncated: boolean
+}
+
+export type GithubInvitee = Pick<GithubMember, "login" | "firstName" | "lastName"> & { email: string }
+
+export interface GithubInvitationResult {
+  login: string
+  status: "invited" | "already_registered" | "failed"
+  /** Their GitHub account already opens the new user. */
+  githubLinked: boolean
+}
+
+const GITHUB_MEMBERS: Omit<GithubMember, "status">[] = [
+  { login: "ada-byte", firstName: "Ada", lastName: "Okafor", email: "ada.okafor@example.org" },
+  { login: "mkoval", firstName: "Marko", lastName: "Koval", email: "marko.koval@example.org" },
+  { login: "quietfox", firstName: "quietfox", lastName: "quietfox" },
+]
+const githubTenants = new Map<string, string>()
+
 const latency = () => new Promise((r) => setTimeout(r, 150 + Math.random() * 200))
 async function respond<T>(value: T): Promise<T> {
   await latency()
@@ -265,6 +297,23 @@ export const adminApi = {
     if (directory.some((d) => d.email === u.email)) throw new ApiError(409, "A user with this email already exists")
     directory.unshift({ id: `u-${Date.now()}`, name: u.name, email: u.email, tenantId: u.tenantId, status: "invited", roles: [u.role], groupIds: [] })
     record(userId, u.tenantId, "Invited user", u.email)
+  },
+  importFromGithub: async (_userId: string, input: { tenantId: string; organization: string; team?: string; token: string }): Promise<GithubImport> => {
+    const members = GITHUB_MEMBERS.map((m) => ({ ...m, status: directory.some((d) => d.email === m.email) ? ("member" as const) : ("uninvited" as const) }))
+    const id = `gh-${Date.now()}`
+    githubTenants.set(id, input.tenantId)
+    return respond({ id, members, truncated: false })
+  },
+  inviteFromGithub: async (userId: string, importId: string, input: { people: GithubInvitee[]; role: Role }): Promise<GithubInvitationResult[]> => {
+    await latency()
+    const tenantId = githubTenants.get(importId)
+    if (!tenantId) throw new ApiError(404, "This import has expired. Read the members again")
+    return input.people.map((p, i) => {
+      if (directory.some((d) => d.email === p.email)) return { login: p.login, status: "already_registered", githubLinked: false }
+      directory.unshift({ id: `u-${Date.now()}-${i}`, name: `${p.firstName} ${p.lastName}`, email: p.email, tenantId, status: "invited", roles: [input.role], groupIds: [] })
+      record(userId, tenantId, "Invited user", p.email)
+      return { login: p.login, status: "invited", githubLinked: GITHUB_MEMBERS.some((m) => m.login === p.login && m.email === p.email) }
+    })
   },
   setUserStatus: async (actorId: string, id: string, status: DirectoryUser["status"]) => {
     await latency()

@@ -91,6 +91,8 @@ pull() {
 
 start() {
   compose up -d --wait
+  VOTEHUB_VERSION=$(git rev-parse HEAD) deploy/compose/social-sign-in.sh \
+    docker compose --env-file "$env_file" -f deploy/compose/compose.yaml -f "$here/compose.yaml"
   # These files are mounted: an update changes them without recreating the container.
   compose restart caddy
   # Images of other versions (images.yml sets the label).

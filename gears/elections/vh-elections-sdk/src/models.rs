@@ -111,8 +111,11 @@ pub struct ElectionOption {
 /// A question, as written by the manager.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct NewQuestion {
-    /// Question text.
+    /// Question text, plain.
     pub title: String,
+    /// Longer text under it, in Markdown (VH-QST-015); clients show no raw HTML from it.
+    #[serde(default)]
+    pub description: String,
     /// GTS instance id of the voting method plugin, for example
     /// `gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1`.
     pub method_type: String,
@@ -138,8 +141,11 @@ pub struct Question {
     pub id: Uuid,
     /// Order within the election, from 0.
     pub position: u32,
-    /// Question text.
+    /// Question text, plain.
     pub title: String,
+    /// Longer text under it, in Markdown.
+    #[serde(default)]
+    pub description: String,
     /// GTS instance id of the voting method plugin.
     pub method_type: String,
     /// Method configuration.

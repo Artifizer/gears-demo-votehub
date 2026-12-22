@@ -12,7 +12,7 @@ use uuid::Uuid;
 pub struct OnboardingConfig {
     /// Whether the public sign-up routes accept sign-ups.
     pub allow_self_registration: bool,
-    /// Keycloak identity-provider aliases offered on the sign-up page.
+    /// Keycloak identity-provider aliases offered for sign-in and sign-up.
     pub social_providers: Vec<String>,
     /// Root tenant: the parent of every new organization.
     pub root_tenant_id: Uuid,
@@ -27,6 +27,8 @@ pub struct OnboardingConfig {
     /// (local development without Docker).
     #[expand_vars]
     pub keycloak: Option<KeycloakConfig>,
+    /// GitHub's GraphQL API, which lists the members for an import.
+    pub github_api_url: String,
     /// Demo organizations with their users, groups, roles, elections and ballots, created
     /// when the server starts (`config/demo-data.json`, `config/demo-world.json`); never
     /// set in production.
@@ -86,6 +88,7 @@ impl Default for OnboardingConfig {
             signups_per_ip_per_hour: 20,
             signups_per_email_per_hour: 5,
             keycloak: None,
+            github_api_url: "https://api.github.com/graphql".to_owned(),
             demo_data: None,
         }
     }

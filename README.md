@@ -105,8 +105,8 @@ and updates to the same setup.
 
 Mail (confirmations, invitations) waits in Mailpit, <http://localhost:8075>, until you set a
 mail provider: fill in the `SMTP_` settings in `.env.prod` and run `make prod` again. The
-file also holds the settings for GitHub and Google sign-in, which must be there before the
-first start; `make prod-env` creates the file without starting VoteHub.
+file also holds the settings for sign-in with GitHub and Google;
+[Settings](deploy/compose/README.md#settings) explains how to get a client id.
 
 ### Troubleshoot
 

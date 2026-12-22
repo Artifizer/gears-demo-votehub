@@ -53,6 +53,23 @@ const invitations: Partial<AdminApi> = {
       }),
     )
   },
+  importFromGithub: async (_actorId, { tenantId, organization, team, token }) => {
+    const found = await call(client.POST("/onboarding/v1/github-imports", { body: { tenant_id: tenantId, organization, team, token } }))
+    return {
+      id: found.id,
+      truncated: found.truncated,
+      members: found.members.map((m) => ({ login: m.login, firstName: m.first_name, lastName: m.last_name, email: m.email ?? undefined, status: m.status })),
+    }
+  },
+  inviteFromGithub: async (_actorId, importId, { people, role }) => {
+    const sent = await call(
+      client.POST("/onboarding/v1/github-imports/{import_id}/invitations", {
+        params: { path: { import_id: importId } },
+        body: { people: people.map((p) => ({ login: p.login, email: p.email, first_name: p.firstName, last_name: p.lastName })), roles: [role] },
+      }),
+    )
+    return sent.results.map((r) => ({ login: r.login, status: r.status, githubLinked: r.github_linked }))
+  },
 }
 
 const units: Partial<AdminApi> = {

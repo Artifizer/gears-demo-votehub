@@ -160,6 +160,7 @@ impl BallotService {
                 Ok(FormQuestion {
                     id: question.id,
                     title: question.title,
+                    description: question.description,
                     method_type: question.method_type,
                     method_config: question.method_config,
                     ballot_schema,

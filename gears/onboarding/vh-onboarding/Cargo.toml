@@ -31,6 +31,7 @@ async-trait = { workspace = true }
 chrono = { workspace = true }
 authz-resolver-sdk = { workspace = true, features = ["rest-client"] }
 axum = { workspace = true }
+futures-util = { workspace = true }
 gts = { workspace = true }
 resource-group = { workspace = true }
 resource-group-sdk = { workspace = true }

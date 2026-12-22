@@ -21,6 +21,7 @@ import { EmptyState } from "@/components/common/page-header"
 import { adminApi } from "@/api/admin"
 import { useLiveElection } from "@/api/live"
 import { COUNTS_TURNOUT, isLive, isMock } from "@/api/mode"
+import { Markdown } from "@/components/common/markdown"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -559,7 +560,8 @@ function BallotPreview({ election: e }: { election: Election }) {
             </CardDescription>
             <CardTitle className="text-base">{q.title}</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            {q.description && <Markdown>{q.description}</Markdown>}
             <ul className="grid gap-2 sm:grid-cols-2">
               {q.options.map((o) => (
                 <li key={o.id} className="rounded-lg border px-3 py-2 text-sm">

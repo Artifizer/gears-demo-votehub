@@ -6,9 +6,11 @@
 
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
+use uuid::Uuid;
 
 use crate::models::{
-    Invitation, NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
+    GithubImport, GithubInvitations, Invitation, NewGithubImport, NewGithubInvitations,
+    NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
 };
 
 /// Onboarding: sign-up with email and password, social completion, page config.
@@ -62,4 +64,32 @@ pub trait OnboardingApi: Send + Sync {
         ctx: SecurityContext,
         invitation: NewInvitation,
     ) -> Result<Invitation, CanonicalError>;
+
+    /// Lists the members of a GitHub organization or team and says who is not a user yet.
+    /// PEP: invitation `create` in the tenant.
+    ///
+    /// # Errors
+    /// `InvalidArgument` (organization, team, or a token GitHub refuses),
+    /// `PermissionDenied`, `ResourceExhausted` (GitHub's limit), `ServiceUnavailable`.
+    #[idempotency(NonIdempotentWrite)]
+    async fn create_github_import(
+        &self,
+        ctx: SecurityContext,
+        import: NewGithubImport,
+    ) -> Result<GithubImport, CanonicalError>;
+
+    /// Invites members of an import, as [`Self::invite_user`] does, and connects their
+    /// GitHub accounts where the invitation goes to the email GitHub shows. One refused
+    /// person does not stop the others.
+    ///
+    /// # Errors
+    /// `NotFound` (unknown, expired or somebody else's import), `InvalidArgument`,
+    /// `PermissionDenied`.
+    #[idempotency(NonIdempotentWrite)]
+    async fn invite_github_members(
+        &self,
+        ctx: SecurityContext,
+        import_id: Uuid,
+        invitations: NewGithubInvitations,
+    ) -> Result<GithubInvitations, CanonicalError>;
 }

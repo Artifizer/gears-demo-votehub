@@ -7,6 +7,17 @@ use uuid::Uuid;
 
 use crate::models::SignedInIdentity;
 
+/// A person at GitHub.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GithubIdentity {
+    /// GitHub's number of the user; it survives a change of the username.
+    pub id: u64,
+    /// Username.
+    pub login: String,
+    /// Email GitHub shows.
+    pub email: Option<String>,
+}
+
 /// The identity provider behind Onboarding (Keycloak today).
 #[async_trait]
 pub trait SelfSignupIdpV1: Send + Sync {
@@ -51,7 +62,27 @@ pub trait SelfSignupIdpV1: Send + Sync {
         tenant_id: Uuid,
     ) -> Result<(), CanonicalError>;
 
-    /// Marks the address as confirmed and the account as ready to sign in (demo data).
+    /// The tenants of the users these people already are, in the same order: users with
+    /// the GitHub account or the email. `None` for a person without a user or tenant.
+    ///
+    /// # Errors
+    /// `ServiceUnavailable`.
+    async fn tenants_of(
+        &self,
+        people: &[GithubIdentity],
+    ) -> Result<Vec<Option<Uuid>>, CanonicalError>;
+
+    /// Lets the GitHub account sign in as the user.
+    ///
+    /// # Errors
+    /// `ServiceUnavailable`, also when the account belongs to another user.
+    async fn link_github(
+        &self,
+        user_id: Uuid,
+        identity: &GithubIdentity,
+    ) -> Result<(), CanonicalError>;
+
+    /// Marks the address as confirmed and the account as ready to sign in.
     ///
     /// # Errors
     /// `ServiceUnavailable`.
