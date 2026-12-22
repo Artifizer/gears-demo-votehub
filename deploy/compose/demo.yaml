@@ -4,12 +4,16 @@
 # config/demo.yaml, which knows the demo users by fixed tokens, and the web UI offers a
 # list of them instead of a sign-in page. Anybody who reaches it can act as anybody, so it
 # stays on 127.0.0.1. Its data is its own: user ids differ from the ones Keycloak gives.
+# So are its host ports, 8063-8068 (prod has 8073-8078), and both can run at once.
 name: votehub-demo
 
 services:
   server:
     environment:
       VOTEHUB_CONFIG: /etc/votehub/demo.yaml
+      VOTEHUB_WEB_URL: http://localhost:${DEMO_WEB_PORT:-8068}/
+    ports: !override
+      - "127.0.0.1:${DEMO_API_PORT:-8067}:8077"
     depends_on: !override
       postgres:
         condition: service_healthy
@@ -17,8 +21,23 @@ services:
   web:
     environment:
       SIGN_IN: demo
+      MAIL_URL: http://localhost:${DEMO_MAILPIT_UI_PORT:-8065}
+    ports: !override
+      - "127.0.0.1:${DEMO_WEB_PORT:-8068}:8078"
 
-  # Nobody signs in with a password here.
+  mailpit:
+    ports: !override
+      - "127.0.0.1:${DEMO_MAILPIT_UI_PORT:-8065}:8025"
+
+  receiver:
+    ports: !override
+      - "127.0.0.1:${DEMO_RECEIVER_PORT:-8064}:8074"
+
+  openbao:
+    ports: !override
+      - "127.0.0.1:${DEMO_OPENBAO_PORT:-8063}:8073"
+
+  # Nobody signs in with a password here, so 8066, next to prod's 8076, stays unused.
   keycloak:
     profiles: [prod]
   certs:

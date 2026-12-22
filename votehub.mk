@@ -35,9 +35,9 @@ SERVER_BIN := target/debug/votehub-server
 # Line coverage gate (DESIGN §15, #5448 C7). Raised to 90 with the first business gear.
 COVERAGE_MIN ?= 60
 WEB_DIRS := $(wildcard apps/web-mock apps/web)
-# The two flavours of the launcher. Each has its own server config, sign-in and data:
-#   prod   compose.yaml                config/docker.yaml, Keycloak
-#   demo   compose.yaml + demo.yaml    config/demo.yaml, switch between the demo users
+# The two flavours of the launcher. Each has its own server config, sign-in, data and ports:
+#   prod   compose.yaml                config/docker.yaml, Keycloak, 8073-8078
+#   demo   compose.yaml + demo.yaml    config/demo.yaml, switch between the demo users, 8063-8068
 PROD_COMPOSE := docker compose -f deploy/compose/compose.yaml
 DEMO_COMPOSE := $(PROD_COMPOSE) -f deploy/compose/demo.yaml
 ENVS := $(shell sed -n 's/^\[apps\.$(APP)\.\([a-z0-9_-]*\)\]$$/\1/p' Gears.toml)
@@ -196,16 +196,15 @@ all: ci coverage web-check build e2e web-e2e
 .PHONY: demo demo-down demo-logs demo-clean
 
 # Start VoteHub with a user switcher: act as any demo user, no passwords (config/demo.yaml)
-# Stops `make prod` first, because both use the same ports; its data stays.
+# Host ports 8063-8068; runs next to `make prod`.
 demo:
-	$(PROD_COMPOSE) down
 	$(DEMO_COMPOSE) up -d --build --wait
 	@echo ""
-	@echo "  VoteHub web UI      http://localhost:8078  (choose a user; switch in the menu with your name)"
-	@echo "  VoteHub API docs    http://localhost:8077/cf/docs"
-	@echo "  Mailpit             http://localhost:8075"
-	@echo "  Webhook receiver    http://localhost:8074"
-	@echo "  OpenBao             http://localhost:8073"
+	@echo "  VoteHub web UI      http://localhost:8068  (choose a user; switch in the menu with your name)"
+	@echo "  VoteHub API docs    http://localhost:8067/cf/docs"
+	@echo "  Mailpit             http://localhost:8065"
+	@echo "  Webhook receiver    http://localhost:8064"
+	@echo "  OpenBao             http://localhost:8063"
 	@echo ""
 
 ## Stop the demo (keeps data)
@@ -225,9 +224,8 @@ demo-clean:
 .PHONY: prod prod-down prod-logs prod-clean prod-e2e
 
 # Start VoteHub with real sign-in: Keycloak, each user in their own tenant (config/docker.yaml)
-# Stops `make demo` first, because both use the same ports; its data stays.
+# Host ports 8073-8078; runs next to `make demo`.
 prod:
-	$(DEMO_COMPOSE) down
 	$(PROD_COMPOSE) up -d --build --wait
 	@echo ""
 	@echo "  VoteHub web UI      http://localhost:8078  (nb.admin / votehub-demo; more in deploy/compose/README.md)"

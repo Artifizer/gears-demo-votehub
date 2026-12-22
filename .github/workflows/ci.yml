@@ -151,11 +151,11 @@ jobs:
         run: |
           npx --yes "playwright@$(node -p 'require("./apps/web-mock/package-lock.json").packages["node_modules/@playwright/test"].version')" install --with-deps chromium
           make prod-e2e
-      - name: The demo flavour (no Keycloak, the demo users are known by fixed tokens)
+      - name: The demo flavour next to prod (no Keycloak, the demo users are known by fixed tokens)
         run: |
           make demo
-          curl -fsS http://localhost:8078/config.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["sign_in"] == "demo"'
-          curl -fsS -H 'Authorization: Bearer dev-nb.voter1' http://localhost:8078/cf/access/v1/me -o /dev/null
+          curl -fsS http://localhost:8068/config.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["sign_in"] == "demo"'
+          curl -fsS -H 'Authorization: Bearer dev-nb.voter1' http://localhost:8068/cf/access/v1/me -o /dev/null
       - name: Logs
         if: failure()
         run: |

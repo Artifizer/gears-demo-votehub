@@ -10,27 +10,32 @@ server configuration and its own data:
 | Compose files | `compose.yaml` + `demo.yaml` | `compose.yaml` |
 | Server configuration | `config/demo.yaml` | `config/docker.yaml` |
 | Compose project (data) | `votehub-demo` | `votehub` |
+| Host ports | 8063–8068 (8066 is unused) | 8073–8078 |
 
-They use the same ports, so starting one stops the other and keeps its data. In `demo`
-anybody who reaches the server can act as anybody: never make it reachable from outside.
+They can run at the same time. In `demo` anybody who reaches the server can act as anybody:
+never make it reachable from outside.
 
-Both build `votehub-server` and the web UI and start, all bound to `127.0.0.1` (Keycloak
-only in `prod`):
+Both build `votehub-server` and the web UI and start these services, all bound to
+`127.0.0.1`:
 
-| Service | URL | Notes |
-|---------|-----|-------|
-| **VoteHub web UI** | <http://localhost:8078> | `apps/web-mock`, served by nginx, which passes `/cf/` to the server; screens on mock data carry a `MOCK` badge |
-| VoteHub API (OpenAPI UI) | <http://localhost:8077/cf/docs> | `votehub-server` |
-| Keycloak | <http://localhost:8076/realms/votehub/account> | realm `votehub`, imported from `keycloak/votehub-realm.json` |
-| Keycloak admin console | <http://localhost:8076/admin> | `admin` / `KEYCLOAK_ADMIN_PASSWORD` |
-| Mailpit | <http://localhost:8075> | every mail Keycloak sends |
-| Webhook receiver | <http://localhost:8074> | `receiver/receiver.py`; paths ending in `/fail` answer 500 |
-| OpenBao (dev mode) | <http://localhost:8073> | root token `OPENBAO_DEV_ROOT_TOKEN` |
-| PostgreSQL | inside the compose network only | databases `votehub`, `keycloak` |
+| Service | `make demo` | `make prod` | Notes |
+|---------|-------------|-------------|-------|
+| **VoteHub web UI** | <http://localhost:8068> | <http://localhost:8078> | `apps/web-mock`, served by nginx, which passes `/cf/` to the server; screens on mock data carry a `MOCK` badge |
+| VoteHub API (OpenAPI UI) | <http://localhost:8067/cf/docs> | <http://localhost:8077/cf/docs> | `votehub-server` |
+| Keycloak | none | <http://localhost:8076/realms/votehub/account> | realm `votehub`, imported from `keycloak/votehub-realm.json` |
+| Keycloak admin console | none | <http://localhost:8076/admin> | `admin` / `KEYCLOAK_ADMIN_PASSWORD` |
+| Mailpit | <http://localhost:8065> | <http://localhost:8075> | every mail Keycloak and VoteHub send |
+| Webhook receiver | <http://localhost:8064> | <http://localhost:8074> | `receiver/receiver.py`; paths ending in `/fail` answer 500 |
+| OpenBao (dev mode) | <http://localhost:8063> | <http://localhost:8073> | root token `OPENBAO_DEV_ROOT_TOKEN` |
+| PostgreSQL | internal | internal | inside the compose network only; databases `votehub`, `keycloak` |
+
+Inside the compose network the ports are the same in both: a webhook to the receiver goes to
+`http://receiver:8074` in either flavour.
 
 `make demo-down` and `make prod-down` stop a flavour and keep its data; `demo-clean` and
-`prod-clean` delete the data too; `demo-logs` and `prod-logs` follow the logs. Override passwords and host ports in
-`deploy/compose/.env` (copy `.env.example`; never commit it).
+`prod-clean` delete the data too; `demo-logs` and `prod-logs` follow the logs. Override
+passwords and host ports in `deploy/compose/.env` (copy `.env.example`; never commit it);
+the ports of `make demo` are the `DEMO_` settings.
 
 ## Demo users
 
@@ -64,6 +69,12 @@ through Account Management, Resource Group, Access and Licensing.
 
 Run `make prod-clean` once. Keycloak imports a realm only when it does not exist, so an
 old volume keeps the old realm, and sign-in fails. This deletes the launcher's data.
+
+## If the server does not start after an update
+
+When its log (`make demo-logs` or `make prod-logs`) says `incompatible_with_baseline`, the
+saved data has an older form of a type that has changed since. `make demo-clean` or
+`make prod-clean` **deletes that flavour's data**; then start it again.
 
 ## Limits
 
