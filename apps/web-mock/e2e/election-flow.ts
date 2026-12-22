@@ -31,8 +31,11 @@ async function vote(voter: Page, title: string) {
   expect(statuses).toEqual([200, ...Array<number>(9).fill(409)])
 }
 
-/** Draft, schedule, open, one vote, close, count, release. */
-export async function runElection(browser: Browser, signIn: SignIn, secret = false) {
+/**
+ * Draft, schedule, open, one vote, close, count, release. `members` is the size of the
+ * Students group where the test knows it; otherwise the page tells.
+ */
+export async function runElection(browser: Browser, signIn: SignIn, secret = false, members?: number) {
   const title = `Library board ${Date.now().toString(36)}`
   const manager = await (await browser.newContext()).newPage()
   await signIn(manager, "manager", "/admin/elections/new")
@@ -49,7 +52,12 @@ export async function runElection(browser: Browser, signIn: SignIn, secret = fal
   await expect(manager.getByRole("heading", { name: title, level: 1 })).toBeVisible()
   await notMocked(manager)
   await manager.getByRole("tab", { name: "Settings" }).click()
-  await expect(manager.getByText(/^3 members now/)).toBeVisible()
+  const audience = manager.getByText(/^[\d,]+ members now/)
+  await expect(audience).toBeVisible()
+  const eligible = /^[\d,]+/.exec(await audience.innerText())?.[0] ?? ""
+  const count = Number(eligible.replaceAll(",", ""))
+  if (members === undefined) expect(count).toBeGreaterThan(1)
+  else expect(count).toBe(members)
   await expect(manager.getByText("Students", { exact: true })).toBeVisible()
   const address = manager.url()
 
@@ -66,7 +74,7 @@ export async function runElection(browser: Browser, signIn: SignIn, secret = fal
   await manager.getByRole("button", { name: `Actions for ${title}` }).click()
   await manager.getByRole("menuitem", { name: "Open now" }).click()
   await manager.getByRole("button", { name: "Open voting" }).click()
-  await expect(row.getByText("0 / 3")).toBeVisible()
+  await expect(row.getByText(`0 / ${eligible}`, { exact: true })).toBeVisible()
 
   await voter.reload()
   await expect(voter.getByText(title)).toBeVisible()
@@ -87,8 +95,8 @@ export async function runElection(browser: Browser, signIn: SignIn, secret = fal
   await expect(voter.getByText(title)).toHaveCount(0)
 
   await manager.goto(address)
-  await expect(manager.getByText("of 3 in the snapshot")).toBeVisible()
-  await expect(manager.getByText("33.3%", { exact: true })).toBeVisible()
+  await expect(manager.getByText(`of ${eligible} in the snapshot`, { exact: true })).toBeVisible()
+  await expect(manager.getByText(`${(100 / count).toFixed(1)}%`, { exact: true })).toBeVisible()
   await expect(manager.getByText("Secret ballot: only turnout is shown")).toHaveCount(secret ? 1 : 0)
   await notMocked(manager)
   await manager.getByRole("button", { name: "Close voting" }).click()
@@ -113,8 +121,9 @@ export async function runElection(browser: Browser, signIn: SignIn, secret = fal
 
   await voter.reload()
   await notMocked(voter)
+  const turnout = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 }).format(1 / count)
   const card = voter.locator("[data-slot=card]").filter({ hasText: title })
-  await expect(card.getByText("33.3%")).toBeVisible()
+  await expect(card.getByText(turnout, { exact: true })).toBeVisible()
   // One secret ballot would show who chose what.
   await expect(card.getByText(/^Too few secret ballots/)).toHaveCount(secret ? 1 : 0)
   const winner = card.locator("[data-slot=tally-row]").filter({ hasText: /Ada.*1 · 100/ })
