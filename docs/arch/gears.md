@@ -118,8 +118,8 @@ Whether these express the three tiers as designed is DESIGN §17 #2 (ADR-0007).
 
 | Component | How VoteHub gets it | Phase |
 |-----------|---------------------|-------|
-| Keycloak | container with realm import (`deploy/compose`); Helm release in Kubernetes | 0 (launcher), 6 (sign-in) |
-| PostgreSQL, OpenBao, Mailpit, HTTP receiver | containers in `deploy/compose` | 0 |
+| Keycloak | container with realm import (`deploy/compose`); a pod of the Helm chart in Kubernetes | 0 (launcher), 6 (sign-in), 8 (Kubernetes) |
+| PostgreSQL, OpenBao, Mailpit, HTTP receiver | containers in `deploy/compose`; pods of `deploy/helm/votehub`, without OpenBao | 0, 8 (Kubernetes) |
 
 ### 1.7 Known gaps
 

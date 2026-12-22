@@ -43,6 +43,14 @@ Chosen option 1, following gears-rust's deployment profiles (toolkit-oop ADR-000
 * A seed job creates the demo universities through public APIs in both profiles.
 * Both shapes pass the same scenario e2e (PRD VH-DEP-003).
 
+### State (2026-12-22)
+
+The chart in `deploy/helm/votehub` runs `votehub-server` with all gears as one pod, and the
+scenario e2e passes on it. One pod per gear needs remote clients for Account Management,
+Resource Group, CredStore, Tenant Resolver and OAGW, which are not published
+([PG-11](../PLATFORM-GAPS.md#pg-11)). The gears' contracts are ready for it; the charts per
+gear, Flight Control and the replicas follow when those clients exist.
+
 ### Consequences
 
 * Good: same contracts and code in both; failover demo possible in Kubernetes.
