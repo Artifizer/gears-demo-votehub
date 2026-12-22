@@ -21,7 +21,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 
 - [x] 0 — Repository bootstrap: workspace, tooling, CI, desktop launcher skeleton
 - [ ] 1 — Product requirements: [`docs/PRD.md`](PRD.md) (revision 2: body rewritten, questions decided; maintainer review pending)
-- [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0019 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
+- [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0020 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
 - [x] 3 — Architecture guides: [`docs/arch/`](arch/README.md)
 - [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control, CredStore's Vault plugin and the maintainers' review open)
 - [x] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, [`docs/api/openapi.json`](api/openapi.json) (stubs answer `501` after their PEP call)
@@ -143,7 +143,7 @@ Tasks:
       self-registration and social login, groups, data model, flows (cast,
       reconcile/release, recovery, webhooks, live dashboards), secret ballots, licensing,
       events with GTS topics, API, frontend, deployment, testing
-- [x] ADRs 0001–0019 written (`proposed`) with an index
+- [x] ADRs 0001–0020 written (`proposed`) with an index
 - [x] All GTS identifiers valid (`make gts-check` passes)
 - [x] Consistency review of DESIGN and ADRs against PRD revision 2 and the gears-rust
       sources (DESIGN revision 2; notes in ADR-0004, ADR-0007, ADR-0016)
@@ -310,7 +310,8 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
       Ballot Box, quorum, release gate, results hidden for fewer than 3 secret ballots; its
       figures in Vote Admin and the results in the user panel are live
   - [x] ballots per day on the overview, limited to a manager's collections
-  - Export of released results (VH-RES-016) comes after the MVP: it answers `501`
+  - [x] export of released results as a CSV file with sums only (VH-RES-016), from *Close &
+        release*; what is held back on screen is held back in the file
 - [x] **Live updates** in the browser through Event Broker SSE
   - [x] `results.live` published, at most four updates per second and election;
         `live-state` API
@@ -355,7 +356,9 @@ order above and their screens connected one by one.
 
 ## Phase 9 — Production frontend (future)
 
-- [ ] ADR for the production frontend
+- [ ] ADR for the production frontend:
+      [ADR-0020](ADR/0020-production-frontend-from-the-mock-ui.md) is written (`proposed`);
+      the maintainers decide
 - [ ] `apps/web`, reusing the client and design tokens
 
 ---

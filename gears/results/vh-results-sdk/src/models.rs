@@ -176,48 +176,30 @@ pub struct BallotDay {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ExportFormat {
-    /// Comma-separated values.
+    /// Comma-separated values (RFC 4180), one row per option.
     Csv,
-    /// JSON document.
-    Json,
-    /// Printable report.
-    Pdf,
 }
 
-/// An export to start.
+/// An export to make.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct NewExport {
     /// Format.
     pub format: ExportFormat,
 }
 
-/// State of an export.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum ExportStatus {
-    /// Queued or running.
-    Pending,
-    /// Ready to download.
-    Ready,
-    /// Failed.
-    Failed,
-}
-
-/// A results export.
+/// The released results of an election as a file. It holds sums only, never a ballot or a
+/// voter (VH-RES-016).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct Export {
-    /// Export id.
-    pub id: Uuid,
     /// Election id.
     pub election_id: Uuid,
     /// Format.
     pub format: ExportFormat,
-    /// State.
-    pub status: ExportStatus,
-    /// Download location once ready.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub download_url: Option<String>,
-    /// When it was requested.
+    /// Suggested name of the file.
+    pub file_name: String,
+    /// The file's text.
+    pub content: String,
+    /// When it was made.
     pub created_at: DateTime<Utc>,
 }
 

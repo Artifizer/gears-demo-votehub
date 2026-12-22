@@ -64,6 +64,19 @@ export async function staffResults(id: string): Promise<StaffResults | null> {
   return { stage: results.stage, reconciliation: results.reconciliation ?? undefined, result: toResult(results) }
 }
 
+/** Downloads the released results as a CSV file. */
+export async function downloadResults(id: string): Promise<void> {
+  const file = await call(client.POST("/results/v1/elections/{election_id}/exports", { ...at(id), body: { format: "csv" } }))
+  // Excel reads UTF-8 only with a byte order mark.
+  const url = URL.createObjectURL(new Blob(["\uFEFF", file.content], { type: "text/csv;charset=utf-8" }))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = file.file_name
+  link.click()
+  // Some browsers start the download after the click has returned.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
 export const turnoutOf = (id: string) => found(call(client.GET("/results/v1/elections/{election_id}/turnout", at(id))))
 
 /** Turnout of every election the caller may follow, by election. */

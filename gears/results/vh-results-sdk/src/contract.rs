@@ -69,11 +69,12 @@ pub trait ResultsApi: Send + Sync {
     #[idempotency(SafeRead)]
     async fn get_overview(&self, ctx: SecurityContext) -> Result<Overview, CanonicalError>;
 
-    /// Starts a results export. PEP: export `create`.
+    /// The released results as a file: sums only (VH-RES-016). Nothing is stored. PEP:
+    /// export `create`.
     ///
     /// # Errors
-    /// `NotFound`, `FailedPrecondition` before reconciliation, `PermissionDenied`,
-    /// `Unimplemented`.
+    /// `NotFound` before the opening, `FailedPrecondition` before the release,
+    /// `PermissionDenied`.
     #[idempotency(NonIdempotentWrite)]
     async fn create_export(
         &self,
