@@ -7,6 +7,7 @@ in one connection, which is closed, and the data lost, when a page abandons a re
 """
 
 import contextlib
+import os
 import pathlib
 import signal
 import subprocess
@@ -15,6 +16,8 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ADDRESS = "127.0.0.1:8188"
+# While it exists in the data directory, the Results Engine is stopped.
+STOP_FILE = "results-engine.stop"
 
 
 def replaced(text: str, old: str, new: str) -> str:
@@ -42,7 +45,8 @@ def start(home: pathlib.Path) -> subprocess.Popen:
     """A server on the configuration, and the data, of `home`."""
     with open(home / "server.log", "ab") as log:
         return subprocess.Popen(
-            [ROOT / "target/debug/votehub-server", "--config", home / "config.yaml"], cwd=ROOT, stdout=log, stderr=log
+            [ROOT / "target/debug/votehub-server", "--config", home / "config.yaml"], cwd=ROOT, stdout=log, stderr=log,
+            env=os.environ | {"APP__GEARS__RESULTS__CONFIG__STOP_FILE": str(home / STOP_FILE)},
         )
 
 
@@ -63,7 +67,12 @@ def server(address: str = ADDRESS, log_level: str = "info"):
             yield process, home
         finally:
             process.terminate()
-            process.wait(timeout=30)
+            try:
+                process.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                # An open event stream holds the shutdown up; do not hide why it was left open.
+                process.kill()
+                process.wait()
 
 
 def main() -> int:

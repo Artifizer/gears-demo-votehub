@@ -1,0 +1,111 @@
+{{- $of := dict "root" $ "name" "server" "ports" (dict "http" 8077) }}
+{{- $keycloak := eq .Values.signIn "keycloak" }}
+{{- include "votehub.service" $of }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+spec:
+  # One: the cluster provider and the standalone Event Broker inside it are of one process.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "votehub.selector" $of | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "votehub.labels" $of | nindent 8 }}
+      annotations: {{- include "votehub.checksum" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      # A service named `server` would otherwise put SERVER_* variables into every pod.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: { type: RuntimeDefault }
+      {{- with .Values.images.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      initContainers:
+        - name: wait
+          image: {{ .Values.images.server }}:{{ include "votehub.tag" . }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          securityContext: {{- include "votehub.container" . | nindent 12 }}
+          command: [bash, -c]
+          args:
+            - |
+              until (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null; do sleep 2; done
+              {{- if $keycloak }}
+              until curl -fsS -o /dev/null --cacert /certs/ca.crt https://keycloak:8443/realms/votehub; do sleep 2; done
+              {{- end }}
+          {{- if $keycloak }}
+          volumeMounts:
+            - { name: ca, mountPath: /certs }
+          {{- end }}
+      containers:
+        - name: server
+          image: {{ .Values.images.server }}:{{ include "votehub.tag" . }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          securityContext:
+            {{- include "votehub.container" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          ports:
+            - { name: http, containerPort: 8077 }
+          env:
+            - { name: HOME, value: /home/votehub }
+            - { name: VOTEHUB_CONFIG, value: {{ ternary "/etc/votehub/docker.yaml" "/etc/votehub/demo.yaml" $keycloak }} }
+            - { name: VOTEHUB_WEB_URL, value: "{{ .Values.webUrl }}/" }
+            {{- include "votehub.secretEnv" (dict "root" $ "env" "APP__DATABASE__SERVERS__POSTGRES__PASSWORD" "key" "postgresPassword") | nindent 12 }}
+            # Event Broker's event log takes a URL.
+            - name: VOTEHUB_EVENT_LOG_DB_URL
+              value: postgres://votehub:$(APP__DATABASE__SERVERS__POSTGRES__PASSWORD)@postgres:5432/votehub
+            - name: APP__GEARS__ONBOARDING__CONFIG__DEMO_DATA
+              value: {{ ternary "/etc/votehub/demo-data.json" "/etc/votehub/no-demo-data.json" .Values.demoData }}
+            {{- if $keycloak }}
+            {{- range $env, $key := dict
+              "VOTEHUB_KEYCLOAK_BOOTSTRAP_SECRET" "keycloakBootstrapSecret"
+              "VOTEHUB_KEYCLOAK_REALM_ADMIN_SECRET" "keycloakRealmAdminSecret"
+              "VOTEHUB_KEYCLOAK_ONBOARDING_SECRET" "keycloakOnboardingSecret" }}
+            {{- include "votehub.secretEnv" (dict "root" $ "env" $env "key" $key) | nindent 12 }}
+            {{- end }}
+            {{- if hasPrefix "https://" .Values.keycloakUrl }}
+            # config/docker.yaml expects http://localhost.
+            - name: APP__GEARS__OIDC_AUTHN_PLUGIN__CONFIG__JWT__TRUSTED_ISSUERS
+              value: '[{issuer="{{ .Values.keycloakUrl }}/realms/votehub",discovery_url="https://keycloak:8443/realms/votehub"}]'
+            {{- end }}
+            - { name: APP__GEARS__ONBOARDING__CONFIG__SOCIAL_PROVIDERS, value: "[]" }
+            - { name: APP__GEARS__ONBOARDING__CONFIG__ALLOW_SELF_REGISTRATION, value: {{ .Values.allowSelfRegistration | quote }} }
+            {{- end }}
+            {{- if .Values.engineSwitch }}
+            - { name: APP__GEARS__RESULTS__CONFIG__STOP_FILE, value: /tmp/results-engine.stop }
+            {{- end }}
+          startupProbe:
+            httpGet: { path: /cf/readyz, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /cf/readyz, port: http }
+          resources: {{- toYaml .Values.resources.server | nindent 12 }}
+          volumeMounts:
+            - { name: home, mountPath: /home/votehub }
+            - { name: tmp, mountPath: /tmp }
+            {{- if $keycloak }}
+            - { name: ca, mountPath: /certs }
+            {{- end }}
+      volumes:
+        - { name: home, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+        {{- if $keycloak }}
+        - name: ca
+          secret:
+            secretName: keycloak-tls
+            items:
+              - { key: ca.crt, path: ca.crt }
+        {{- end }}

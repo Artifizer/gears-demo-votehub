@@ -43,6 +43,8 @@ COMPOSE_DIR := deploy/compose
 SWITCH_COMPOSE := docker compose --env-file $(COMPOSE_DIR)/demo-switch.env -f $(COMPOSE_DIR)/compose.yaml -f $(COMPOSE_DIR)/demo-switch.yaml
 ACCOUNTS_COMPOSE := docker compose --env-file $(COMPOSE_DIR)/demo-accounts.env -f $(COMPOSE_DIR)/compose.yaml -f $(COMPOSE_DIR)/demo-accounts.yaml
 PROD_COMPOSE := docker compose --env-file $(COMPOSE_DIR)/.env.prod -f $(COMPOSE_DIR)/compose.yaml
+# While it exists in the server's container, the Results Engine is stopped (demos only).
+ENGINE_STOP_FILE := /tmp/results-engine.stop
 ENVS := $(shell sed -n 's/^\[apps\.$(APP)\.\([a-z0-9_-]*\)\]$$/\1/p' Gears.toml)
 
 # `make help` lists targets only; `make help-<target>` shows the parameters of one.
@@ -136,7 +138,7 @@ gears-build:
 
 # -------- Build, run and end-to-end --------
 
-.PHONY: coverage web-check build run web e2e web-e2e openapi openapi-check all
+.PHONY: coverage web-check build run web e2e web-e2e load openapi openapi-check all
 
 # Tests with line coverage (cargo-llvm-cov), fails under COVERAGE_MIN %
 coverage:
@@ -179,6 +181,14 @@ e2e: build
 	python3 testing/e2e/smoke.py --binary $(SERVER_BIN) --config config/e2e.yaml
 	python3 testing/e2e/events.py
 	python3 testing/e2e/live.py
+	python3 testing/e2e/leaks.py
+	python3 testing/e2e/scenario.py
+
+## 10,000 voters in one election, on PostgreSQL in Docker (VH-NFR-PERF-001, -002)
+load:
+	$(call print_target_banner)
+	cargo build --release --locked -p votehub-server
+	python3 testing/e2e/load.py
 
 ## Export the merged OpenAPI document to docs/api/openapi.json (input of the mock UI)
 openapi: build
@@ -197,6 +207,7 @@ all: ci coverage web-check build e2e web-e2e
 # -------- Demo: switch between users (Docker Compose) --------
 
 .PHONY: demo-switch demo-switch-down demo-switch-logs demo-switch-clean
+.PHONY: demo-switch-engine-stop demo-switch-engine-start demo-switch-scenario
 
 # Demo with a user switcher: act as any demo user, no passwords (http://localhost:8058)
 demo-switch:
@@ -221,9 +232,25 @@ demo-switch-logs:
 demo-switch-clean:
 	$(SWITCH_COMPOSE) down -v
 
+## Stop the Results Engine of a running `make demo-switch`; voting goes on (docs/DEMO.md)
+demo-switch-engine-stop:
+	$(SWITCH_COMPOSE) exec -T server touch $(ENGINE_STOP_FILE)
+	@echo "The Results Engine is stopped. Vote, then: make demo-switch-engine-start"
+
+## Start it again: it catches up without counting twice
+demo-switch-engine-start:
+	$(SWITCH_COMPOSE) exec -T server rm -f $(ENGINE_STOP_FILE)
+
+## Run the demo scenario against a running `make demo-switch`
+demo-switch-scenario:
+	$(call print_target_banner)
+	python3 testing/e2e/scenario.py --web http://localhost:8058 --receiver http://localhost:8054 \
+		--receiver-inside http://receiver:8074 --engine "$(SWITCH_COMPOSE) exec -T server" --stop-file $(ENGINE_STOP_FILE)
+
 # -------- Demo: users with accounts (Docker Compose) --------
 
 .PHONY: demo-accounts demo-accounts-down demo-accounts-logs demo-accounts-clean demo-accounts-reset-password demo-accounts-e2e
+.PHONY: demo-accounts-engine-stop demo-accounts-engine-start demo-accounts-scenario
 
 # Demo with real sign-in: every demo user has an account and a password (http://localhost:8068)
 demo-accounts:
@@ -257,6 +284,52 @@ demo-accounts-reset-password:
 demo-accounts-e2e:
 	$(call print_target_banner)
 	cd apps/web-mock && npm ci && npm run e2e:launcher
+
+## Stop the Results Engine of a running `make demo-accounts`; voting goes on (docs/DEMO.md)
+demo-accounts-engine-stop:
+	$(ACCOUNTS_COMPOSE) exec -T server touch $(ENGINE_STOP_FILE)
+	@echo "The Results Engine is stopped. Vote, then: make demo-accounts-engine-start"
+
+## Start it again: it catches up without counting twice
+demo-accounts-engine-start:
+	$(ACCOUNTS_COMPOSE) exec -T server rm -f $(ENGINE_STOP_FILE)
+
+## Run the demo scenario against a running `make demo-accounts`
+demo-accounts-scenario:
+	$(call print_target_banner)
+	python3 testing/e2e/scenario.py --web http://localhost:8068 --receiver http://localhost:8064 \
+		--receiver-inside http://receiver:8074 --engine "$(ACCOUNTS_COMPOSE) exec -T server" --stop-file $(ENGINE_STOP_FILE)
+
+# -------- Kubernetes (Helm chart on kind) --------
+
+.PHONY: helm-check kind-up kind-scenario kind-logs kind-down
+
+HELM_CHART := deploy/helm/votehub
+
+## Lint the Helm chart and render it for each kind of sign-in and behind an ingress
+helm-check:
+	$(call print_target_banner)
+	helm lint --quiet $(HELM_CHART) -f $(HELM_CHART)/ci/kind-values.yaml
+	helm template votehub $(HELM_CHART) -f $(HELM_CHART)/ci/kind-values.yaml > /dev/null
+	helm template votehub $(HELM_CHART) -f $(HELM_CHART)/ci/kind-values.yaml --set signIn=demo > /dev/null
+	helm template votehub $(HELM_CHART) -f $(HELM_CHART)/ci/kind-values.yaml --set ingress.enabled=true \
+		--set webUrl=https://votehub.example.com --set keycloakUrl=https://votehub.example.com > /dev/null
+
+## Install the Helm chart on a local kind cluster (needs Docker, kind, helm, kubectl)
+kind-up:
+	tools/scripts/kind.sh up
+
+## Run the demo scenario against `make kind-up`
+kind-scenario:
+	tools/scripts/kind.sh scenario
+
+## Show what the pods of `make kind-up` say
+kind-logs:
+	tools/scripts/kind.sh logs
+
+## Delete the kind cluster and everything in it
+kind-down:
+	tools/scripts/kind.sh down
 
 # -------- Prod: no users, generated passwords (Docker Compose) --------
 

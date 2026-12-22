@@ -18,6 +18,7 @@ use event_broker_sdk::{
     EventBrokerApi, EventBrokerError, GtsIdPattern, GtsInstanceId, OwnershipFilter,
 };
 use serde_json::Value;
+use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 use toolkit_db::Db;
 use toolkit_security::SecurityContext;
@@ -26,6 +27,8 @@ use uuid::Uuid;
 /// A consumer without a sign of life for so long has ended. An idle one joins again every
 /// minute.
 const SILENCE: Duration = Duration::from_secs(180);
+/// How long joining the group may take.
+const JOIN: Duration = Duration::from_secs(5);
 
 /// Where a gear keeps the id of its consumer group.
 #[async_trait]
@@ -86,10 +89,12 @@ impl Running {
 
 impl Consumer<'_> {
     /// Joins the gear's consumer group and gives the events of `interests` in every
-    /// organization to `handler`, from the first one the broker still has.
+    /// organization to `handler`, from the first one the broker still has. Returns once the
+    /// group is joined: a consumer that cannot join, because the broker does not know the
+    /// topics yet, ends without a word.
     ///
     /// # Errors
-    /// The broker or the database does not answer.
+    /// The broker or the database does not answer, or the group cannot be joined.
     pub async fn start<H>(
         &self,
         broker: Arc<dyn EventBrokerApi>,
@@ -100,7 +105,7 @@ impl Consumer<'_> {
         H: TxEventHandler<Value, LocalDbOffsetManager> + 'static,
     {
         let group = self.join_group(broker.as_ref()).await?;
-        let pulse = Arc::new(Pulse(Mutex::new(Instant::now())));
+        let pulse = Arc::new(Pulse::new());
         let handle = ConsumerBuilder::new(broker)
             .group(ConsumerGroupRef::existing(group))
             .client_agent(self.agent)
@@ -122,7 +127,12 @@ impl Consumer<'_> {
             .handler(handler)
             .start()
             .await?;
-        Ok(Running { handle, pulse })
+        let running = Running { handle, pulse };
+        if let Err(err) = running.pulse.joined().await {
+            running.stop().await;
+            return Err(err);
+        }
+        Ok(running)
     }
 
     /// The stored group, or a new one when the broker does not know it.
@@ -201,16 +211,34 @@ pub async fn keep<F>(
     consumer.stop().await;
 }
 
-/// When the consumer last did anything.
-struct Pulse(Mutex<Instant>);
+/// The signs of life of a consumer.
+struct Pulse {
+    /// When it last did anything.
+    last: Mutex<Instant>,
+    /// Woken when it has joined its group.
+    joined: Notify,
+}
 
 impl Pulse {
+    fn new() -> Self {
+        Self {
+            last: Mutex::new(Instant::now()),
+            joined: Notify::new(),
+        }
+    }
+
     fn last(&self) -> Instant {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        *self.last.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn beat(&self) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
+        *self.last.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
+    }
+
+    async fn joined(&self) -> anyhow::Result<()> {
+        tokio::time::timeout(JOIN, self.joined.notified())
+            .await
+            .map_err(|_| anyhow::anyhow!("the consumer group was not joined"))
     }
 }
 
@@ -220,9 +248,38 @@ struct Listener(Arc<Pulse>);
 impl ConsumerRuntimeListener for Listener {
     async fn on_consumer_event(&self, event: &ConsumerRuntimeEvent) -> Result<(), ConsumerError> {
         self.0.beat();
-        if let ConsumerRuntimeEvent::HandlerFailed { topic, error, .. } = event {
-            tracing::warn!(%topic, error, "an event was not applied and is tried again");
+        match event {
+            ConsumerRuntimeEvent::SubscriptionStarted { .. } => self.0.joined.notify_one(),
+            ConsumerRuntimeEvent::HandlerFailed { topic, error, .. } => {
+                tracing::warn!(%topic, error, "an event was not applied and is tried again");
+            }
+            _ => {}
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use event_broker_sdk::SubscriptionId;
+
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_consumer_has_joined_when_its_subscription_starts() {
+        let pulse = Arc::new(Pulse::new());
+        let listener = Listener(Arc::clone(&pulse));
+        let consumer_group = ConsumerGroupId::new(Uuid::nil());
+        let joining = ConsumerRuntimeEvent::SubscriptionJoining { consumer_group };
+        listener.on_consumer_event(&joining).await.unwrap();
+        assert!(pulse.joined().await.is_err());
+
+        let started = ConsumerRuntimeEvent::SubscriptionStarted {
+            consumer_group,
+            subscription: SubscriptionId(Uuid::nil()),
+            assigned: Vec::new(),
+        };
+        listener.on_consumer_event(&started).await.unwrap();
+        assert!(pulse.joined().await.is_ok());
     }
 }

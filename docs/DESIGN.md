@@ -508,7 +508,9 @@ with Ballot Box's, not with the events before the close.
 
 ### 8.3 Recovery demo
 
-Stop the Results Engine pod (or disable its consumer in the desktop launcher). Ballot
+Stop the Results Engine: `make demo-switch-engine-stop` creates the file that
+`results.stop_file` names, and while it exists the engine counts nothing. The engine is part
+of the server's process, so the file stands in for stopping its pod. Ballot
 Box keeps accepting — acceptances sit in its outbox and in Event Broker. On restart, the
 consumer resumes from its committed offset; duplicates (redelivery) hit
 `processed_events` and are skipped. The dashboard shows turnout catching up to Ballot
@@ -517,7 +519,8 @@ Box's count; reconciliation at close proves no double counting.
 An event that never arrives is repaired too: every `sweep_interval_secs` the engine
 compares its open elections with Election Manager and Ballot Box and recounts those that
 differ. `testing/e2e/events.py` kills the server after a ballot, has every event delivered
-again, and checks both.
+again, and checks both. `testing/e2e/scenario.py` plays the demo itself, and
+[DEMO.md](DEMO.md) tells how to present it.
 
 ### 8.4 Webhook delivery
 
@@ -763,13 +766,13 @@ only VoteHub route that creates users, because it runs before the caller has a t
 
 | Concern | Desktop | Kubernetes |
 |---------|---------|------------|
-| Processes | `votehub-server` (all gears in-process) | Flight Control pod; IAM, Event Broker, CredStore, OAGW pods; one pod per VoteHub gear |
-| Launcher | `make prod` (no users, generated passwords), `make demo-accounts` (demo users with Keycloak sign-in) or `make demo-switch` (no Keycloak, switch between the demo users): Postgres, Keycloak (realm import), Mailpit, server, web; the demos add OpenBao and an HTTP receiver | Helm umbrella chart `votehub` depending on platform charts |
+| Processes | `votehub-server` (all gears in-process) | **today**: the same server as one pod. Target: Flight Control pod; IAM, Event Broker, CredStore, OAGW pods; one pod per VoteHub gear (blocked by [PG-11](PLATFORM-GAPS.md#pg-11)) |
+| Launcher | `make prod` (no users, generated passwords), `make demo-accounts` (demo users with Keycloak sign-in) or `make demo-switch` (no Keycloak, switch between the demo users): Postgres, Keycloak (realm import), Mailpit, server, web; the demos add OpenBao and an HTTP receiver | Helm chart [`votehub`](../deploy/helm/votehub/README.md) with the same services; `make kind-up` on a local cluster. Target: umbrella chart depending on platform charts |
 | Seed | Onboarding loads `config/demo-data.json` (universities, users, groups, roles, plans, collections, elections) at the first start | same setting |
-| Event Broker | standalone topology (in-process cluster provider, Postgres storage backend) | cluster topology: ≥ 2 ingest, ≥ 2 delivery, 1 dispatcher; shared durable backend; Cluster provider |
-| Keycloak | container with realm import (VoteHub theme, verify email, forgot password, brute force, GitHub/Google IdPs off unless client ids set, a second realm as demo social provider); SMTP → Mailpit | Keycloak Helm chart (or customer's Keycloak); SMTP relay |
+| Event Broker | standalone topology (in-process cluster provider, Postgres storage backend) | **today**: as on the desktop. Target: cluster topology: ≥ 2 ingest, ≥ 2 delivery, 1 dispatcher; shared durable backend; Cluster provider |
+| Keycloak | container with realm import (VoteHub theme, verify email, forgot password, brute force, GitHub/Google IdPs off unless client ids set, a second realm as demo social provider); SMTP → Mailpit | the same container in the chart; SMTP relay. Target: also the customer's Keycloak |
 | Offline | images pulled once; no external calls (CDNs); social login is the one feature that needs the internet | — |
-| Observability | logs, OpenTelemetry traces (no ballot choices), metrics, `/health`, `/ready` | same + ServiceMonitors |
+| Observability | logs, OpenTelemetry traces (no ballot choices), metrics, `/health`, `/ready` | same; ServiceMonitors are not built |
 
 ---
 
@@ -780,10 +783,10 @@ only VoteHub route that creates users, because it runs before the caller has a t
 | Unit | state machine, method plugins (validation, counting), reconciliation math, PEP calls | `cargo test`, 90% coverage gate (C7) |
 | DB behaviour | unique participation under concurrency, conditional counters, outbox, processed-events idempotency, one winner per transition | Postgres in containers (`cf-gears-test-containers` is not published yet: §17 item 14) |
 | Contract | every SDK contract in-process and over gRPC (C3) | toolkit-contract test harness |
-| API e2e | the demo scenario steps 1–9 as tests; tenant isolation on every endpoint; "admin role alone cannot vote"; secret ballots never exposed (API, events, logs, admin) | Playwright API |
+| API e2e | the demo scenario steps 1–9 as tests; tenant isolation on every endpoint; "admin role alone cannot vote"; secret ballots never exposed (API, events, logs, admin) | Python scripts in `testing/e2e` (`make e2e`); the scenario also runs against the launcher and kind |
 | UI e2e | panels by role; mock badges | Playwright |
-| Resilience | Results Engine restart during voting; Event Broker / Flight Control replica failover (Kubernetes) | scripted chaos in CI (kind) |
-| Load | 10,000 voters on one election | k6 |
+| Resilience | Results Engine stopped during voting (scenario e2e), server killed after a ballot (`events.py`); Event Broker / Flight Control replica failover is open (PG-11) | `testing/e2e` |
+| Load | 10,000 voters on one election: cast p95 < 300 ms, vote → chart p95 ≤ 2 s, exact totals | `testing/e2e/load.py` (`make load`, nightly); not k6, so that it can sign voters in and listen to the event stream with the code of the other tests |
 
 ## 16. Traceability
 
@@ -821,10 +824,10 @@ with its decision.
 | 5 | **Self-service onboarding in AM**: AM is invite-only and its IdP contract cannot create a user with an already-verified email and no password, or link a brokered (social) identity; it also has no hook that sends Keycloak's set-password (execute-actions) email for invitations. VoteHub implements both in `vh-onboarding` behind `SelfSignupIdpV1` (ADR-0018). | VoteHub maintainers file the proposal; Account Management owners decide | gears-rust#6877 | phase 6 (sign-up) | open upstream; works in VoteHub |
 | 6 | **Event Broker consumers**: JOIN filters and per-tab anonymous groups at dashboard scale (hundreds of open tabs); named consumer groups answer `501` today, which also blocks the backend groups of §11.2 (interim: anonymous groups whose ids each gear stores). Without JOIN filters, `public_tally_updated` reaches every voter of the tenant (client-side filtering only); managers limited to collections therefore get no live events and poll; the fallback Results Engine SSE relay enforces both (ADR-0016). | Event Broker owners; VoteHub maintainers own the fallback | gears-rust#5978, #5702 | phase 8 (load test) | open; workarounds in place |
 | 7 | The Vault / OpenBao CredStore plugin is in gears-rust but not published on crates.io; the desktop launcher needs it for webhook credentials (ADR-0014). | CredStore owners | to be filed against CredStore | phase 7 (Notification Manager) | open; interim: static CredStore plugin on the desktop |
-| 8 | Flight Control is an application in gears-rust, not a published crate or image; the Kubernetes shape needs an image and a Helm chart (ADR-0015). | Flight Control owners | to be filed against Flight Control | phase 8 (Helm) | open |
+| 8 | Flight Control is an application in gears-rust, not a published crate or image; the Kubernetes shape needs an image and a Helm chart (ADR-0015). | Flight Control owners | gears-rust#6307 | phase 8 (Helm) | **resolved**: both are public (PG-10); not used until PG-11 is solved |
 | 9 | Quota Enforcement refuses a cap below the amount in use (`CAP_BELOW_CONSUMED`), which conflicts with "downgrades are never blocked" (PRD VH-LIC-008). Interim: cap = max(new limit, in use), lowered as units return; ask upstream for a cap that only blocks new debits. | VoteHub maintainers file; Quota Enforcement owners decide | to be filed against Quota Enforcement | phase 6 (`vh-licensing`) | open; workaround in arch/licensing.md |
 | 10 | How the context tenant (acting in a faculty) travels from the SPA to the PEP: header or path parameter. `SecurityContext` has no context-tenant field; the PEP sets `context_tenant_id` on the authz request. | VoteHub maintainers, with the API Gateway / AuthZ Resolver owners | gears-rust#6881 | phase 6 (organization switcher) | **decided for VoteHub**: path, query or body, no header |
 | 11 | Barrier crossing for product roles: the PEP chooses the barrier mode in the request, so the policy must refuse `ignore` for everyone except product roles on `gts.vh.votehub.admin.*` (ADR-0003). | VoteHub maintainers, with the AuthZ Resolver / RBAC owners | gears-rust#4320 | phase 6 (Product Admin) | done in `vh-access`; open for RBAC |
 | 12 | `only_mine` matches only events whose `subject_tenant` is the caller's own tenant, so an `invited` event for a faculty election does not reach a voter whose home tenant is the university. VoteHub subscribes to the whole subtree and its PDP limits personal events to `owner_id`. | VoteHub maintainers, with the Event Broker owners | gears-rust#6882 | phase 7 (live updates) | **worked around**; open upstream |
-| 13 | Event Broker's server image for the Kubernetes shape (`event-broker-server` is not published). | Event Broker owners | to be filed against Event Broker | phase 8 (Helm) | open |
+| 13 | Event Broker's server image for the Kubernetes shape (`event-broker-server` is not published). | Event Broker owners | gears-rust#5717 | phase 8 (Helm) | **resolved**: image and chart are public (PG-10); not used until PG-11 is solved |
 | 14 | `cf-gears-test-containers` is not published; VoteHub's DB-behaviour tests need it or the plain `testcontainers` crate. | VoteHub maintainers; ToolKit owners for publishing | to be filed against gears-rust | phase 7 (DB tests) | open |

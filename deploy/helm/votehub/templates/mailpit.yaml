@@ -1,0 +1,48 @@
+{{- $of := dict "root" $ "name" "mailpit" "ports" (dict "smtp" 1025 "http" 8025) }}
+{{- include "votehub.service" $of }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "votehub.selector" $of | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "votehub.labels" $of | nindent 8 }}
+      annotations: {{- include "votehub.checksum" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes would set MAILPIT_* and other variables for the services.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: mailpit
+          image: {{ .Values.images.mailpit }}
+          securityContext: {{- include "votehub.container" . | nindent 12 }}
+          ports:
+            - { name: smtp, containerPort: 1025 }
+            - { name: http, containerPort: 8025 }
+          {{- with .Values.smtp }}
+          {{- if .host }}
+          env:
+            - { name: MP_SMTP_RELAY_ALL, value: "true" }
+            - { name: MP_SMTP_RELAY_HOST, value: {{ .host | quote }} }
+            - { name: MP_SMTP_RELAY_PORT, value: {{ .port | quote }} }
+            - { name: MP_SMTP_RELAY_STARTTLS, value: {{ .starttls | quote }} }
+            - { name: MP_SMTP_RELAY_AUTH, value: {{ .auth | quote }} }
+            - { name: MP_SMTP_RELAY_USERNAME, value: {{ .username | quote }} }
+            - { name: MP_SMTP_RELAY_RETURN_PATH, value: {{ .from | quote }} }
+            - { name: MP_SMTP_RELAY_OVERRIDE_FROM, value: {{ .from | quote }} }
+            {{- include "votehub.secretEnv" (dict "root" $ "env" "MP_SMTP_RELAY_PASSWORD" "key" "smtpPassword") | nindent 12 }}
+          {{- end }}
+          {{- end }}
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+          resources: {{- toYaml .Values.resources.mailpit | nindent 12 }}

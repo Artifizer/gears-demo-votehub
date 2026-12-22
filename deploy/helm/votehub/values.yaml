@@ -1,0 +1,95 @@
+# VoteHub on Kubernetes. The objects have fixed names (server, web, postgres, ...), which
+# config/docker.yaml and config/demo.yaml use: install each release in its own namespace.
+
+images:
+  # Built by .github/workflows/images.yml, tagged with the commit.
+  server: ghcr.io/constructorfabric/gears-demo-votehub/server
+  web: ghcr.io/constructorfabric/gears-demo-votehub/web
+  # Required: a commit of main.
+  tag: ""
+  pullPolicy: IfNotPresent
+  # Names of image pull secrets.
+  pullSecrets: []
+  # Keep in step with deploy/compose/compose.yaml.
+  postgres: postgres:18.7
+  keycloak: quay.io/keycloak/keycloak:26.8.4
+  mailpit: axllent/mailpit:v1.35.1
+  python: python:3.14-slim
+
+# keycloak: users sign in with accounts.
+# demo: no sign-in, anybody who reaches the web UI acts as any demo user. Never expose it.
+signIn: keycloak
+
+# Addresses in the browser, without a slash at the end. With an ingress both are the same.
+webUrl: https://votehub.example.com
+keycloakUrl: https://votehub.example.com
+
+# Creates the organizations and users of config/demo-data.json at the first start. Their
+# password is public in the repository.
+demoData: false
+allowSelfRegistration: true
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # TLS secret for the host of webUrl. Without one the ingress controller has to bring the
+  # certificate itself.
+  tlsSecret: ""
+
+postgres:
+  storage: 10Gi
+  # Empty: the cluster's default.
+  storageClass: ""
+
+# Mail is kept in Mailpit and passed on when a host is set.
+smtp:
+  host: ""
+  port: 587
+  starttls: true
+  auth: plain
+  username: ""
+  from: ""
+
+# A receiver that shows the webhooks it gets, at http://receiver:8074 for VoteHub.
+receiver:
+  enabled: false
+
+# `kubectl exec deploy/server -c server -- touch /tmp/results-engine.stop` stops the Results Engine
+# until the file is removed: for the recovery demo.
+engineSwitch: false
+
+# Secrets, all required (Keycloak's only with signIn: keycloak); there are no defaults.
+# Or put the same keys into a Secret of your own and name it here.
+existingSecret: ""
+secrets:
+  # Letters and digits only: it is part of a database URL.
+  postgresPassword: ""
+  keycloakAdminPassword: ""
+  keycloakBootstrapSecret: ""
+  keycloakRealmAdminSecret: ""
+  keycloakOnboardingSecret: ""
+  # First password of platform.admin, VoteHub's product administrator.
+  platformAdminPassword: ""
+  # Only with smtp.username.
+  smtpPassword: ""
+
+resources:
+  server:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 2Gi }
+  web:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  postgres:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 2Gi }
+  keycloak:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 2Gi }
+  mailpit:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 256Mi }
+  receiver:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }

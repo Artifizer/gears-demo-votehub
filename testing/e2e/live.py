@@ -4,7 +4,8 @@
 Each listener does what the web UI does: an anonymous consumer group, one subscription to
 the whole organization with the event types its roles allow, a seek to the end and a
 stream over server-sent events. Staff hear turnout and tallies, voters public tallies, a
-user the events addressed to them, and nobody anything of another organization. This runs
+user the events addressed to them, and nobody anything of another organization. A ballot is
+on the chart within two seconds, and of a secret election only its turnout is. This runs
 on file databases: the in-memory ones of config/e2e.yaml do not survive a closed stream.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ import time
 import urllib.request
 
 from ballots import close, opened
-from elections import ELECTIONS
+from elections import ELECTIONS, election
 from identity import NORTH, SOUTH, Api
 from results import cast, eventually, stage
 from smoke import wait_demo_data, wait_ready
@@ -39,6 +40,8 @@ INVITED = "gts.cf.core.events.event.v1~vh.votehub.elections.invited.v1~"
 RELEASED = "gts.cf.core.events.event.v1~vh.votehub.results.released_to_voter.v1~"
 RECONCILED = "gts.cf.core.events.event.v1~vh.votehub.results.reconciled.v1~"
 ACCEPTED = "gts.cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~"
+# A chart follows a vote within two seconds (VH-LIVE-001).
+SECONDS = 2.0
 OPENED = "gts.cf.core.events.event.v1~vh.votehub.elections.opened.v1~"
 
 
@@ -66,7 +69,7 @@ class Listener(threading.Thread):
 
     def __init__(self, api: Api, user: str, *interests: dict):
         super().__init__(daemon=True)
-        self.user, self.heard = user, []
+        self.user, self.heard, self.times = user, [], []
         joined = join(api, user, *interests)
         positions: dict[str, list] = {}
         for part in joined.get("assigned", []):
@@ -75,7 +78,7 @@ class Listener(threading.Thread):
                  {"topology_version": joined.get("topology_version", 0), "positions": positions})
         self.request = urllib.request.Request(  # noqa: S310
             f"{api.base}/cf{BROKER}/events:sse?subscription={joined.get('id')}",
-            headers={"authorization": f"Bearer dev-{user}", "accept": "text/event-stream"},
+            headers={"authorization": f"Bearer {api.token(user)}", "accept": "text/event-stream"},
         )
         self.stream = urllib.request.urlopen(self.request)  # noqa: S310
         self.start()
@@ -93,7 +96,13 @@ class Listener(threading.Thread):
                     frame = json.loads(line[5:])
                     if frame.get("kind") == "event":
                         event = frame["payload"]
+                        self.times.append(time.monotonic())
                         self.heard.append((event["type"], event["data"]["election_id"], event["data"]))
+
+    def turnout_at(self, election_id: str, accepted: int) -> float | None:
+        """When the turnout first showed so many ballots."""
+        return next((at for at, (name, election, data) in zip(self.times, self.heard)
+                     if (name, election) == (TURNOUT, election_id) and data["accepted"] >= accepted), None)
 
     def types(self, election_id: str) -> set[str]:
         return {name for name, election, _ in self.heard if election == election_id}
@@ -129,6 +138,38 @@ def audiences(api: Api) -> None:
         listener.leave()
 
 
+def in_time(api: Api) -> None:
+    """Each accepted ballot is on the manager's chart within two seconds."""
+    manager = Listener(api, "nb.manager", *STAFF)
+    election_id = opened(api, "Followed by the clock")
+    for number, user in enumerate(("nb.voter1", "nb.voter2", "nb.voter3"), 1):
+        cast(api, election_id, {user: 0})
+        voted = time.monotonic()
+        eventually(api, f"ballot {number}", lambda n=number: manager.turnout_at(election_id, n) is not None, True)
+        took = (manager.turnout_at(election_id, number) or voted + 60) - voted
+        api.expect(f"ballot {number} after {took:.2f} s, in time", took <= SECONDS, True)
+    manager.leave()
+
+
+def secret(api: Api) -> None:
+    """Of a secret election only the turnout is heard, also after its tally is known."""
+    # Its results cannot even be asked to be live.
+    api.call("nb.manager", "POST", ELECTIONS, election("Both", secrecy="secret", results_visibility="live"), want=400)
+    listeners = [Listener(api, "nb.manager", *STAFF), Listener(api, "nb.voter1", *VOTER)]
+    election_id = opened(api, "Heard in secret", secrecy="secret")
+    form = cast(api, election_id, {"nb.voter1": 0, "nb.voter2": 0, "nb.voter3": 0})
+    eventually(api, "three ballots", lambda: listeners[0].turnout_at(election_id, 3) is not None, True)
+    close(api, election_id)
+    eventually(api, "the comparison", lambda: stage(api, election_id), "reconciled matched")
+    time.sleep(1)
+    api.expect("what staff and voters hear", [listener.types(election_id) for listener in listeners], [{TURNOUT}, {INVITED}])
+    heard = json.dumps([data for listener in listeners for _, of, data in listener.heard if of == election_id])
+    options = [option["id"] for question in form["questions"] for option in question["options"]]
+    api.expect("options in the events", [option for option in options if option in heard], [])
+    for listener in listeners:
+        listener.leave()
+
+
 def refusals(api: Api) -> None:
     for user, refused in (
         ("nb.voter1", interest(LIVE, TURNOUT)),
@@ -150,6 +191,8 @@ def main() -> int:
         api = Api(base)
         refusals(api)
         audiences(api)
+        in_time(api)
+        secret(api)
         for failure in api.failures:
             print(f"FAIL {failure}", flush=True)
     if not api.failures:

@@ -1,0 +1,123 @@
+{{- if eq .Values.signIn "keycloak" }}
+{{- $of := dict "root" $ "name" "keycloak" "ports" (dict "http" 8076 "https" 8443) }}
+{{- /* The server reads the signing keys over HTTPS only (docs/PLATFORM-GAPS.md PG-12). An
+       upgrade keeps the certificate: both sides would have to change at once. */}}
+{{- $known := lookup "v1" "Secret" .Release.Namespace "keycloak-tls" }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: keycloak-tls
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+type: kubernetes.io/tls
+data:
+  {{- if $known }}
+  {{- toYaml $known.data | nindent 2 }}
+  {{- else }}
+  {{- $ca := genCA "VoteHub CA" 3650 }}
+  {{- $cert := genSignedCert "keycloak" nil (list "keycloak") 3650 $ca }}
+  ca.crt: {{ $ca.Cert | b64enc }}
+  tls.crt: {{ $cert.Cert | b64enc }}
+  tls.key: {{ $cert.Key | b64enc }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+data:
+  votehub-realm.json: {{ .Files.Get "files/votehub-realm.json" | quote }}
+  theme.properties: {{ .Files.Get "files/theme.properties" | quote }}
+  votehub.css: {{ .Files.Get "files/votehub.css" | quote }}
+{{- include "votehub.service" $of }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  labels: {{- include "votehub.labels" $of | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "votehub.selector" $of | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "votehub.labels" $of | nindent 8 }}
+      annotations: {{- include "votehub.checksum" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: keycloak
+          image: {{ .Values.images.keycloak }}
+          args: ["start", "--import-realm"]
+          securityContext: {{- include "votehub.container" . | nindent 12 }}
+          ports:
+            - { name: http, containerPort: 8076 }
+            - { name: https, containerPort: 8443 }
+            - { name: management, containerPort: 9000 }
+          env:
+            - { name: KC_DB, value: postgres }
+            - { name: KC_DB_URL, value: "jdbc:postgresql://postgres:5432/keycloak" }
+            - { name: KC_DB_USERNAME, value: votehub }
+            - { name: KC_CACHE, value: local }
+            - { name: KC_HTTP_ENABLED, value: "true" }
+            - { name: KC_HTTP_PORT, value: "8076" }
+            - { name: KC_HTTPS_PORT, value: "8443" }
+            - { name: KC_HTTPS_CERTIFICATE_FILE, value: /certs/tls.crt }
+            - { name: KC_HTTPS_CERTIFICATE_KEY_FILE, value: /certs/tls.key }
+            - { name: KC_HOSTNAME, value: {{ .Values.keycloakUrl | quote }} }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
+            {{- if .Values.ingress.enabled }}
+            - { name: KC_PROXY_HEADERS, value: xforwarded }
+            {{- end }}
+            - { name: KC_HEALTH_ENABLED, value: "true" }
+            - { name: KC_HTTP_MANAGEMENT_SCHEME, value: http }
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - { name: KC_BOOTSTRAP_ADMIN_CLIENT_ID, value: keycloak-idp-plugin-bootstrap }
+            {{- range $env, $key := dict
+              "KC_DB_PASSWORD" "postgresPassword"
+              "KC_BOOTSTRAP_ADMIN_PASSWORD" "keycloakAdminPassword"
+              "KC_BOOTSTRAP_ADMIN_CLIENT_SECRET" "keycloakBootstrapSecret"
+              "PLATFORM_ADMIN_PASSWORD" "platformAdminPassword"
+              "REALM_ADMIN_CLIENT_SECRET" "keycloakRealmAdminSecret"
+              "ONBOARDING_CLIENT_SECRET" "keycloakOnboardingSecret" }}
+            {{- include "votehub.secretEnv" (dict "root" $ "env" $env "key" $key) | nindent 12 }}
+            {{- end }}
+            # Placeholders of the realm file.
+            - { name: VOTEHUB_WEB_ORIGIN, value: {{ .Values.webUrl | quote }} }
+            - { name: VOTEHUB_DEV_ORIGIN, value: {{ .Values.webUrl | quote }} }
+            - { name: KEYCLOAK_PORT, value: "8076" }
+            - { name: PLATFORM_ADMIN_ENABLED, value: "true" }
+            - { name: SOCIAL_DEMO_ENABLED, value: "false" }
+            - { name: SOCIAL_DEMO_CLIENT_SECRET, value: unset }
+            - { name: GITHUB_ENABLED, value: "false" }
+            - { name: GITHUB_CLIENT_ID, value: unset }
+            - { name: GITHUB_CLIENT_SECRET, value: unset }
+            - { name: GOOGLE_ENABLED, value: "false" }
+            - { name: GOOGLE_CLIENT_ID, value: unset }
+            - { name: GOOGLE_CLIENT_SECRET, value: unset }
+          startupProbe:
+            httpGet: { path: /health/started, port: management }
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: { path: /health/ready, port: management }
+          livenessProbe:
+            httpGet: { path: /health/live, port: management }
+          resources: {{- toYaml .Values.resources.keycloak | nindent 12 }}
+          volumeMounts:
+            - { name: tls, mountPath: /certs }
+            - { name: files, mountPath: /opt/keycloak/data/import/votehub-realm.json, subPath: votehub-realm.json }
+            - { name: files, mountPath: /opt/keycloak/themes/votehub/login/theme.properties, subPath: theme.properties }
+            - { name: files, mountPath: /opt/keycloak/themes/votehub/login/resources/css/votehub.css, subPath: votehub.css }
+      volumes:
+        - name: tls
+          secret: { secretName: keycloak-tls }
+        - name: files
+          configMap: { name: keycloak }
+{{- end }}

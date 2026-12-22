@@ -5,6 +5,11 @@
 name: votehub-demo-accounts
 
 services:
+  server:
+    environment:
+      # `make demo-accounts-engine-stop` creates it: the recovery demo (DESIGN §8.3).
+      APP__GEARS__RESULTS__CONFIG__STOP_FILE: /tmp/results-engine.stop
+
   keycloak:
     volumes:
       # A second realm that plays the provider of the social sign-in.
