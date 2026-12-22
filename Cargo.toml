@@ -136,8 +136,7 @@ serde = { version = "1.0", features = ["derive"] }
 tracing = "0.1"
 # Webhook deliveries (ADR-0014): the HTTP client and the signature.
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
-hmac = "0.13"
-sha2 = "0.11"
+aws-lc-rs = "1.17"
 base64 = "0.22"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 url = "2.5"

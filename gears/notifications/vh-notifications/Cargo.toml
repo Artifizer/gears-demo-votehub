@@ -27,6 +27,7 @@ vh-product-admin-sdk = { workspace = true }
 
 anyhow = { workspace = true }
 async-trait = { workspace = true }
+aws-lc-rs = { workspace = true }
 authz-resolver-sdk = { workspace = true, features = ["rest-client"] }
 axum = { workspace = true }
 base64 = { workspace = true }
@@ -39,13 +40,11 @@ credstore-sdk = { workspace = true }
 event-broker-sdk = { workspace = true, features = ["outbox"] }
 gts = { workspace = true }
 futures-util = { workspace = true }
-hmac = { workspace = true }
 reqwest = { workspace = true }
 sea-orm = { workspace = true }
 sea-orm-migration = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-sha2 = { workspace = true }
 tenant-resolver-sdk = { workspace = true }
 tokio = { workspace = true }
 tokio-util = { workspace = true }

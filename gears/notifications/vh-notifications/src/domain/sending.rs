@@ -8,12 +8,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::time::Duration;
 
+use aws_lc_rs::hmac;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use chrono::{DateTime, TimeDelta, Utc};
 use futures_util::{StreamExt, stream};
-use hmac::{Hmac, KeyInit, Mac};
-use sha2::Sha256;
 use tokio::time::Instant;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
@@ -303,12 +302,9 @@ fn delta(duration: Duration) -> TimeDelta {
 /// scheme of standardwebhooks.com, with the secret taken as it was typed.
 #[must_use]
 pub fn signature(secret: &[u8], id: &str, timestamp: &str, body: &str) -> String {
-    // HMAC takes keys of every length.
-    let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(secret) else {
-        return String::new();
-    };
-    mac.update(format!("{id}.{timestamp}.{body}").as_bytes());
-    format!("v1,{}", STANDARD.encode(mac.finalize().into_bytes()))
+    let key = hmac::Key::new(hmac::HMAC_SHA256, secret);
+    let tag = hmac::sign(&key, format!("{id}.{timestamp}.{body}").as_bytes());
+    format!("v1,{}", STANDARD.encode(tag))
 }
 
 #[cfg(test)]
