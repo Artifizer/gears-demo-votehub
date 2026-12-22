@@ -5,6 +5,16 @@
 //! (`config/<env>.yaml`); the gears linked into the binary are listed in
 //! `registered_gears.rs`.
 
+// Unoptimized, the linked gears carry more unwind data (`__eh_frame`) than Apple's linker
+// can index (16 MB), and it warns on every link. Only the speed of unwinding suffers.
+#![cfg_attr(
+    all(target_os = "macos", debug_assertions),
+    allow(
+        linker_messages,
+        reason = "ld: __eh_frame section too large; harmless in debug builds"
+    )
+)]
+
 mod registered_gears;
 
 use std::collections::hash_map::Entry;
