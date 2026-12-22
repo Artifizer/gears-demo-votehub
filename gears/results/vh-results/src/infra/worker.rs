@@ -1,5 +1,6 @@
 //! What runs next to the API: the outbox, the consumer and the engine's own work.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -22,6 +23,8 @@ use crate::domain::Engine;
 const PUBLISH_PAUSE: Duration = Duration::from_millis(250);
 /// How often closed and released elections are looked for.
 const DUE: Duration = Duration::from_secs(1);
+/// How often the switch is looked at.
+const SWITCH: Duration = Duration::from_millis(250);
 
 /// See the module.
 pub struct Worker {
@@ -33,6 +36,30 @@ pub struct Worker {
     pub consumption: Consumption,
     /// See `ResultsConfig::sweep_interval_secs`.
     pub sweep_interval: Duration,
+    /// Stops the counting for the recovery demo.
+    pub switch: Switch,
+}
+
+/// The engine counts nothing while the file exists (`ResultsConfig::stop_file`).
+pub struct Switch(pub Option<PathBuf>);
+
+impl Switch {
+    async fn is_off(&self) -> bool {
+        match &self.0 {
+            Some(file) => tokio::fs::try_exists(file).await.unwrap_or(false),
+            None => false,
+        }
+    }
+
+    /// Returns once the switch is in the wanted position; never without a file to wait for.
+    async fn turned(&self, off: bool) {
+        if self.0.is_none() && off {
+            return std::future::pending().await;
+        }
+        while self.is_off().await != off {
+            tokio::time::sleep(SWITCH).await;
+        }
+    }
 }
 
 impl Worker {
@@ -68,22 +95,65 @@ impl Worker {
             () = cancel.cancelled() => return Ok(()),
             started = self.start_outbox() => started?,
         };
-        let consumer = tokio::select! {
-            () = cancel.cancelled() => None,
-            started = self.start_consumer() => Some(started?),
-        };
-        if let Some(consumer) = consumer {
-            ready.notify();
-            tokio::join!(
-                vh_gear_support::consumer::keep(consumer, self.sweep_interval, &cancel, || {
-                    self.start_consumer()
-                }),
-                self.keep_publishing(&self.consumption.changed, &cancel),
-                self.keep_working(&cancel),
-            );
-        }
+        let counted = self.count_while_on(&cancel, ready).await;
         outbox.stop().await;
+        counted
+    }
+
+    /// Counts whenever the engine is switched on, until `cancel`.
+    async fn count_while_on(
+        &self,
+        cancel: &CancellationToken,
+        ready: ReadySignal,
+    ) -> anyhow::Result<()> {
+        let mut ready = Some(ready);
+        if self.switch.is_off().await {
+            // The server is ready without the engine: voting goes on.
+            ready.take().into_iter().for_each(ReadySignal::notify);
+        }
+        while cancel
+            .run_until_cancelled(self.switch.turned(false))
+            .await
+            .is_some()
+        {
+            let Some(consumer) = self.consumer(cancel).await? else {
+                break;
+            };
+            ready.take().into_iter().for_each(ReadySignal::notify);
+            tracing::info!("the Results Engine counts");
+            self.count(consumer, cancel).await;
+        }
         Ok(())
+    }
+
+    /// A started consumer; none when the server shuts down meanwhile.
+    async fn consumer(&self, cancel: &CancellationToken) -> anyhow::Result<Option<Running>> {
+        cancel
+            .run_until_cancelled(self.start_consumer())
+            .await
+            .transpose()
+    }
+
+    /// Counts until `cancel` or until the engine is switched off.
+    async fn count(&self, consumer: Running, cancel: &CancellationToken) {
+        let running = cancel.child_token();
+        tokio::join!(
+            vh_gear_support::consumer::keep(consumer, self.sweep_interval, &running, || {
+                self.start_consumer()
+            }),
+            self.keep_publishing(&self.consumption.changed, &running),
+            self.keep_working(&running),
+            async {
+                if running
+                    .run_until_cancelled(self.switch.turned(true))
+                    .await
+                    .is_some()
+                {
+                    tracing::warn!("the Results Engine is switched off");
+                    running.cancel();
+                }
+            },
+        );
     }
 
     async fn keep_publishing(&self, changed: &Notify, cancel: &CancellationToken) {
@@ -130,3 +200,7 @@ fn log(what: &str, done: Result<(), CanonicalError>) {
         tracing::warn!(error = %err, "{what} failed");
     }
 }
+
+#[cfg(test)]
+#[path = "worker_tests.rs"]
+mod worker_tests;

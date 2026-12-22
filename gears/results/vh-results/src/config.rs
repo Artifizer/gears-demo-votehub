@@ -1,5 +1,6 @@
 //! Configuration of the Results Engine gear (`gears.results.config`).
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -20,6 +21,9 @@ pub struct ResultsConfig {
     /// How often the figures are compared with Election Manager and Ballot Box, for
     /// events that never arrived.
     pub sweep_interval_secs: u64,
+    /// For the recovery demo (DESIGN §8.3): while this file exists the engine counts
+    /// nothing, and afterwards it goes on where it stopped. Not set, it always counts.
+    pub stop_file: Option<PathBuf>,
 }
 
 impl Default for ResultsConfig {
@@ -29,6 +33,7 @@ impl Default for ResultsConfig {
             service_subject_id: Uuid::nil(),
             min_secret_ballots: 3,
             sweep_interval_secs: 15,
+            stop_file: None,
         }
     }
 }
