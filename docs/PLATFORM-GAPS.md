@@ -271,9 +271,11 @@ The [phase 6 findings](#found-while-wiring-phase-6), all worked around in VoteHu
   consume with exactly-once effects and must resume after restart and scale out with a
   stable group id (DESIGN §11.2, recovery demo of PLAN phase 8).
 * **Component to change.** Event Broker (Types Registry provisioning of groups, JOIN).
-* **VoteHub workaround.** Each gear creates an anonymous group once and stores its id
-  (not built yet). Only the principal that created an anonymous group may join or delete
-  it, so each consumer needs a service identity that survives restarts.
+* **VoteHub workaround.** Each gear creates an anonymous group once and stores its id;
+  the Results Engine does. Only the principal that created an anonymous group may join or delete
+  it, so each consumer needs a service identity that survives restarts. A subscription
+  keeps the tenants it was authorized for up to a minute, so events of tenants created
+  meanwhile never arrive; a periodic comparison with the source gears makes up for it.
 * **Upstream.** gears-rust#5702; explicitly left out of Platform 1.0 (its update of
   2026-12-03).
 

@@ -144,7 +144,12 @@ group answers `501` (constructorfabric/gears-rust#5702). Until it lands, each ge
 creates an anonymous group (`POST /v1/consumer-groups`) under its service principal on
 first start, stores the minted id in its own schema, and reuses it after restarts, as
 the broker's API describes for anonymous fleets. Switching to the named id later needs
-the stored offsets copied to the new group (*to confirm*).
+the stored offsets copied to the new group (*to confirm*). The Results Engine works this
+way (`vh_results_consumer_groups`).
+
+The broker fixes the tenants a consumer hears for up to a minute, so the events of an
+organization created meanwhile are passed over. The Results Engine finds them by comparing
+its figures with Election Manager and Ballot Box (`sweep_interval_secs`).
 
 ### 4.2 Idempotent consumers and offsets
 
@@ -152,7 +157,7 @@ Delivery is at-least-once, and the SDK states that event ids are not unique acro
 producers. VoteHub mints a fresh UUIDv4 per event, and each consumer handles an event in
 one database transaction that:
 
-1. inserts `processed_events(consumer, event_id)` — a conflict means "already applied",
+1. inserts `processed_events(event_id)` — a conflict means "already applied",
    so the handler commits nothing else and reports success;
 2. applies the effect (turnout and tally counters, delivery rows, release-gate state);
 3. commits the partition offset in the same transaction through the SDK's
@@ -168,21 +173,22 @@ sequenceDiagram
     participant DB as vh_results
     EB->>RE: event accepted (id E, partition p, sequence s)
     RE->>DB: BEGIN
-    RE->>DB: INSERT processed_events(results.engine, E) — conflict ⇒ COMMIT, done
+    RE->>DB: INSERT processed_events(E) — conflict ⇒ COMMIT, done
     RE->>DB: UPDATE turnout / tallies; mark election dirty
     RE->>DB: commit offset (p, s)
     RE->>DB: COMMIT
 ```
 
-On `elections.closed`, Results Engine waits until it has consumed the `ballots` topic up
-to the close before reconciling (DESIGN §8.2).
+On `elections.closed`, Results Engine waits up to ten seconds for the events of the last
+ballots, then compares its totals with Ballot Box and counts the stored ballots if they
+differ (DESIGN §8.2).
 
 ### 4.3 Publishing now
 
 Election Manager is the first producer. Its outbox delivers `elections.lifecycle` and
 `elections.invitations` as the gear's service identity. Ballot Box delivers
-`ballot_box.ballots` in the same way; on Postgres both use the same outbox tables, each
-with its own queue. The broker asks the PDP twice per
+`ballot_box.ballots` and the Results Engine `results.live` and `results.outcomes` in the
+same way; on Postgres they share the outbox tables, each with its own queue. The broker asks the PDP twice per
 event: may this identity publish in the event's tenant, and may it publish this event type.
 An event refused by the PDP goes to the outbox's dead letters
 (`toolkit_outbox_dead_letters`) and is not retried, while the request that caused it has
@@ -198,9 +204,7 @@ enqueues one update per applicable type in one transaction, with the election's 
 incremented. That bounds the stream to **at most 4 updates per second per election**,
 each carrying **absolute figures**, so 10,000 ballots in minutes do not flood browsers
 (VH-NFR-PERF-002). `seq` is stored with the counters so it keeps increasing across
-restarts (DESIGN §7.3 does not list the column yet; added in phase 5). With replicas, one
-flusher per election must run at a time (Cluster leader or row lock; *to confirm* in
-phase 7).
+restarts (DESIGN §7.3). With replicas, the election's `revision` lets one flusher win.
 
 ### 5.2 Audiences per event type
 
@@ -297,6 +301,9 @@ consumers. Phase 5 adds the schema files and their registration; phase 6 gives t
 fake MSW stream with the real shapes; phase 7 links `cf-gears-event-broker` and
 `cf-gears-event-broker-sdk`, the outbox producers, the consumers with `processed_events`,
 and switches the SPA to Event Broker SSE.
+
+Built: the producers of three gears and the Results Engine's consumer. The SPA does not
+subscribe yet; it asks `live-state` every two seconds.
 
 ## 8. Testing
 

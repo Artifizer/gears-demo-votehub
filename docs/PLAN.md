@@ -26,7 +26,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 - [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control, CredStore's Vault plugin and the maintainers' review open)
 - [x] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, [`docs/api/openapi.json`](api/openapi.json) (stubs answer `501` after their PEP call)
 - [x] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-access`, `vh-licensing`
-- [ ] 7 — Business gears: Election Manager, Ballot Box, Results Engine, Notification Manager, methods, Product Admin
+- [ ] 7 — Business gears: methods, Election Manager, Ballot Box and Results Engine built; live updates in the browser, Notification Manager, Product Admin open
 - [ ] 8 — Integration, demo and hardening: mock → live, scenario e2e, recovery demo, Helm on Kubernetes
 - [ ] 9 — Production frontend: `apps/web` (future)
 
@@ -276,19 +276,29 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 - [x] **Election Manager** — lifecycle, scheduler, sending to Resource Group groups,
       eligibility snapshot, per-voter `invited` events, licence checks; its screens in
       Vote Admin and the user panel are live
-  - [ ] release after reconciliation: refused until the Results Engine exists
+  - [x] release after reconciliation: refused until the Results Engine reports that the
+        totals match
   - [ ] election collections and managers scoped to them
         ([authorization.md](arch/authorization.md#6-interim-state-vs-target))
   - [ ] demo elections in `config/demo-data.json`, once ballots can be cast
 - [x] **Ballot Box** — acceptance, uniqueness, the plan's voter limit, open and sealed
       ballots, outbox; the voting panel and *My votes* are live
   - [ ] optional questions (VH-QST-010): every question must be answered for now
-  - [ ] reading stored ballots: the contract is there, its role comes with the Results
-        Engine
-- [ ] **Results Engine** — exactly-once turnout/tallies, reconciliation, quorum, release
-      gate, dashboards
-- [ ] **Live updates** on `results.live` (coalesced), `live-state` API; SPA switched from
-      the fake stream to Event Broker SSE
+  - [x] reading stored ballots, for the Results Engine's identity only
+- [x] Code review of the two gears: every member of a large group is invited, the voter
+      list has its own permission, the licence count survives concurrent changes, an
+      election extended at the last moment stays open, 1,000 options at most so that every
+      ballot's event fits into Event Broker
+- [x] **Results Engine** — turnout and tallies counted once per event, reconciliation with
+      Ballot Box, quorum, release gate, results hidden for fewer than 3 secret ballots; its
+      figures in Vote Admin and the results in the user panel are live
+  - [ ] export of released results (VH-RES-016, after the MVP): answers `501`
+  - [ ] results over time on the overview: *Ballots per day* is still a mock
+- [ ] **Live updates** (next) in the browser through Event Broker SSE
+  - [x] `results.live` published, at most four updates per second and election;
+        `live-state` API
+  - [ ] SPA subscribes: until then it asks `live-state` every two seconds, and voters see
+        results after the release only, also of elections with live results
 - [ ] **Notification Manager** — webhooks via OAGW + CredStore, delivery history, emails
 - [ ] **Product Admin** — registry and admin contracts in every gear
 

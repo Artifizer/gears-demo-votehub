@@ -88,11 +88,12 @@ and counts turnout exactly once ([events-and-live-updates.md](events-and-live-up
 
 ### 3.3 Close and sealed-ballot streaming
 
-On `elections.closed`, Results Engine drains the `ballots` topic up to the close, then
+On `elections.closed`, Results Engine waits for the events of the last ballots, then
 pulls sealed ballots through Ballot Box's contract `sealed_ballots(election)`:
 
 * the call is allowed only for Results Engine's service principal (PEP: `list`
-  on `gts.vh.votehub.ballot_box.sealed_ballot.v1~`, which no role has yet) and only for a `closed` election;
+  on `gts.vh.votehub.ballot_box.sealed_ballot.v1~`, held by `results_service` alone) and, for secret
+  ballots, only once the election is closed;
 * it pages through the ballots in **random order**, that of their random UUIDv4 ids, never
   in insertion order;
 * the stream carries no voter, receipt or timestamp.
@@ -117,8 +118,8 @@ The outcome is stored as `reconciliation_status` and published as
 In secret elections, any breakdown with fewer than *k* ballots is suppressed in results,
 exports, webhooks and admin views (VH-ANO-013). *k* = **3**, a deployment setting, not
 per organization (PRD D5); a tenant cannot lower it. Suppressed cells show "fewer than
-*k*", not a number. How "breakdown" applies to an election whose whole result has fewer
-than *k* ballots is an open point (§8).
+*k*", not a number. An election with fewer than *k* secret ballots shows its turnout and quorum and
+no tallies at all; once *k* ballots were cast the tallies are shown whole.
 
 ## 4. What never contains ballot choices
 
@@ -168,8 +169,9 @@ Other limits stated plainly:
 
 Ballot Box stores and publishes as described here. `testing/e2e/events.py`, part of `make
 e2e` and of CI, casts a secret ballot and searches the logs, the broker and every database
-for the choice: only `ballots_sealed` may hold it. The parts of the Results Engine (§3.2 to
-§3.5) and the export and admin checks follow with those gears.
+for the choice: only `ballots_sealed` and, after closing, the Results Engine's tallies may hold
+it. The Results Engine counts as described here; the export and admin checks follow with those
+gears.
 
 ### Tests
 
@@ -186,9 +188,6 @@ for the choice: only `ballots_sealed` may hold it. The parts of the Results Engi
 
 ## 8. Open points
 
-* What "breakdown" covers for small elections: whether the overall tally of a secret
-  election with fewer than *k* ballots is suppressed too (PRD VH-ANO-013 says "any
-  breakdown"). To decide in phase 5 with the Results Engine contract.
 * How the trace-attribute allow-list is enforced (lint, wrapper macro or review).
 * RBAC timing affects who can call what, not the separation itself
   ([DESIGN §17](../DESIGN.md#17-open-design-questions) #1).

@@ -423,10 +423,12 @@ same is told so.
 
 | Table | Key columns |
 |-------|-------------|
-| `processed_events` | consumer, event_id — written in the same transaction as the counter update (exactly-once effect) |
-| `turnout` | election_id, accepted, by_hour buckets, seq (monotonic per election, carried by live updates) |
-| `tallies` | election_id, question_id, option_key, count (open elections, live) |
-| `results` | election_id, tallies_json, accepted_total, eligible_total, quorum_met, reconciled_at, reconciliation_status, released_at |
+| `processed_events` | event_id — written in the same transaction as the figures (exactly-once effect) |
+| `figures` | election_id, owner_tenant_id, phase, eligible and accepted totals, `seq` (monotonic per election, carried by live updates), the compared totals and their outcome, reconciled_at, released_at; a revision guards concurrent changes |
+| `turnout_hours` | election_id, hour, accepted |
+| `tallies` | election_id, question_id, what the voting method counted (open ballots while voting, secret ones at close) |
+| `consumer_groups` | the id of the anonymous consumer group (§17 #6) |
+| `evbk_consumer_offsets` | the broker SDK's offsets, committed with the figures |
 
 ### 7.4 Notification Manager (`vh_notifications`)
 
@@ -488,16 +490,19 @@ with Ballot Box's, not with the events before the close.
    open elections). It then publishes live updates that dashboards receive through Event
    Broker (§8.5) — no polling.
 2. On `election.closed`, Results Engine:
-   * waits until it has consumed up to the closing offset,
+   * waits up to ten seconds for the events of the last ballots,
    * for **secret** elections, pulls the sealed ballots from Ballot Box (contract
      `sealed_ballots(election)`, streamed in random order) and counts them with the
-     method plugins,
+     method plugins; if the count of an **open** election differs from Ballot Box's, it
+     counts the stored ballots again: they are the record, events only announce them,
    * **reconciles**: its accepted total must equal Ballot Box's participation count and
      (secret) sealed-ballot count; tally sums must equal ballots × questions answered,
    * evaluates **quorum** against `eligible_total` from the snapshot,
-   * stores `results` with `reconciliation_status`.
-3. The manager reviews and **releases**; Election Manager checks reconciliation passed,
-   sets `released`, emits `election.released`.
+   * stores the outcome. A ballot that is announced later clears it, and the election is
+     counted again.
+3. The manager reviews and **releases**; Election Manager asks Results Engine, in the
+   manager's name, whether the totals match (`400` `NOT_RECONCILED` or `RESULTS_MISMATCH`
+   otherwise), sets `released`, emits `election.released`.
 4. Notification Manager posts the result summary to the tenant's webhook endpoints.
 
 ### 8.3 Recovery demo
@@ -507,6 +512,11 @@ Box keeps accepting — acceptances sit in its outbox and in Event Broker. On re
 consumer resumes from its committed offset; duplicates (redelivery) hit
 `processed_events` and are skipped. The dashboard shows turnout catching up to Ballot
 Box's count; reconciliation at close proves no double counting.
+
+An event that never arrives is repaired too: every `sweep_interval_secs` the engine
+compares its open elections with Election Manager and Ballot Box and recounts those that
+differ. `testing/e2e/events.py` kills the server after a ballot, has every event delivered
+again, and checks both.
 
 ### 8.4 Webhook delivery
 

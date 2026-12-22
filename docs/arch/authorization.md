@@ -170,7 +170,7 @@ Resource types are VoteHub GTS types (vendor `vh`, package `votehub`, namespace 
 | `GET /elections/{id}/ballot-form` | `gts.vh.votehub.ballot_box.ballot_form.v1~` | `get` | `voter`, Admin, Manager (preview) |
 | `POST /elections/{id}/ballots` | `gts.vh.votehub.ballot_box.ballot.v1~` | `cast` | `voter` **and** in snapshot |
 | `GET /me/participations` | `gts.vh.votehub.ballot_box.participation.v1~` | `list` | any user in their own tenant, `voter` where the role applies; Ballot Box reads the caller's rows only. Target: constraint `Eq(owner_id, subject)` |
-| `GET /elections/{id}/live-state`, `/turnout` | `gts.vh.votehub.results.turnout.v1~` | `get` | Admin, Manager, Obs. |
+| `GET /elections/{id}/live-state`, `/turnout`; `GET /turnout` | `gts.vh.votehub.results.turnout.v1~` | `get` | Admin, Manager, Obs. |
 | `GET /elections/{id}/results` (released) | `gts.vh.votehub.results.result.v1~` | `get` | everyone who may `get` or `get_eligible` the election |
 | `GET /elections/{id}/results` (before release) | `gts.vh.votehub.results.result.v1~` | `get_unreleased` | Admin, Manager, Obs. |
 | `GET /overview` | `gts.vh.votehub.results.overview.v1~` | `get` | Admin, Manager, Obs. |
@@ -239,6 +239,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-62616c6c6f74"   # Ballot Box itself
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: ballot_service
+        - subject_id: "00000000-7668-5b42-9538-726573756c74"   # Results Engine itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: results_service
 ```
 
 ## 6. Interim state vs. target
@@ -267,7 +270,9 @@ type, and the caller's groups), `GET/POST /role-assignments` and
 configuration, is the identity Onboarding provisions with. `election_service`, configured the
 same way, is Election Manager's own identity: it reads groups, memberships, role holders and
 the licence of every organization, takes active-election units and publishes election events,
-and nothing else. `ballot_service` is Ballot Box's: it publishes accepted ballots. For an event type the PDP takes the event's tenant from `owner_tenant_id`,
+and nothing else. `ballot_service` is Ballot Box's: it publishes accepted ballots. `results_service` is the
+Results Engine's: it reads elections, their voters and stored ballots, consumes the events of
+both gears and publishes its own; no other role may read stored ballots. For an event type the PDP takes the event's tenant from `owner_tenant_id`,
 which must be within the publisher's reach: the broker sends the publisher's own tenant as
 the context. The PEP code of other gears does
 not change when RBAC replaces the plugin; the role screens then move to RBAC's API.
