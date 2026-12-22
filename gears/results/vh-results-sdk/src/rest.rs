@@ -5,7 +5,9 @@ use toolkit_security::SecurityContext;
 use uuid::Uuid;
 
 use crate::contract::ResultsApi;
-use crate::models::{ElectionResults, Export, LiveState, NewExport, Overview, Turnout};
+use crate::models::{
+    ElectionResults, Export, LiveState, NewExport, Overview, PageQuery, Turnout, TurnoutPage,
+};
 
 /// HTTP projection of [`ResultsApi`].
 #[toolkit::rest_contract(
@@ -29,6 +31,14 @@ pub trait ResultsApiRest: ResultsApi {
         ctx: SecurityContext,
         election_id: Uuid,
     ) -> Result<Turnout, CanonicalError>;
+
+    #[get("/turnout")]
+    #[retryable]
+    async fn list_turnout(
+        &self,
+        ctx: SecurityContext,
+        query: PageQuery,
+    ) -> Result<TurnoutPage, CanonicalError>;
 
     #[get("/elections/{election_id}/results")]
     #[retryable]

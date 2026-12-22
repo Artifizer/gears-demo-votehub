@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
+import { CircleAlert } from "lucide-react"
 import { useLocation, useParams, useSearchParams } from "react-router"
 
+import { ballots, isMocked } from "@/api/ballots"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSession } from "@/lib/session"
-import { api, tenantById } from "@/mocks/api"
+import { tenantById } from "@/mocks/api"
 
 import { BallotFlow } from "./ballot-flow"
-import { SignInRequired, VotingStateScreen } from "./state-screens"
+import { SignInRequired, StateScreen, VotingStateScreen } from "./state-screens"
 import { VoteLayout } from "./vote-layout"
 
 /** Voting panel, `/vote/:electionId` (PRD §5.1). */
@@ -19,7 +21,7 @@ export function VotePage() {
 
   const view = useQuery({
     queryKey: ["vote", user.id, electionId],
-    queryFn: () => api.votingView(user.id, electionId),
+    queryFn: () => ballots.view(user.id, electionId),
     enabled: !signedOut,
     // The ballot is a snapshot of the moment it opened; do not refetch under the voter.
     staleTime: Infinity,
@@ -28,7 +30,7 @@ export function VotePage() {
   const org = view.data?.election ? tenantById(view.data.election.tenantId)?.name : undefined
 
   return (
-    <VoteLayout org={org}>
+    <VoteLayout org={org} mock={isMocked(electionId)}>
       {signedOut ? (
         <SignInRequired returnTo={pathname} />
       ) : view.isPending ? (
@@ -40,7 +42,11 @@ export function VotePage() {
         <BallotFlow key={electionId} election={view.data.election} />
       ) : view.data ? (
         <VotingStateScreen view={view.data} />
-      ) : null}
+      ) : (
+        <StateScreen icon={<CircleAlert />} tone="danger" title="The ballot could not be loaded">
+          <p>{view.error?.message} Try again in a moment.</p>
+        </StateScreen>
+      )}
     </VoteLayout>
   )
 }

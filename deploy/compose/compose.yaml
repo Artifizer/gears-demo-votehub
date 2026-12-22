@@ -8,6 +8,9 @@ name: votehub
 services:
   postgres:
     image: postgres:18.7
+    # Every gear keeps a pool of its own (config/docker.yaml, max_conns), and Keycloak one
+    # more: together over the default of 100.
+    command: ["postgres", "-c", "max_connections=300"]
     environment:
       POSTGRES_DB: votehub
       POSTGRES_USER: votehub
@@ -97,7 +100,8 @@ services:
       - "127.0.0.1:${OPENBAO_PORT:-8073}:8073"
 
   mailpit:
-    # Catches Keycloak mail (confirmation, password reset, invitations).
+    # Catches Keycloak's mail (confirmation, password reset, invitations) and VoteHub's
+    # (invited, reminder, results released).
     image: axllent/mailpit:v1.35.1
     ports:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8075}:8025"

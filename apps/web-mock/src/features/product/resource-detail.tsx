@@ -13,13 +13,13 @@ import { Meter, personName } from "@/features/admin/common"
 import { StatusBadge } from "@/features/elections/election-meta"
 import { number, percent, relativeTime } from "@/lib/format"
 import { subtree } from "@/mocks/admin-api"
-import { tenantById } from "@/mocks/api"
-import { elections, tenants } from "@/mocks/data"
+import { tenants } from "@/mocks/data"
 import type { Row } from "@/mocks/product-api"
+import type { ElectionStatus } from "@/mocks/types"
 
 import { ChangePlanDialog, EditMetadataDialog } from "./edit-dialogs"
 import { FieldValue } from "./field-value"
-import { useCanWrite, useProductAudit, useResource } from "./queries"
+import { useCanWrite, useResource, useResourceHistory, useResourceList } from "./queries"
 import { resourceDef, type ResourceDef } from "./registry"
 
 /** A generated detail page: every registered field, read-only unless the gear marks it editable. */
@@ -43,6 +43,8 @@ export function ResourceDetailPage() {
     )
 
   const hasEditable = def.fields.some((f) => f.editable)
+  // Tenants, users and collections are changed in their own gears, not here.
+  const hasHistory = def.mock || hasEditable || def.key === "licenses"
 
   return (
     <div className="space-y-6">
@@ -98,7 +100,7 @@ export function ResourceDetailPage() {
             <CardHeader>
               <CardTitle>Details</CardTitle>
               <CardDescription>
-                {def.mock ? `From the ${def.gear} admin-resource schema.` : `Read from ${def.gear}.`}
+                {`Read from ${def.gear}.`}
                 {hasEditable && " Fields marked editable can be changed with a reason."}
               </CardDescription>
             </CardHeader>
@@ -122,11 +124,11 @@ export function ResourceDetailPage() {
               </dl>
             </CardContent>
           </Card>
-          <Related def={def} row={row} />
+          {def.key === "tenants" && <Related row={row} />}
         </div>
         <aside className="space-y-6">
           <Summary def={def} row={row} />
-          {def.mock && <HistoryCard def={def} id={row.id} />}
+          {hasHistory && <HistoryCard def={def} id={row.id} />}
         </aside>
       </div>
     </div>
@@ -136,8 +138,8 @@ export function ResourceDetailPage() {
 function Summary({ def, row }: { def: ResourceDef; row: Row }) {
   if (def.key === "elections") {
     const voted = Number(row.voted)
-    const eligible = Number(row.eligible)
-    const limit = Number(row.voterLimit)
+    const eligible = Number(row.eligible ?? 0)
+    const limit = Number(row.voterLimit ?? 0)
     return (
       <Card>
         <CardHeader>
@@ -159,10 +161,10 @@ function Summary({ def, row }: { def: ResourceDef; row: Row }) {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Electorate against the limit</span>
               <span className="tabular font-medium">
-                {number(eligible)} / {number(limit)}
+                {number(eligible)} / {limit ? number(limit) : "—"}
               </span>
             </div>
-            <Meter value={eligible} max={limit} />
+            <Meter value={eligible} max={limit || 1} />
           </div>
         </CardContent>
       </Card>
@@ -187,7 +189,7 @@ function Summary({ def, row }: { def: ResourceDef; row: Row }) {
       </Card>
     )
   }
-  if (def.key === "tenants" && row.kind === "university" && def.mock) {
+  if (def.key === "tenants" && row.kind === "university" && row.plan) {
     return (
       <Card>
         <CardHeader>
@@ -208,10 +210,10 @@ function Summary({ def, row }: { def: ResourceDef; row: Row }) {
   return null
 }
 
-function Related({ def, row }: { def: ResourceDef; row: Row }) {
-  if (def.key !== "tenants") return null
+function Related({ row }: { row: Row }) {
   const children = tenants.filter((t) => t.parentId === row.id)
-  const own = elections.filter((e) => subtree(row.id).includes(e.tenantId))
+  const elections = useResourceList("elections")
+  const own = (elections.data ?? []).filter((e) => subtree(row.id).includes(String(e.tenantId)))
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <RelatedCard title="Sub-tenants" icon={<Building2 />} empty="No faculties">
@@ -219,14 +221,14 @@ function Related({ def, row }: { def: ResourceDef; row: Row }) {
           <RelatedLink key={t.id} to={`/product/tenants/${t.id}`} title={t.name} sub={t.id} />
         ))}
       </RelatedCard>
-      <RelatedCard title="Elections" mock icon={<Vote />} empty="No elections in this demo seed">
+      <RelatedCard title="Elections" icon={<Vote />} empty={elections.isPending ? "Loading…" : "No elections"}>
         {own.slice(0, 6).map((e) => (
           <RelatedLink
             key={e.id}
             to={`/product/elections/${e.id}`}
-            title={e.title}
-            sub={tenantById(e.tenantId)?.name}
-            end={<StatusBadge status={e.status} />}
+            title={String(e.title)}
+            sub={String(e.tenant)}
+            end={<StatusBadge status={e.status as ElectionStatus} />}
           />
         ))}
       </RelatedCard>
@@ -234,7 +236,7 @@ function Related({ def, row }: { def: ResourceDef; row: Row }) {
   )
 }
 
-function RelatedCard({ title, icon, empty, mock, children }: { title: string; mock?: boolean; icon: ReactNode; empty: string; children: ReactNode[] }) {
+function RelatedCard({ title, icon, empty, children }: { title: string; icon: ReactNode; empty: string; children: ReactNode[] }) {
   return (
     <Card>
       <CardHeader>
@@ -244,7 +246,6 @@ function RelatedCard({ title, icon, empty, mock, children }: { title: string; mo
           <Badge variant="secondary" className="tabular">
             {children.length}
           </Badge>
-          {mock && <MockBadge />}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-1">
@@ -267,8 +268,7 @@ function RelatedLink({ to, title, sub, end }: { to: string; title: string; sub?:
 }
 
 function HistoryCard({ def, id }: { def: ResourceDef; id: string }) {
-  const { data } = useProductAudit()
-  const records = data?.filter((r) => r.resource === def.key && r.resourceId === id) ?? []
+  const records = useResourceHistory(def.key, id).data ?? []
   return (
     <Card>
       <CardHeader>
@@ -289,6 +289,7 @@ function HistoryCard({ def, id }: { def: ResourceDef; id: string }) {
                   {personName(r.actorId)} · {relativeTime(r.at)}
                 </p>
                 <p className="text-xs italic text-muted-foreground">“{r.reason}”</p>
+                {r.error && <p className="text-xs text-destructive">{r.error}</p>}
               </li>
             ))}
           </ol>

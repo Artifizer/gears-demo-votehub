@@ -42,6 +42,9 @@ Chosen option 1.
   permission in the election's tenant, freezes the snapshot, and emits one
   `elections.invited` event per voter for notifications.
 
+*Phase-7 note:* an election is a member of its collection's group and also carries the
+collection id in its own row, because access constraints are applied in the gear's database.
+
 ### Consequences
 
 * Good: groups are shared by RBAC, audiences and the admin UI with no VoteHub storage.

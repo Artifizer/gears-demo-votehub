@@ -12,6 +12,9 @@
       "type": "string",
       "format": "uuid"
     },
+    "name": {
+      "type": "string"
+    },
     "url": {
       "type": "string"
     },
@@ -25,7 +28,16 @@
       "type": "boolean"
     },
     "last_delivery_status": {
-      "type": "string"
+      "type": "string",
+      "enum": [
+        "pending",
+        "delivered",
+        "failed"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [

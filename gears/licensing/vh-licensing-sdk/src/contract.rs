@@ -5,8 +5,9 @@
 
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
+use uuid::Uuid;
 
-use crate::models::{Catalog, License, NewAccount, PlanChange};
+use crate::models::{ActiveElection, Catalog, License, NewAccount, PlanChange};
 
 /// Licensing: the catalog and each account's plan (DESIGN §7.6).
 #[toolkit::contract(gear = "licensing", version = "v1")]
@@ -48,4 +49,41 @@ pub trait LicensingApi: Send + Sync {
         ctx: SecurityContext,
         account: NewAccount,
     ) -> Result<License, CanonicalError>;
+
+    /// The licence of the account that `tenant_id` belongs to, for Election Manager
+    /// (internal). PEP: license `get` in the tenant.
+    ///
+    /// # Errors
+    /// `PermissionDenied`.
+    #[idempotency(SafeRead)]
+    async fn get_tenant_license(
+        &self,
+        ctx: SecurityContext,
+        tenant_id: Uuid,
+    ) -> Result<License, CanonicalError>;
+
+    /// Takes one unit of `active_elections` for an election that is about to be scheduled
+    /// or opened, and answers the licence it was taken from (internal, VH-LIC-004).
+    /// Again for the same election: nothing changes. PEP: license `allocate`.
+    ///
+    /// # Errors
+    /// `ResourceExhausted` at the limit, `PermissionDenied`.
+    #[idempotency(IdempotentWrite)]
+    async fn allocate_active_election(
+        &self,
+        ctx: SecurityContext,
+        election: ActiveElection,
+    ) -> Result<License, CanonicalError>;
+
+    /// Returns the unit of an election that closed or went back to draft (internal);
+    /// nothing happens when it holds none. PEP: license `allocate`.
+    ///
+    /// # Errors
+    /// `PermissionDenied`.
+    #[idempotency(IdempotentWrite)]
+    async fn return_active_election(
+        &self,
+        ctx: SecurityContext,
+        election_id: Uuid,
+    ) -> Result<(), CanonicalError>;
 }

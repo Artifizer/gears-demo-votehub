@@ -2,6 +2,8 @@ import { ArrowRight, CalendarClock, CheckCheck, Inbox, Trophy, Vote } from "luci
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
+import { isLive, isMock } from "@/api/mode"
+import { MockBadge } from "@/components/common/mock-badge"
 import { EmptyState, PageHeader, SectionTitle } from "@/components/common/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -13,6 +15,8 @@ import { useSession } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 import { useMyElections, useMyParticipations, useMyResults } from "./queries"
+
+const SHOWS_RESULTS = isMock("elections") || isLive("results")
 
 function greeting() {
   const h = new Date().getHours()
@@ -37,14 +41,17 @@ export function ForYouPage() {
       <PageHeader
         title={`${greeting()}, ${user.name.split(" ")[0]}`}
         description="Elections sent to your groups, newest deadlines first."
-        mock
-        actions={<LiveIndicator />}
+        mock={isMock("elections")}
+        actions={isMock("elections") && <LiveIndicator />}
       />
 
-      <div data-slot="stats" className="grid grid-cols-3 gap-2 sm:gap-4">
+      <div data-slot="stats" className={cn("grid gap-2 sm:gap-4", SHOWS_RESULTS ? "grid-cols-3" : "grid-cols-2")}>
         <Stat icon={<Inbox />} label="Waiting for your vote" value={loading ? undefined : open.length} tone="primary" />
         <Stat icon={<CheckCheck />} label="Votes cast" value={participations.data?.length} />
-        <Stat icon={<Trophy />} label="Results released" value={results.data?.length} />
+        {/* No invented number next to real ones. */}
+        {SHOWS_RESULTS && (
+          <Stat icon={<Trophy />} label="Results released" value={results.data?.length} />
+        )}
       </div>
 
       <section className="space-y-3">
@@ -68,7 +75,8 @@ export function ForYouPage() {
       </section>
 
       <div data-slot="home-aside" className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-3">
+        {/* The server shows voters an election once it has opened. */}
+        {isMock("elections") && <section className="space-y-3">
           <SectionTitle>Coming up</SectionTitle>
           <Card className="py-2">
             <CardContent className="divide-y px-0">
@@ -87,7 +95,7 @@ export function ForYouPage() {
               ))}
             </CardContent>
           </Card>
-        </section>
+        </section>}
 
         <section className="space-y-3">
           <SectionTitle
@@ -99,11 +107,14 @@ export function ForYouPage() {
               </Button>
             }
           >
-            Latest results
+            <span className="flex items-center gap-2">
+              Latest results {isMock("results") && <MockBadge />}
+            </span>
           </SectionTitle>
           <Card className="py-2">
             <CardContent className="divide-y px-0">
-              {results.data?.map(({ election, result }) => (
+              {results.data?.length === 0 && <p className="px-6 py-4 text-sm text-muted-foreground">Nothing released yet.</p>}
+              {results.data?.slice(0, 5).map(({ election, result }) => (
                 <Link
                   key={election.id}
                   to={`/me/results#${election.id}`}
@@ -115,7 +126,8 @@ export function ForYouPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{election.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      Released {relativeTime(result.releasedAt)} · {percent(result.turnout, election.eligibleCount)} turnout
+                      {result.releasedAt && `Released ${relativeTime(result.releasedAt)} · `}
+                      {percent(result.turnout, result.eligible ?? election.eligibleCount)} turnout
                     </p>
                   </div>
                   <ArrowRight className="size-4 text-muted-foreground" />

@@ -1,7 +1,7 @@
 // Joins the real organizations and groups with the mocked elections. The mock keeps its
 // records in memory and its screens look tenants and groups up there; once a user is
 // signed in for real, this module puts the real ones in and moves the demo elections to
-// them. It disappears with the mocks in plan phase 7.
+// them. The mocked elections show only in mock mode.
 
 import { audit, collections, directory, groupRoles, webhooks } from "@/mocks/admin-data"
 import { elections, groups, participations, tenants, users } from "@/mocks/data"

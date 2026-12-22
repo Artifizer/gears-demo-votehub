@@ -16,11 +16,26 @@
       "type": "string",
       "format": "uuid"
     },
+    "webhook_name": {
+      "type": "string"
+    },
     "event_type": {
       "type": "string"
     },
+    "election_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "test": {
+      "type": "boolean"
+    },
     "status": {
-      "type": "string"
+      "type": "string",
+      "enum": [
+        "pending",
+        "delivered",
+        "failed"
+      ]
     },
     "attempts": {
       "type": "integer",
@@ -29,6 +44,14 @@
     "response_status": {
       "type": "integer",
       "minimum": 0
+    },
+    "last_attempt_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [

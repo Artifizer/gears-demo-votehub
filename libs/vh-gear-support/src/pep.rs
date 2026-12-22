@@ -16,6 +16,33 @@ pub const ACCESS_DENIED: &str = "ACCESS_DENIED";
 /// business row carries `owner_tenant_id`) and the row id.
 pub const RESOURCE_PROPERTIES: &[&str] = &["owner_tenant_id", "id"];
 
+/// Property that names the election collection of a row.
+pub const COLLECTION_ID: &str = "collection_id";
+
+/// Properties of the resource types whose rows belong to an election collection: a manager
+/// may be limited to some collections (docs/arch/authorization.md §2.2).
+pub const COLLECTED_PROPERTIES: &[&str] = &["owner_tenant_id", "id", COLLECTION_ID];
+
+/// Whether `scope` permits a row of the tenant and the collection.
+#[must_use]
+pub fn permits_in_collection(
+    scope: &AccessScope,
+    owner_tenant_id: Uuid,
+    collection_id: Option<Uuid>,
+) -> bool {
+    scope.is_unconstrained()
+        || scope.constraints().iter().any(|constraint| {
+            constraint.filters().iter().all(|filter| {
+                let value = match filter.property() {
+                    pep_properties::OWNER_TENANT_ID => Some(owner_tenant_id),
+                    COLLECTION_ID => collection_id,
+                    _ => None,
+                };
+                value.is_some_and(|value| filter.uuid_values().contains(&value))
+            })
+        })
+}
+
 /// Asks the PDP whether `ctx` may perform `action` on `resource` (one row when
 /// `resource_id` is given) and returns the permitted scope.
 ///
@@ -73,5 +100,51 @@ fn to_canonical(
             resource.name()
         ))
         .create(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use toolkit_security::access_scope::{ScopeConstraint, ScopeFilter};
+
+    use super::*;
+
+    #[test]
+    fn a_collection_counts_together_with_its_tenant() {
+        let id = Uuid::from_u128;
+        let scope = AccessScope::from_constraints(vec![
+            ScopeConstraint::new(vec![ScopeFilter::in_uuids(
+                pep_properties::OWNER_TENANT_ID,
+                vec![id(1)],
+            )]),
+            ScopeConstraint::new(vec![
+                ScopeFilter::in_uuids(pep_properties::OWNER_TENANT_ID, vec![id(2)]),
+                ScopeFilter::eq(COLLECTION_ID, id(20)),
+            ]),
+        ]);
+        for (tenant, collection, permitted) in [
+            (1, None, true),
+            (1, Some(20), true),
+            (2, Some(20), true),
+            (2, Some(21), false),
+            (2, None, false),
+            (3, Some(20), false),
+        ] {
+            assert_eq!(
+                permits_in_collection(&scope, id(tenant), collection.map(id)),
+                permitted,
+                "{tenant} {collection:?}"
+            );
+        }
+        assert!(permits_in_collection(
+            &AccessScope::allow_all(),
+            id(9),
+            None
+        ));
+        assert!(!permits_in_collection(
+            &AccessScope::deny_all(),
+            id(1),
+            None
+        ));
     }
 }

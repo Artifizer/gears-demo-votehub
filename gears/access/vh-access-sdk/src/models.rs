@@ -99,6 +99,10 @@ pub struct NewRoleAssignment {
     pub principal_kind: PrincipalKind,
     /// User or group id.
     pub principal_id: Uuid,
+    /// The one election collection the role is limited to; for `election_manager` only.
+    /// Without it a manager runs every election of the tenant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection_id: Option<Uuid>,
 }
 
 /// A role assignment.
@@ -114,6 +118,9 @@ pub struct RoleAssignment {
     pub principal_kind: PrincipalKind,
     /// User or group id.
     pub principal_id: Uuid,
+    /// The election collection an `election_manager` is limited to, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection_id: Option<Uuid>,
     /// User who assigned it.
     pub assigned_by: Uuid,
     /// When.
@@ -135,6 +142,22 @@ pub struct AssignmentQuery {
     pub tenant_id: Option<String>,
 }
 
+/// A role at a tenant.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, toolkit::QueryParams)]
+pub struct RoleHolderQuery {
+    /// Tenant the role must apply in (a UUID).
+    pub tenant_id: String,
+    /// Name of a tenant role.
+    pub role: String,
+}
+
+/// The users a role applies to in a tenant.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct RoleHolders {
+    /// User ids, each once.
+    pub user_ids: Vec<Uuid>,
+}
+
 /// A tenant where the caller holds a role, directly, through a group or inherited.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct TenantAccess {
@@ -150,6 +173,10 @@ pub struct TenantAccess {
     pub tenant_type: Option<String>,
     /// Roles in effect at the tenant.
     pub roles: Vec<Role>,
+    /// The election collections `election_manager` is limited to here; empty when the
+    /// role is not limited, or not held.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub collections: Vec<Uuid>,
 }
 
 /// A user group the caller belongs to.
@@ -185,13 +212,18 @@ pub struct MyAccess {
 mod api_dto_markers {
     use toolkit::api::api_dto::{RequestApiDto, ResponseApiDto};
 
-    use super::{AssignmentQuery, MyAccess, NewRoleAssignment, RoleAssignment, RoleAssignmentList};
+    use super::{
+        AssignmentQuery, MyAccess, NewRoleAssignment, RoleAssignment, RoleAssignmentList,
+        RoleHolderQuery, RoleHolders,
+    };
 
     impl RequestApiDto for AssignmentQuery {}
     impl RequestApiDto for NewRoleAssignment {}
     impl ResponseApiDto for RoleAssignment {}
     impl ResponseApiDto for RoleAssignmentList {}
     impl ResponseApiDto for MyAccess {}
+    impl RequestApiDto for RoleHolderQuery {}
+    impl ResponseApiDto for RoleHolders {}
 }
 
 #[cfg(test)]

@@ -105,8 +105,16 @@ pub struct NewQuestion {
     /// Method configuration, validated against the method's `config_schema`.
     #[serde(default)]
     pub method_config: Value,
+    /// Whether a ballot must answer it (VH-QST-010).
+    #[serde(default = "required")]
+    pub required: bool,
     /// Options, in display order.
     pub options: Vec<NewOption>,
+}
+
+/// Questions are required unless they say otherwise.
+const fn required() -> bool {
+    true
 }
 
 /// A question of an election.
@@ -122,6 +130,9 @@ pub struct Question {
     pub method_type: String,
     /// Method configuration.
     pub method_config: Value,
+    /// Whether a ballot must answer it.
+    #[serde(default = "required")]
+    pub required: bool,
     /// Options, in display order.
     pub options: Vec<ElectionOption>,
 }
@@ -133,7 +144,8 @@ pub struct Election {
     pub id: Uuid,
     /// Tenant that owns the election.
     pub owner_tenant_id: Uuid,
-    /// Election collection (Resource Group) the election belongs to, if any.
+    /// Election collection (Resource Group) the election belongs to; absent only for one
+    /// made before collections.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collection_group_id: Option<Uuid>,
     /// Title.
@@ -178,7 +190,12 @@ pub struct Election {
 /// A new draft election.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct NewElection {
-    /// Election collection to put the election in (required for an `election_manager`).
+    /// Tenant that owns the election: the organization or one of its faculties; the
+    /// caller's tenant when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_tenant_id: Option<Uuid>,
+    /// Election collection to put the election in, for good: one of the owner tenant or of
+    /// a tenant above it. Default: *General* of the organization.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collection_group_id: Option<Uuid>,
     /// Title.
@@ -204,7 +221,8 @@ pub struct NewElection {
     pub questions: Vec<NewQuestion>,
 }
 
-/// Changes to a draft election; absent fields stay as they are.
+/// Changes to an election; absent fields stay as they are. A scheduled or open election
+/// accepts a new title, description and end time only.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct ElectionPatch {
     /// New title.
@@ -256,6 +274,9 @@ pub struct ElectionSummary {
     pub opens_at: DateTime<Utc>,
     /// End of the voting window.
     pub closes_at: DateTime<Utc>,
+    /// Number of eligible voters, once the snapshot is frozen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eligible_count: Option<u64>,
 }
 
 /// One page of elections.
@@ -353,10 +374,17 @@ pub struct VotingView {
     pub election_id: Uuid,
     /// Tenant that owns the election.
     pub owner_tenant_id: Uuid,
+    /// Title.
+    pub title: String,
+    /// Description.
+    #[serde(default)]
+    pub description: String,
     /// Lifecycle state.
     pub status: ElectionStatus,
     /// Open or secret ballot.
     pub secrecy: Secrecy,
+    /// When voters see results.
+    pub results_visibility: ResultsVisibility,
     /// Start of the voting window.
     pub opens_at: DateTime<Utc>,
     /// End of the voting window.

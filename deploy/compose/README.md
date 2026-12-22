@@ -58,5 +58,6 @@ old volume keeps the old realm, and sign-in fails. This deletes the launcher's d
   over TLS inside the compose network, with a CA the launcher generates
   ([PG-12](../../docs/PLATFORM-GAPS.md#pg-12)).
 * The per-address sign-up limit counts the nginx container as one address.
-* Elections, voting, results, webhooks and audit are mock data in the browser until
-  phase 7.
+* The *Audit* page and *Recent activity* in Vote Admin are mock data.
+* Webhook secrets live in memory ([PG-09](../../docs/PLATFORM-GAPS.md#pg-09)): after a
+  restart of the server, rotate the secret of each webhook.

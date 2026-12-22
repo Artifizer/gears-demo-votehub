@@ -1,11 +1,12 @@
-//! REST projection of [`LicensingApi`] under `/cf/licensing/v1` (DESIGN §12). Account
-//! provisioning is `#[internal]`: Onboarding calls it, the edge does not expose it.
+//! REST projection of [`LicensingApi`] under `/cf/licensing/v1` (DESIGN §12). What
+//! Onboarding and Election Manager call is `#[internal]`: the edge does not expose it.
 
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
+use uuid::Uuid;
 
 use crate::contract::LicensingApi;
-use crate::models::{Catalog, License, NewAccount, PlanChange};
+use crate::models::{ActiveElection, Catalog, License, NewAccount, PlanChange};
 
 /// HTTP projection of [`LicensingApi`].
 #[toolkit::rest_contract(
@@ -36,4 +37,29 @@ pub trait LicensingApiRest: LicensingApi {
         ctx: SecurityContext,
         account: NewAccount,
     ) -> Result<License, CanonicalError>;
+
+    #[get("/tenants/{tenant_id}/license")]
+    #[retryable]
+    #[internal]
+    async fn get_tenant_license(
+        &self,
+        ctx: SecurityContext,
+        tenant_id: Uuid,
+    ) -> Result<License, CanonicalError>;
+
+    #[post("/active-elections")]
+    #[internal]
+    async fn allocate_active_election(
+        &self,
+        ctx: SecurityContext,
+        election: ActiveElection,
+    ) -> Result<License, CanonicalError>;
+
+    #[delete("/active-elections/{election_id}")]
+    #[internal]
+    async fn return_active_election(
+        &self,
+        ctx: SecurityContext,
+        election_id: Uuid,
+    ) -> Result<(), CanonicalError>;
 }

@@ -8,6 +8,7 @@
 //! validates every document with the `gts` crate: a Type Schema against its derivation
 //! chain and an Instance against its type.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -284,6 +285,23 @@ pub fn assert_admin_files(
             "no schema file for {}",
             admin_type.type_id
         );
+        let schema = files
+            .iter()
+            .find(|(path, _)| path.ends_with(&file))
+            .and_then(|(_, text)| serde_json::from_str::<Value>(text).ok())
+            .unwrap_or_default();
+        let described: BTreeSet<&str> = schema["properties"]
+            .as_object()
+            .into_iter()
+            .flat_map(|properties| properties.keys().map(String::as_str))
+            .filter(|name| !["id", "owner_tenant_id"].contains(name))
+            .collect();
+        assert_eq!(
+            described,
+            fields(admin_type),
+            "the schema of {}",
+            admin_type.type_id
+        );
     }
     let instance = format!(
         "{}.json",
@@ -293,4 +311,42 @@ pub fn assert_admin_files(
         names.contains(&instance.as_str()),
         "no provider instance {instance}"
     );
+}
+
+fn fields(of: &crate::admin::AdminType) -> BTreeSet<&'static str> {
+    of.fields.iter().chain(of.details).copied().collect()
+}
+
+/// Asserts that a record shows nothing but the fields of its admin resource type.
+///
+/// # Panics
+/// If it shows another field.
+pub fn assert_shows_only_its_fields(
+    of: &crate::admin::AdminType,
+    item: &vh_product_admin_sdk::models::AdminItem,
+) {
+    let known = fields(of);
+    for name in item
+        .data
+        .as_object()
+        .into_iter()
+        .flat_map(|data| data.keys())
+    {
+        assert!(known.contains(name.as_str()), "{} shows {name}", of.type_id);
+    }
+}
+
+/// An edit by a product administrator of `version`, with `key` as its idempotency key.
+#[must_use]
+pub fn admin_edit(
+    version: u64,
+    key: u128,
+    patch: Value,
+) -> vh_product_admin_sdk::models::AdminUpdate {
+    vh_product_admin_sdk::models::AdminUpdate {
+        patch,
+        reason: "asked for by the customer".to_owned(),
+        version,
+        idempotency_key: uuid::Uuid::from_u128(key),
+    }
 }

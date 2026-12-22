@@ -18,24 +18,40 @@ workspace = true
 [dependencies]
 toolkit-macros = { workspace = true }
 vh-ballot-box-sdk = { workspace = true, features = ["rest-client", "rest-server"] }
-vh-gear-support = { workspace = true }
+vh-elections-sdk = { workspace = true, features = ["rest-client"] }
+vh-gear-support = { workspace = true, features = ["rows"] }
+vh-methods-sdk = { workspace = true }
+vh-product-admin-sdk = { workspace = true }
 
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 authz-resolver-sdk = { workspace = true, features = ["rest-client"] }
 axum = { workspace = true }
+chrono = { workspace = true }
+# `deps`: the gear whose client this gear takes from the `ClientHub`.
+event-broker = { workspace = true }
+event-broker-sdk = { workspace = true, features = ["outbox"] }
 gts = { workspace = true }
+sea-orm = { workspace = true }
+sea-orm-migration = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+toolkit-db = { workspace = true }
 toolkit-gts = { workspace = true }
 toolkit = { workspace = true }
 toolkit-canonical-errors = { workspace = true }
 toolkit-contract = { workspace = true, features = ["runtime-client", "rest-server"] }
+toolkit-odata = { workspace = true }
 toolkit-security = { workspace = true }
 tracing = { workspace = true }
 types-registry-sdk = { workspace = true, features = ["rest-client"] }
 uuid = { workspace = true }
 
 [dev-dependencies]
-tokio = { workspace = true }
+toolkit-db = { workspace = true, features = ["sqlite"] }
+vh-method-multiple = { workspace = true }
+vh-method-rating = { workspace = true }
+vh-method-single = { workspace = true }
 vh-gear-support = { workspace = true, features = ["test-util"] }

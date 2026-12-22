@@ -25,14 +25,17 @@ pub const FILES: &[GtsFile] = vh_gear_support::gts_files![
     "schemas/types/gts.vh.votehub.ballot_box.sealed_ballot.v1~.schema.json",
 ];
 
-/// Admin resource types of this gear (docs/arch/product-administration.md §2), served by
-/// its `AdminResourcesV1` provider; their schemas are in [`FILES`].
-pub const ADMIN_TYPES: &[AdminType] = &[AdminType {
+/// The admin resource type of an election's ballot counter
+/// (docs/arch/product-administration.md §2.2).
+pub const ADMIN_BALLOT_COUNTER: AdminType = AdminType {
     type_id: gts_id!("vh.votehub.admin.ballot_counter.v1~"),
     display_name: "Ballot counters",
     fields: &["election_id", "accepted", "voter_limit"],
+    details: &[],
     editable: &[],
-}];
+    searchable: &[],
+    filterable: &["accepted"],
+};
 
 /// GTS namespace of the gear: names its admin provider instance.
 pub const NAMESPACE: &str = "ballot_box";

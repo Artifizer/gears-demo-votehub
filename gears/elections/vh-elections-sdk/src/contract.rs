@@ -20,7 +20,7 @@ pub trait ElectionsApi: Send + Sync {
     /// Creates a draft election. PEP: election `create`.
     ///
     /// # Errors
-    /// `InvalidArgument` for an invalid definition, `PermissionDenied`, `Unimplemented`.
+    /// `InvalidArgument` for an invalid definition, `PermissionDenied`.
     #[idempotency(NonIdempotentWrite)]
     async fn create_election(
         &self,
@@ -31,7 +31,7 @@ pub trait ElectionsApi: Send + Sync {
     /// Lists the elections the caller may see. PEP: election `list`.
     ///
     /// # Errors
-    /// `InvalidArgument` for an invalid query, `PermissionDenied`, `Unimplemented`.
+    /// `InvalidArgument` for an invalid query, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn list_elections(
         &self,
@@ -42,7 +42,7 @@ pub trait ElectionsApi: Send + Sync {
     /// Reads one election. PEP: election `get`.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_election(
         &self,
@@ -50,10 +50,11 @@ pub trait ElectionsApi: Send + Sync {
         id: Uuid,
     ) -> Result<Election, CanonicalError>;
 
-    /// Changes a draft. PEP: election `update`.
+    /// Changes a draft; title, description and end time also while scheduled or open
+    /// (VH-ELE-004). PEP: election `update`.
     ///
     /// # Errors
-    /// `NotFound`, `FailedPrecondition` unless draft, `PermissionDenied`, `Unimplemented`.
+    /// `InvalidArgument`, `NotFound`, `FailedPrecondition` for a frozen field, `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn update_election(
         &self,
@@ -65,7 +66,7 @@ pub trait ElectionsApi: Send + Sync {
     /// Deletes a draft. PEP: election `delete`.
     ///
     /// # Errors
-    /// `NotFound`, `FailedPrecondition` unless draft, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `FailedPrecondition` unless draft, `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn delete_election(&self, ctx: SecurityContext, id: Uuid) -> Result<(), CanonicalError>;
 
@@ -73,8 +74,7 @@ pub trait ElectionsApi: Send + Sync {
     /// secret ballots). PEP: election `schedule`.
     ///
     /// # Errors
-    /// `FailedPrecondition`, `ResourceExhausted` (licence), `PermissionDenied`,
-    /// `Unimplemented`.
+    /// `FailedPrecondition`, `ResourceExhausted` (licence), `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn schedule_election(
         &self,
@@ -85,7 +85,7 @@ pub trait ElectionsApi: Send + Sync {
     /// Scheduled → draft; frees the active-election slot. PEP: election `unschedule`.
     ///
     /// # Errors
-    /// `FailedPrecondition`, `PermissionDenied`, `Unimplemented`.
+    /// `FailedPrecondition`, `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn unschedule_election(
         &self,
@@ -96,7 +96,7 @@ pub trait ElectionsApi: Send + Sync {
     /// Opens now and freezes the eligibility snapshot. PEP: election `open`.
     ///
     /// # Errors
-    /// `FailedPrecondition`, `PermissionDenied`, `Unimplemented`.
+    /// `FailedPrecondition`, `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn open_election(
         &self,
@@ -107,7 +107,7 @@ pub trait ElectionsApi: Send + Sync {
     /// Closes now. PEP: election `close`.
     ///
     /// # Errors
-    /// `FailedPrecondition`, `PermissionDenied`, `Unimplemented`.
+    /// `FailedPrecondition`, `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn close_election(
         &self,
@@ -118,7 +118,7 @@ pub trait ElectionsApi: Send + Sync {
     /// Releases reconciled results to voters. PEP: election `release`.
     ///
     /// # Errors
-    /// `FailedPrecondition` before reconciliation, `PermissionDenied`, `Unimplemented`.
+    /// `FailedPrecondition` before reconciliation, `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn release_election(
         &self,
@@ -130,7 +130,7 @@ pub trait ElectionsApi: Send + Sync {
     /// `list` when members are asked.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_eligibility(
         &self,
@@ -143,7 +143,7 @@ pub trait ElectionsApi: Send + Sync {
     /// joined with the snapshot.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn my_elections(
         &self,
@@ -151,11 +151,11 @@ pub trait ElectionsApi: Send + Sync {
         query: ListQuery,
     ) -> Result<VoterElectionPage, CanonicalError>;
 
-    /// The frozen definition of an open election, for Ballot Box (internal). PEP:
+    /// The frozen definition of an election that has opened, for Ballot Box (internal). PEP:
     /// election `get_eligible` under the voter's context.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_for_voting(
         &self,
@@ -163,11 +163,11 @@ pub trait ElectionsApi: Send + Sync {
         id: Uuid,
     ) -> Result<VotingView, CanonicalError>;
 
-    /// Whether `user_id` is in the election's snapshot, for Ballot Box (internal). PEP:
-    /// election `get_eligible`.
+    /// Whether the caller, `user_id`, is in the election's snapshot, for Ballot Box
+    /// (internal). PEP: election `get_eligible`.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn is_in_snapshot(
         &self,

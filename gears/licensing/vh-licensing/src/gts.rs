@@ -13,6 +13,7 @@ pub const FILES: &[GtsFile] = vh_gear_support::gts_files![
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.admin.account_plan_list.v1.json",
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.admin.account_plan_update.v1.json",
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.catalog_get.v1.json",
+    "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.license_allocate.v1.json",
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.license_get.v1.json",
     "schemas/instances/gts.cf.toolkit.authz.permission.v1~vh.votehub.licensing.license_update.v1.json",
     "schemas/instances/gts.cf.toolkit.plugins.plugin.v1~vh.votehub.admin.resource_provider.v1~vh.votehub.licensing.admin_provider.v1.json",
@@ -23,21 +24,24 @@ pub const FILES: &[GtsFile] = vh_gear_support::gts_files![
     "schemas/types/gts.vh.votehub.licensing.license.v1~.schema.json",
 ];
 
-/// Admin resource types of this gear (docs/arch/product-administration.md §2), served by
-/// its `AdminResourcesV1` provider; their schemas are in [`FILES`].
-pub const ADMIN_TYPES: &[AdminType] = &[AdminType {
+/// The admin resource type of an account's plan
+/// (docs/arch/product-administration.md §2.2).
+pub const ADMIN_ACCOUNT_PLAN: AdminType = AdminType {
     type_id: gts_id!("vh.votehub.admin.account_plan.v1~"),
     display_name: "Account plans",
     fields: &[
         "plan_id",
-        "overrides",
         "voters_per_election",
         "active_elections",
         "secret_ballots",
         "active_elections_used",
+        "changed_at",
     ],
+    details: &["overrides"],
     editable: &["plan_id", "overrides"],
-}];
+    searchable: &["plan_id"],
+    filterable: &["plan_id", "changed_at"],
+};
 
 /// GTS namespace of the gear: names its admin provider instance.
 pub const NAMESPACE: &str = "licensing";

@@ -1,5 +1,5 @@
 // In-memory mock of the APIs behind the Vote Admin panel: Election Manager, Results
-// Engine and Notification Manager (phase 7). Users, groups, faculties, roles and the
+// Engine and Notification Manager in mock mode. Users, groups, faculties, roles and the
 // plan come from the server unless their gear is mocked (src/api/admin.ts).
 
 import {
@@ -91,11 +91,11 @@ function canSeeAll(roles: Role[]) {
   return roles.some((r) => r === "tenant_admin" || r === "observer" || r === "auditor")
 }
 
-export type ElectionAction = "open" | "close" | "release" | "duplicate" | "schedule"
+export type ElectionAction = "open" | "close" | "release" | "duplicate" | "schedule" | "unschedule"
 
 export type ElectionInput = Pick<
   Election,
-  "title" | "description" | "tenantId" | "collection" | "opensAt" | "closesAt" | "secrecy" | "resultsVisibility" | "questions" | "groupIds" | "quorumPercent"
+  "title" | "description" | "tenantId" | "collectionId" | "opensAt" | "closesAt" | "secrecy" | "resultsVisibility" | "questions" | "groupIds" | "quorumPercent"
 >
 
 /** A group member; `direct` is false when the membership comes from a nested group. */
@@ -109,15 +109,33 @@ export interface AssignmentRow {
   principal: string
   role: Role
   tenantId: string
+  /** The one election collection a manager's role is limited to. */
+  collectionId?: string
   collections?: string[]
 }
+
+/** An election collection with who is limited to it. */
+export interface CollectionRow {
+  id: string
+  name: string
+  tenantId: string
+  description?: string
+  managers: { id: string; name: string; kind: "user" | "group"; assignmentId?: string }[]
+  electionCount: number
+}
+
+export type AdminApi = typeof adminApi
+
+/** The shortest signing secret Notification Manager takes. */
+export const SECRET_LENGTH = 16
+
+export type NewWebhook = Pick<Webhook, "name" | "url" | "events" | "tenantId"> & { secret: string }
 
 export const adminApi = {
   elections: (orgId: string, userId: string) => {
     const user = users.find((u) => u.id === userId)
     const roles = user?.roles.map((r) => r.role) ?? []
     const scoped = user?.roles.flatMap((r) => r.collections ?? []) ?? []
-    // Real role assignments carry no collections until phase 7: the manager sees them all.
     const unscoped = user?.roles.some((r) => r.role === "election_manager" && !r.collections)
     const ids = subtree(orgId)
     return respond(
@@ -125,7 +143,10 @@ export const adminApi = {
     )
   },
 
-  election: (id: string) => respond(elections.find((e) => e.id === id) ?? null),
+  election: (id: string): Promise<Election | null> => {
+    const e = elections.find((x) => x.id === id)
+    return respond(e ? { ...e, collectionId: collections.find((c) => c.name === e.collection)?.id } : null)
+  },
 
   saveElection: async (userId: string, input: ElectionInput, id?: string) => {
     await latency()
@@ -136,13 +157,15 @@ export const adminApi = {
     }
     if (input.secrecy === "secret" && !plan.secretBallots) throw new ApiError(402, `Secret ballots need a paid plan`)
     const existing = id ? elections.find((e) => e.id === id) : undefined
+    const collection = collections.find((c) => c.id === input.collectionId)?.name ?? existing?.collection ?? "General"
     if (existing) {
-      Object.assign(existing, input, { eligibleCount })
+      Object.assign(existing, input, { eligibleCount, collection })
       record(userId, input.tenantId, "Updated election", input.title)
       return structuredClone(existing)
     }
     const e: Election = {
       ...input,
+      collection,
       id: input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) + "-" + Date.now().toString(36).slice(-4),
       status: "draft",
       eligibleCount,
@@ -183,6 +206,10 @@ export const adminApi = {
         }
         break
       }
+      case "unschedule":
+        e.status = "draft"
+        record(userId, e.tenantId, "Unscheduled election", e.title)
+        break
       case "close":
         e.status = "closed"
         e.closesAt = new Date().toISOString()
@@ -194,7 +221,7 @@ export const adminApi = {
         if (!results.some((r) => r.electionId === e.id)) results.push(resultFor(e))
         record(userId, e.tenantId, "Released results", e.title, undefined, ev("released"))
         for (const w of webhooks.filter((w) => w.enabled && w.events.includes("results.released") && subtree(w.tenantId).includes(e.tenantId))) {
-          deliveries.unshift({ id: `d-${Date.now()}-${w.id}`, webhookId: w.id, event: "results.released", electionId: e.id, status: 200, attempts: 1, durationMs: 90 + Math.round(Math.random() * 120), at: new Date().toISOString() })
+          deliveries.unshift({ id: `d-${Date.now()}-${w.id}`, webhookId: w.id, event: "results.released", electionId: e.id, status: 200, outcome: "delivered", attempts: 1, durationMs: 90 + Math.round(Math.random() * 120), at: new Date().toISOString() })
         }
         break
       }
@@ -202,18 +229,35 @@ export const adminApi = {
     return structuredClone(e)
   },
 
-  collections: (orgId: string) => {
+  collections: (orgId: string): Promise<CollectionRow[]> => {
     const acc = accountOf(orgId)?.id ?? orgId
     return respond(
       collections
         .filter((c) => subtree(acc).includes(c.tenantId))
-        .map((c) => ({ ...c, electionCount: elections.filter((e) => e.collection === c.name && subtree(acc).includes(e.tenantId)).length })),
+        .map(({ managerIds, ...c }) => ({
+          ...c,
+          managers: managerIds.map((id) => ({ id, name: users.find((u) => u.id === id)?.name ?? directory.find((u) => u.id === id)?.name ?? id, kind: "user" as const })),
+          electionCount: elections.filter((e) => e.collection === c.name && subtree(acc).includes(e.tenantId)).length,
+        })),
     )
   },
-  createCollection: async (userId: string, c: Omit<Collection, "id">) => {
+  createCollection: async (userId: string, c: Pick<Collection, "name" | "tenantId">) => {
     await latency()
-    collections.push({ ...c, id: `c-${Date.now()}` })
+    collections.push({ ...c, managerIds: [], id: `c-${Date.now()}` })
     record(userId, c.tenantId, "Created collection", c.name)
+  },
+  renameCollection: async (id: string, name: string) => {
+    await latency()
+    const c = collections.find((x) => x.id === id)
+    if (!c) return
+    for (const e of elections) if (e.collection === c.name) e.collection = name
+    c.name = name
+  },
+  removeCollection: async (id: string) => {
+    await latency()
+    const c = collections.find((x) => x.id === id)
+    if (elections.some((e) => e.collection === c?.name)) throw new ApiError(409, "The collection has elections")
+    collections.splice(0, collections.length, ...collections.filter((x) => x.id !== id))
   },
 
   users: (orgId: string) => respond(directory.filter((u) => subtree(orgId).includes(u.tenantId))),
@@ -302,8 +346,9 @@ export const adminApi = {
       .map((g) => ({ kind: "group" as const, principalId: g.groupId, principal: groups.find((x) => x.id === g.groupId)?.name ?? g.groupId, role: g.role, tenantId: g.tenantId, collections: undefined as string[] | undefined }))
     return respond([...viaGroups, ...direct])
   },
-  assignRole: async (actorId: string, a: { kind: "user" | "group"; principalId: string; role: Role; tenantId: string }) => {
+  assignRole: async (actorId: string, a: { kind: "user" | "group"; principalId: string; role: Role; tenantId: string; collectionId?: string }) => {
     await latency()
+    collections.find((c) => c.id === a.collectionId)?.managerIds.push(a.principalId)
     if (a.kind === "group") groupRoles.push({ groupId: a.principalId, role: a.role, tenantId: a.tenantId })
     else directory.find((u) => u.id === a.principalId)?.roles.push(a.role)
     record(actorId, a.tenantId, "Assigned role", a.principalId, a.role)
@@ -344,8 +389,9 @@ export const adminApi = {
     const ids = webhooks.filter((w) => w.tenantId === (accountOf(orgId)?.id ?? orgId)).map((w) => w.id)
     return respond(deliveries.filter((d) => ids.includes(d.webhookId)))
   },
-  createWebhook: async (actorId: string, w: Omit<Webhook, "id" | "createdAt" | "credentialRef" | "enabled">) => {
+  createWebhook: async (actorId: string, { secret, ...w }: NewWebhook) => {
     await latency()
+    if (secret.length < SECRET_LENGTH) throw new ApiError(400, `The secret needs ${SECRET_LENGTH} characters`)
     const id = `wh-${Date.now()}`
     webhooks.push({ ...w, id, enabled: true, createdAt: new Date().toISOString(), credentialRef: `credstore://${w.tenantId}/webhooks/${id}` })
     record(actorId, w.tenantId, "Created webhook", w.name, w.events.join(", "))
@@ -355,11 +401,19 @@ export const adminApi = {
     const w = webhooks.find((x) => x.id === id)
     if (w) w.enabled = enabled
   },
+  rotateWebhook: async (id: string, secret: string) => {
+    await latency()
+    if (!webhooks.some((w) => w.id === id) || secret.length < SECRET_LENGTH) throw new ApiError(400, "The secret was not changed")
+  },
+  removeWebhook: async (id: string) => {
+    await latency()
+    webhooks.splice(0, webhooks.length, ...webhooks.filter((w) => w.id !== id))
+  },
   testWebhook: async (id: string) => {
     await new Promise((r) => setTimeout(r, 700))
     const ok = Math.random() > 0.2
-    deliveries.unshift({ id: `d-${Date.now()}`, webhookId: id, event: "results.released" as WebhookEvent, electionId: "test", status: ok ? 200 : 502, attempts: 1, durationMs: 80 + Math.round(Math.random() * 300), at: new Date().toISOString() })
-    return ok
+    deliveries.unshift({ id: `d-${Date.now()}`, webhookId: id, event: "results.released" as WebhookEvent, electionId: "test", status: ok ? 200 : 502, outcome: ok ? "delivered" : "failed", attempts: 1, durationMs: 80 + Math.round(Math.random() * 300), at: new Date().toISOString() })
+    return deliveries[0]
   },
 
   audit: (orgId: string) => respond(audit.filter((a) => subtree(accountOf(orgId)?.id ?? orgId).includes(a.tenantId)) as AuditRecord[]),

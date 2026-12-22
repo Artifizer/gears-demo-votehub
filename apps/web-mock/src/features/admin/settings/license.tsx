@@ -65,7 +65,7 @@ export function LicensePage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <p className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase sm:col-span-2">
-              Usage <MockBadge />
+              Usage {isMock("elections") && <MockBadge />}
             </p>
             {meters.map((m) => (
               <div key={m.label} className="space-y-2 rounded-xl border p-4">
@@ -83,7 +83,9 @@ export function LicensePage() {
               <p className="text-xs text-muted-foreground">{usage.secretElections} active secret elections</p>
             </div>
             <div className="space-y-1 rounded-xl border p-4">
-              <p className="text-sm text-muted-foreground">Ballots cast</p>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                Ballots cast {!isMock("elections") && isMock("results") && <MockBadge compact />}
+              </p>
               <p className="tabular text-xl font-semibold">{number(usage.ballotsThisMonth)}</p>
               <p className="text-xs text-muted-foreground">All elections, not metered</p>
             </div>

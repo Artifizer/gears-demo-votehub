@@ -7,7 +7,9 @@ use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 
-use crate::models::{ElectionResults, Export, LiveState, NewExport, Overview, Turnout};
+use crate::models::{
+    ElectionResults, Export, LiveState, NewExport, Overview, PageQuery, Turnout, TurnoutPage,
+};
 
 /// Results Engine: turnout, tallies, reconciliation, release and exports (DESIGN §7.3).
 #[toolkit::contract(gear = "results", version = "v1")]
@@ -15,7 +17,7 @@ pub trait ResultsApi: Send + Sync {
     /// Live figures with their event sequence. PEP: turnout `get`.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound` before the opening, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_live_state(
         &self,
@@ -26,7 +28,7 @@ pub trait ResultsApi: Send + Sync {
     /// Turnout. PEP: turnout `get`.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound` before the opening, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_turnout(
         &self,
@@ -34,11 +36,25 @@ pub trait ResultsApi: Send + Sync {
         election_id: Uuid,
     ) -> Result<Turnout, CanonicalError>;
 
-    /// Results. PEP: result `get` once released, `get_unreleased` before.
+    /// Turnout of every election the caller may follow, in id order. PEP: turnout
+    /// `get`.
     ///
     /// # Errors
-    /// `NotFound`, `FailedPrecondition` before closing, `PermissionDenied`,
-    /// `Unimplemented`.
+    /// `InvalidArgument` for a bad cursor, `PermissionDenied`.
+    #[idempotency(SafeRead)]
+    async fn list_turnout(
+        &self,
+        ctx: SecurityContext,
+        query: PageQuery,
+    ) -> Result<TurnoutPage, CanonicalError>;
+
+    /// Results. PEP: result `get_unreleased` for staff at any stage; `get` for voters
+    /// and auditors once released, or while open when the visibility is `live`. Those
+    /// must also be allowed to see the election.
+    ///
+    /// # Errors
+    /// `NotFound` before the opening, `PermissionDenied`, also for a voter before the
+    /// release.
     #[idempotency(SafeRead)]
     async fn get_results(
         &self,
@@ -49,7 +65,7 @@ pub trait ResultsApi: Send + Sync {
     /// Dashboard figures. PEP: overview `get`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_overview(&self, ctx: SecurityContext) -> Result<Overview, CanonicalError>;
 

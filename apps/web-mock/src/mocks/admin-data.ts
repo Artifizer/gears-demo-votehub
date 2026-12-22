@@ -1,6 +1,6 @@
 // Seed data for the Vote Admin panel: plans, collections, the user directory, webhooks
-// and audit records. In live mode users, groups, faculties, roles and the plan are
-// real platform data (src/api); the rest stays mocked until phase 7.
+// and audit records. In live mode only the audit
+// records are used; everything else is real data (src/api).
 
 import { users } from "./data"
 import { ELECTION_EVENT, type ElectionEventName } from "./gts"
@@ -31,7 +31,7 @@ export interface Collection {
   id: string
   name: string
   tenantId: string
-  description: string
+  description?: string
   managerIds: string[]
 }
 
@@ -123,7 +123,7 @@ export const groupRoles: GroupRoleAssignment[] = [
   { groupId: "g-sg-students", role: "voter", tenantId: "southgate" },
 ]
 
-export type WebhookEvent = "election.opened" | "election.closed" | "results.released" | "election.reconciled"
+export type WebhookEvent = "election.opened" | "election.closed" | "results.released"
 
 export interface Webhook {
   id: string
@@ -153,7 +153,7 @@ export const webhooks: Webhook[] = [
     tenantId: "northbridge",
     name: "Records archive",
     url: "https://archive.northbridge.edu/api/v2/ingest",
-    events: ["results.released", "election.reconciled"],
+    events: ["results.released", "election.closed"],
     enabled: true,
     credentialRef: "credstore://northbridge/webhooks/archive",
     createdAt: at(-45 * DAY),
@@ -163,22 +163,27 @@ export const webhooks: Webhook[] = [
 export interface Delivery {
   id: string
   webhookId: string
+  /** Its name when the event happened, where the server remembers it. */
+  webhook?: string
   event: WebhookEvent
+  /** The election, or "test" for a delivery an admin asked for. */
   electionId: string
-  status: number
+  /** What the endpoint answered last: an HTTP status, or why there was no answer. */
+  status: number | string
+  outcome: "pending" | "delivered" | "failed"
   attempts: number
-  durationMs: number
+  durationMs?: number
   at: string
 }
 
 export const deliveries: Delivery[] = [
-  { id: "d-1", webhookId: "wh-portal", event: "election.opened", electionId: "eng-council-2027", status: 200, attempts: 1, durationMs: 142, at: at(-3 * DAY) },
-  { id: "d-2", webhookId: "wh-portal", event: "election.opened", electionId: "library-hours", status: 200, attempts: 1, durationMs: 98, at: at(-1 * DAY) },
-  { id: "d-3", webhookId: "wh-archive", event: "election.reconciled", electionId: "night-shuttle", status: 503, attempts: 3, durationMs: 5012, at: at(-1 * DAY + 2 * HOUR) },
-  { id: "d-4", webhookId: "wh-archive", event: "election.reconciled", electionId: "night-shuttle", status: 200, attempts: 4, durationMs: 311, at: at(-1 * DAY + 3 * HOUR) },
-  { id: "d-5", webhookId: "wh-portal", event: "results.released", electionId: "cafeteria-menu", status: 200, attempts: 1, durationMs: 120, at: at(-13 * DAY) },
-  { id: "d-6", webhookId: "wh-archive", event: "results.released", electionId: "cafeteria-menu", status: 200, attempts: 1, durationMs: 205, at: at(-13 * DAY) },
-  { id: "d-7", webhookId: "wh-portal", event: "results.released", electionId: "su-president-2026", status: 200, attempts: 1, durationMs: 133, at: at(-32 * DAY) },
+  { id: "d-1", webhookId: "wh-portal", event: "election.opened", electionId: "eng-council-2027", status: 200, outcome: "delivered", attempts: 1, durationMs: 142, at: at(-3 * DAY) },
+  { id: "d-2", webhookId: "wh-portal", event: "election.opened", electionId: "library-hours", status: 200, outcome: "delivered", attempts: 1, durationMs: 98, at: at(-1 * DAY) },
+  { id: "d-3", webhookId: "wh-archive", event: "election.closed", electionId: "night-shuttle", status: 503, outcome: "failed", attempts: 3, durationMs: 5012, at: at(-1 * DAY + 2 * HOUR) },
+  { id: "d-4", webhookId: "wh-archive", event: "election.closed", electionId: "night-shuttle", status: 200, outcome: "delivered", attempts: 4, durationMs: 311, at: at(-1 * DAY + 3 * HOUR) },
+  { id: "d-5", webhookId: "wh-portal", event: "results.released", electionId: "cafeteria-menu", status: 200, outcome: "delivered", attempts: 1, durationMs: 120, at: at(-13 * DAY) },
+  { id: "d-6", webhookId: "wh-archive", event: "results.released", electionId: "cafeteria-menu", status: 200, outcome: "delivered", attempts: 1, durationMs: 205, at: at(-13 * DAY) },
+  { id: "d-7", webhookId: "wh-portal", event: "results.released", electionId: "su-president-2026", status: 200, outcome: "delivered", attempts: 1, durationMs: 133, at: at(-32 * DAY) },
 ]
 
 export interface AuditRecord {
@@ -203,7 +208,7 @@ export const audit: AuditRecord[] = [
   { id: "a-5", at: at(-2 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Assigned role", target: "Daniel Okafor", detail: "election_manager · Faculty councils, Student union" },
   { id: "a-6", at: at(-3 * DAY), actorId: "u-daniel", tenantId: "nb-eng", action: "Opened election", eventType: EV("opened"), target: "Engineering Faculty Council 2027", detail: "Snapshot frozen: 412 voters" },
   { id: "a-7", at: at(-4 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Created group", target: "Student council" },
-  { id: "a-8", at: at(-5 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Updated webhook", target: "Records archive", detail: "Events: results.released, election.reconciled" },
+  { id: "a-8", at: at(-5 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Updated webhook", target: "Records archive", detail: "Events: results.released, election.closed" },
   { id: "a-9", at: at(-6 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Invited user", target: "aisha.ahmed@northbridge.edu" },
   { id: "a-10", at: at(-13 * DAY), actorId: "u-daniel", tenantId: "northbridge", action: "Released results", eventType: EV("released"), target: "Cafeteria menu refresh" },
   { id: "a-11", at: at(-20 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Changed plan", target: "Northbridge University", detail: "Town Hall → Referendum" },

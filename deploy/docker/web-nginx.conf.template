@@ -17,6 +17,17 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # Live updates: an open stream of server-sent events, passed on as they come. The broker
+    # sends a heartbeat every 5 seconds, so the default timeouts do not cut it.
+    location = /cf/event-broker/v1/events:sse {
+        proxy_pass $votehub_api;
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     # How this deployment signs users in (apps/web-mock/src/auth/config.ts).
     location = /config.json {
         default_type application/json;

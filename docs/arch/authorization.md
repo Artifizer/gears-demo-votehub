@@ -54,8 +54,11 @@ Rules (PRD §2):
 Every election belongs to exactly one collection (VH-COL-002), a Resource Group group of
 type `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` whose members are
 elections (`gts.vh.votehub.elections.election.v1~`). The election row stores the
-collection as `collection_group_id` (DESIGN §7.1). An `election_manager` assignment
-names one or more collections; the PDP turns it into a group constraint (§3.2). A
+collection as `collection_group_id` (DESIGN §7.1). An `election_manager` assignment names
+one collection or none, which means all; for several collections there are several
+assignments. The PDP turns it into a constraint on the collection (§3.2). An election
+created without a collection goes to the account's collection *General*, which Election
+Manager creates on demand. A
 `tenant_admin` is not collection-scoped (VH-ROLE-003).
 
 ### 2.3 Permissions as GTS instances
@@ -120,10 +123,11 @@ SDK (`constraints.rs`): `Eq`, `In`, `InGroup`, `InGroupSubtree`, `InTenantSubtre
 | collection-scoped manager | the tenant predicate **and** `In(collection_id, [collection ids])` on the custom property mapped by `#[secure(pep_prop(collection_id = "collection_group_id"))]`, or `InGroup(id, [collection ids])` when the PEP advertises `Capability::GroupMembership` |
 | own rows (participations) | `Eq(owner_id, <subject>)` |
 
-Which group form RBAC emits is **to confirm** (DESIGN §17 #1). The native `InGroup` form
+The Access gear emits the custom-property form; which one RBAC will emit is **to confirm**
+(DESIGN §17 #1). The native `InGroup` form
 needs Resource Group's membership table to be reachable from the gear's queries; the
-custom-property form needs nothing but the column VoteHub already stores. The PEP
-declares both and lets the PDP choose.
+custom-property form needs nothing but the column VoteHub already stores. Election
+Manager and the Results Engine declare the property `collection_id`.
 
 Fail-closed behaviour comes from the SDK: deny → `403`; PDP unreachable →
 `EvaluationFailed` → `503` (`is_pdp_unavailable()`), otherwise `500`; constraints that
@@ -134,7 +138,8 @@ so another tenant's elections are indistinguishable from missing ones (DESIGN §
 
 1. Ballot Box PEP: `gts.vh.votehub.ballot_box.ballot.v1~` / `cast` in the election's
    tenant. Only `voter` holds it.
-2. Election Manager SDK: `is_in_snapshot(election, user)`.
+2. Election Manager SDK: `get_for_voting(election)` in the voter's name, refused outside
+   the snapshot.
 
 Either failing yields `403 not_eligible`. A `tenant_admin` who is not a `voter` fails
 check 1 even if listed in the snapshot (the snapshot itself already filters on the
@@ -163,13 +168,13 @@ Resource types are VoteHub GTS types (vendor `vh`, package `votehub`, namespace 
 | `GET /elections`, `GET /elections/{id}` | `gts.vh.votehub.elections.election.v1~` | `list`, `get` | Admin, Manager, Obs., Aud. |
 | `GET /me/elections`, voting-panel intro | `gts.vh.votehub.elections.election.v1~` | `list_eligible`, `get_eligible` | `voter` (Election Manager joins the snapshot) |
 | `POST /elections` | `gts.vh.votehub.elections.election.v1~` | `create` | Admin, Manager (target collection) |
-| `PATCH`, `DELETE /elections/{id}` (draft only) | `gts.vh.votehub.elections.election.v1~` | `update`, `delete` | Admin, Manager |
+| `PATCH`, `DELETE /elections/{id}` (a scheduled or open election takes a new title, description and end time only) | `gts.vh.votehub.elections.election.v1~` | `update`, `delete` | Admin, Manager |
 | `:schedule`, `:unschedule`, `:open`, `:close`, `:release` | `gts.vh.votehub.elections.election.v1~` | `schedule`, `unschedule`, `open`, `close`, `release` | Admin, Manager |
 | `GET /elections/{id}/eligibility` | `gts.vh.votehub.elections.eligibility.v1~` | `get` (count) / `list` (members) | count: Admin, Manager, Obs.; list: Admin, Manager |
 | `GET /elections/{id}/ballot-form` | `gts.vh.votehub.ballot_box.ballot_form.v1~` | `get` | `voter`, Admin, Manager (preview) |
 | `POST /elections/{id}/ballots` | `gts.vh.votehub.ballot_box.ballot.v1~` | `cast` | `voter` **and** in snapshot |
-| `GET /me/participations` | `gts.vh.votehub.ballot_box.participation.v1~` | `list` | any role; constraint `Eq(owner_id, subject)` |
-| `GET /elections/{id}/live-state`, `/turnout` | `gts.vh.votehub.results.turnout.v1~` | `get` | Admin, Manager, Obs. |
+| `GET /me/participations` | `gts.vh.votehub.ballot_box.participation.v1~` | `list` | any user in their own tenant, `voter` where the role applies; Ballot Box reads the caller's rows only. Target: constraint `Eq(owner_id, subject)` |
+| `GET /elections/{id}/live-state`, `/turnout`; `GET /turnout` | `gts.vh.votehub.results.turnout.v1~` | `get` | Admin, Manager, Obs. |
 | `GET /elections/{id}/results` (released) | `gts.vh.votehub.results.result.v1~` | `get` | everyone who may `get` or `get_eligible` the election |
 | `GET /elections/{id}/results` (before release) | `gts.vh.votehub.results.result.v1~` | `get_unreleased` | Admin, Manager, Obs. |
 | `GET /overview` | `gts.vh.votehub.results.overview.v1~` | `get` | Admin, Manager, Obs. |
@@ -197,7 +202,10 @@ Notes:
   (DESIGN §12). Their role mapping is part of the RBAC configuration (§5).
 * Event Broker publish and consume rights per event type are RBAC rules too
   (DESIGN §11): a dashboard subscription to `results.live` needs the turnout `get`
-  permission; `only_mine` subscriptions need only `voter`.
+  permission; personal events need only `voter` and are limited to `owner_id`. The Access
+  gear answers a subscription with one constraint per event type.
+* `product_admin` and `product_support` also read Resource Group groups and role
+  assignments, for the collections and users of the panel.
 
 ## 5. Configuration
 
@@ -232,6 +240,21 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-61646d696e00"   # platform.admin
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: product_admin
+        - subject_id: "00000000-7668-5b42-9538-656c65637469"   # Election Manager itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: election_service
+        - subject_id: "00000000-7668-5b42-9538-62616c6c6f74"   # Ballot Box itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: ballot_service
+        - subject_id: "00000000-7668-5b42-9538-726573756c74"   # Results Engine itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: results_service
+        - subject_id: "00000000-7668-5b42-9538-6e6f74696679"   # Notification Manager itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: notification_service
+        - subject_id: "00000000-7668-5b42-9538-7061646d696e"   # Product Admin itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin_service
 ```
 
 ## 6. Interim state vs. target
@@ -241,7 +264,7 @@ gears:
 | PDP | `vh-access`, an AuthZ Resolver plugin | RBAC plugin |
 | Role matrix | `gears/access/vh-access/src/domain/policy.rs` | RBAC built-in roles |
 | Assignments | table `vh_access_role_assignments`: role × (user or group) × tenant; product roles in configuration only | RBAC assignments |
-| Collections | none: `election_manager` covers all collections of its tenant | Resource Group + RBAC scope |
+| Collections | an optional `collection_id` on an `election_manager` assignment; collections are Resource Group groups | Resource Group + RBAC scope |
 
 **The Access gear** (`gears/access`) answers every PEP call:
 
@@ -257,7 +280,18 @@ gears:
 Its own API serves Vote Admin: `GET /cf/access/v1/me` (roles per tenant with the tenant's
 type, and the caller's groups), `GET/POST /role-assignments` and
 `DELETE /role-assignments/{id}`. A `platform_operator` grantee, assignable only by
-configuration, is the identity Onboarding provisions with. The PEP code of other gears does
+configuration, is the identity Onboarding provisions with. `election_service`, configured the
+same way, is Election Manager's own identity: it reads groups, memberships, role holders and
+the licence of every organization, takes active-election units and publishes election events,
+and nothing else. `ballot_service` is Ballot Box's: it publishes accepted ballots. `results_service` is the
+Results Engine's: it reads elections, their voters and stored ballots, consumes the events of
+both gears and publishes its own; no other role may read stored ballots. `notification_service`
+is Notification Manager's: it reads elections, results and addresses, keeps webhook secrets
+and consumes events. `product_admin_service` finishes interrupted edits of admin resources.
+`platform_operator` also creates the demo elections.
+ For an event type the PDP takes the event's tenant from `owner_tenant_id`,
+which must be within the publisher's reach: the broker sends the publisher's own tenant as
+the context. The PEP code of other gears does
 not change when RBAC replaces the plugin; the role screens then move to RBAC's API.
 
 ## 7. Testing
@@ -276,6 +310,6 @@ not change when RBAC replaces the plugin; the role screens then move to RBAC's A
 ## 8. Open points
 
 * RBAC and AM-owned groups timing and switch-over criteria: DESIGN §17 #1.
-* Group constraint form for collections (custom property vs. `InGroup`): §17 #1.
+* Which constraint form RBAC emits for collections: §17 #1.
 * Restricting `barrier_mode: ignore` to product roles in the PDP: §17 #1.
 * RBAC configuration format and permission registration: follows gears-rust#4320, #6334.

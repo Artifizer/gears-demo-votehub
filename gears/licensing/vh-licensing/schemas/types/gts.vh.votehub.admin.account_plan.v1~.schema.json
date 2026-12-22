@@ -37,6 +37,10 @@
     "active_elections_used": {
       "type": "integer",
       "minimum": 0
+    },
+    "changed_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [

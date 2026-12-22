@@ -26,6 +26,8 @@ rest-server = ["toolkit-contract/rest-server", "dep:axum", "dep:http"]
 ignored = ["async-trait"]
 
 [dependencies]
+vh-elections-sdk = { workspace = true }
+
 async-trait = { workspace = true }
 chrono = { workspace = true }
 serde = { workspace = true }

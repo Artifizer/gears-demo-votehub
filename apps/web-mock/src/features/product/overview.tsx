@@ -2,6 +2,7 @@ import { Building2, UserPlus, Users, Vote } from "lucide-react"
 import { Link } from "react-router"
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 
+import { isMock } from "@/api/mode"
 import { PageHeader } from "@/components/common/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
@@ -27,7 +28,7 @@ export function ProductOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Overview" description="VoteHub across every tenant, last 30 days." mock />
+      <PageHeader title="Overview" description="VoteHub across every tenant, last 30 days." mock={isMock("product-admin")} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Accounts" icon={<Building2 />} value={data && number(data.tenants)} hint={data && `${data.faculties} faculties below them`} />
@@ -38,12 +39,12 @@ export function ProductOverviewPage() {
           value={data && `${data.electionsActive} / ${data.electionsTotal}`}
           hint="Active (scheduled or open) / total"
         />
-        <StatCard label="Sign-ups" icon={<UserPlus />} value={data && number(total("signups"))} hint="New users, last 30 days" />
+        <StatCard label="Sign-ups" icon={<UserPlus />} value={data && number(total("signups"))} hint="New organizations, last 30 days" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <SeriesCard title="Ballots per day" description={data && `${number(total("ballots"))} ballots in 30 days`} config={ballotsConfig} dataKey="ballots" data={data?.series} />
-        <SeriesCard title="Sign-ups per day" description="New accounts' users and invitations accepted" config={signupsConfig} dataKey="signups" data={data?.series} />
+        <SeriesCard title="Sign-ups per day" description="New organizations, by the day they were created" config={signupsConfig} dataKey="signups" data={data?.series} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_1.4fr]">

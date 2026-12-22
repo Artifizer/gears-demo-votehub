@@ -19,7 +19,7 @@ pub trait ProductAdminApi: Send + Sync {
     /// The admin resource registry. PEP: registry `describe`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn list_resource_types(
         &self,
@@ -29,8 +29,7 @@ pub trait ProductAdminApi: Send + Sync {
     /// Searches resources of one admin type. PEP: `list` on that type.
     ///
     /// # Errors
-    /// `InvalidArgument` for a type outside `gts.vh.votehub.admin.*`, `PermissionDenied`,
-    /// `Unimplemented`.
+    /// `InvalidArgument` for a type outside `gts.vh.votehub.admin.*`, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn search_resources(
         &self,
@@ -42,7 +41,7 @@ pub trait ProductAdminApi: Send + Sync {
     /// Reads one resource. PEP: `get` on its type.
     ///
     /// # Errors
-    /// `InvalidArgument`, `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `InvalidArgument`, `NotFound`, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_resource(
         &self,
@@ -55,7 +54,7 @@ pub trait ProductAdminApi: Send + Sync {
     ///
     /// # Errors
     /// `InvalidArgument` (type, fields, reason), `Aborted` (stale version),
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn update_resource(
         &self,
@@ -68,7 +67,7 @@ pub trait ProductAdminApi: Send + Sync {
     /// Platform-wide figures. PEP: overview `get`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_platform_overview(
         &self,
@@ -78,7 +77,7 @@ pub trait ProductAdminApi: Send + Sync {
     /// The product-admin audit. PEP: audit record `list`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn list_audit(
         &self,

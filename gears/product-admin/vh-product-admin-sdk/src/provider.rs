@@ -6,12 +6,14 @@
 //! read-only or unknown field is `InvalidArgument`; a stale version is `Aborted`.
 
 use async_trait::async_trait;
+use chrono::NaiveDate;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 
 use crate::models::{
-    AdminItem, AdminPage, AdminQuery, AdminResourceType, AdminUpdate, AdminUpdateOutcome,
+    AdminFigures, AdminItem, AdminPage, AdminQuery, AdminResourceType, AdminUpdate,
+    AdminUpdateOutcome,
 };
 
 /// Admin resources of one gear.
@@ -59,4 +61,15 @@ pub trait AdminResourcesV1: Send + Sync {
         id: Uuid,
         update: AdminUpdate,
     ) -> Result<AdminUpdateOutcome, CanonicalError>;
+
+    /// What the gear adds to the platform-wide figures; days are counted from `since`.
+    /// PEP: overview `get`.
+    ///
+    /// # Errors
+    /// `PermissionDenied`, `Internal`.
+    async fn figures(
+        &self,
+        ctx: &SecurityContext,
+        since: NaiveDate,
+    ) -> Result<AdminFigures, CanonicalError>;
 }

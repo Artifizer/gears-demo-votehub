@@ -214,7 +214,7 @@ gears:
       secrets: []
   # Licensing and quotas (ADR-0007, docs/arch/licensing.md). License Enforcement is
   # the License Resolver's backend; vh-licensing projects
-  # the plans onto it in phase 7, so every check is denied until then.
+  # no plans onto it yet (DESIGN §17 #2), so every check is denied.
   license-resolver:
     config:
       vendor: "constructorfabric"
@@ -239,21 +239,54 @@ gears:
       vendor: "constructorfabric"
       priority: 100
 
-  # ---- VoteHub gears (phase 5, docs/arch/gears.md §2) ----
-  # Contracts and REST routes; every operation asks the PDP, then answers 501 until
-  # phase 7 implements it.
+  # ---- VoteHub gears (docs/arch/gears.md §2) ----
   elections:
-    # Election Manager: elections, lifecycle, eligibility snapshot
-    config: {}
+    # Election Manager: elections, lifecycle, scheduler, eligibility snapshot
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Reads groups, roles and licences and publishes events; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-656c65637469"
   ballot-box:
     # Ballot Box: ballots, one per voter
-    config: {}
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Publishes accepted ballots; its role is in access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
   results:
     # Results Engine: turnout, tallies, reconciliation
-    config: {}
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Consumes ballots and publishes results; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-726573756c74"
   notifications:
     # Notification Manager: webhooks, deliveries, messages
-    config: {}
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Consumes events, reads addresses and keeps webhook secrets; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-6e6f74696679"
+      web_url: "${VOTEHUB_WEB_URL}"
+      mail:
+        host: "mailpit"
+        port: 1025
+        from: "votehub@votehub.example"
+      # The receiver is plain HTTP in the launcher's own network, which webhooks of
+      # tenants may not reach otherwise.
+      trusted_origins: ["http://receiver:8074"]
   method-single:
     # Voting method plugin: single choice
     config: {}
@@ -272,7 +305,7 @@ gears:
       vendor: "constructorfabric"
       priority: 10
       # Assignments no API can make or withdraw: the product administrator, and the
-      # identity Onboarding provisions organizations with.
+      # identities the VoteHub gears act with.
       bootstrap_assignments:
         - subject_id: "00000000-7668-5b42-9538-61646d696e00"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
@@ -280,6 +313,21 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: platform_operator
+        - subject_id: "00000000-7668-5b42-9538-656c65637469"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: election_service
+        - subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: ballot_service
+        - subject_id: "00000000-7668-5b42-9538-726573756c74"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: results_service
+        - subject_id: "00000000-7668-5b42-9538-6e6f74696679"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: notification_service
+        - subject_id: "00000000-7668-5b42-9538-7061646d696e"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin_service
   onboarding:
     # Onboarding: public self-service sign-up, invitations, demo data
     config:
@@ -302,4 +350,9 @@ gears:
     config: {}
   product-admin:
     # Product Admin: admin-resource registry, audit
-    config: {}
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      service_subject_id: "00000000-7668-5b42-9538-7061646d696e"

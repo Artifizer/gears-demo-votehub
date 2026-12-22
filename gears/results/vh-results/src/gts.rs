@@ -30,20 +30,31 @@ pub const FILES: &[GtsFile] = vh_gear_support::gts_files![
     "schemas/types/gts.vh.votehub.results.turnout.v1~.schema.json",
 ];
 
-/// Admin resource types of this gear (docs/arch/product-administration.md §2), served by
-/// its `AdminResourcesV1` provider; their schemas are in [`FILES`].
-pub const ADMIN_TYPES: &[AdminType] = &[AdminType {
+/// The admin resource type of an election's results
+/// (docs/arch/product-administration.md §2.2).
+pub const ADMIN_RESULT: AdminType = AdminType {
     type_id: gts_id!("vh.votehub.admin.result.v1~"),
     display_name: "Results",
     fields: &[
         "election_id",
+        "stage",
+        "participated",
         "turnout_percent",
         "quorum_met",
-        "stage",
         "released_at",
     ],
+    details: &[
+        "eligible",
+        "ballots",
+        "counted",
+        "closed_at",
+        "reconciled_at",
+        "updated_at",
+    ],
     editable: &[],
-}];
+    searchable: &[],
+    filterable: &["released_at", "updated_at"],
+};
 
 /// GTS namespace of the gear: names its admin provider instance.
 pub const NAMESPACE: &str = "results";

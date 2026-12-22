@@ -15,7 +15,8 @@ use vh_access_sdk::models::{PrincipalKind, Role};
 use super::{AM_SYSTEM, DecisionPoint, Held};
 use crate::domain::policy::Grantee;
 use crate::domain::test_support::{
-    ENGINEERING, FakeDirectory, FakeStore, NORTH, ROOT, SCIENCES, SOUTH, STUDENTS, USER,
+    BOARD, COUNCIL, ENGINEERING, FakeDirectory, FakeStore, NORTH, ROOT, SCIENCES, SOUTH, STUDENTS,
+    USER,
 };
 
 const TENANT: &str = gts_id!("cf.core.am.tenant.v1~");
@@ -158,7 +159,14 @@ fn with_bootstrap(grantee: Grantee, tenant_id: Uuid) -> DecisionPoint {
     DecisionPoint::new(
         Arc::new(FakeStore::default()),
         Arc::new(FakeDirectory::default()),
-        [(USER, Held { grantee, tenant_id })],
+        [(
+            USER,
+            Held {
+                grantee,
+                tenant_id,
+                collection_id: None,
+            },
+        )],
     )
 }
 
@@ -270,4 +278,256 @@ async fn tenants_are_constrained_by_their_own_id_and_the_whole_reach() {
     assert_eq!(tenants(&response), Some(vec![NORTH, ENGINEERING, SCIENCES]));
     let foreign = on(request(NORTH, TENANT, "list_children"), SOUTH);
     assert_eq!(ask(&point, foreign).await, None);
+}
+
+/// The Event Broker's question before it takes an event: the type is the resource, the
+/// context is the publisher's own tenant, the owner is the event's tenant.
+fn publish(home: Uuid, event_tenant: Uuid) -> EvaluationRequest {
+    const OPENED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.opened.v1~");
+    let mut request = on(request(home, OPENED, "produce"), event_tenant);
+    request.context.tenant_context = Some(TenantContext {
+        mode: TenantMode::RootOnly,
+        root_id: Some(home),
+        barrier_mode: BarrierMode::Respect,
+        tenant_status: None,
+    });
+    request.context.require_constraints = false;
+    request
+}
+
+#[tokio::test]
+async fn the_election_service_publishes_for_every_organization() {
+    let point = with_bootstrap(Grantee::ElectionService, ROOT);
+    for tenant in [NORTH, SCIENCES, SOUTH] {
+        assert_eq!(ask(&point, publish(ROOT, tenant)).await, Some(vec![tenant]));
+    }
+    assert_eq!(ask(&point, publish(ROOT, Uuid::from_u128(999))).await, None);
+}
+
+#[tokio::test]
+async fn a_tenant_role_does_not_publish_election_events() {
+    let point = point(&[(Role::TenantAdmin, USER, PrincipalKind::User, NORTH)]);
+    assert_eq!(ask(&point, publish(NORTH, NORTH)).await, None);
+}
+
+/// The Event Broker's question at a JOIN: the root of the subtree is both the context and
+/// the owner.
+fn consume(home: Uuid, mode: TenantMode) -> EvaluationRequest {
+    const BALLOTS: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1");
+    let mut request = on(request(home, BALLOTS, "consume"), home);
+    request.context.tenant_context = Some(TenantContext {
+        mode,
+        root_id: Some(home),
+        barrier_mode: BarrierMode::Ignore,
+        tenant_status: None,
+    });
+    request
+}
+
+#[tokio::test]
+async fn the_results_service_consumes_the_events_of_every_organization() {
+    let point = with_bootstrap(Grantee::ResultsService, ROOT);
+    let all = ask(&point, consume(ROOT, TenantMode::Subtree))
+        .await
+        .unwrap();
+    for tenant in [ROOT, NORTH, SCIENCES, SOUTH] {
+        assert!(all.contains(&tenant), "{tenant}");
+    }
+    let root = ask(&point, consume(ROOT, TenantMode::RootOnly)).await;
+    assert_eq!(root, Some(vec![ROOT]));
+}
+
+const LIVE: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.results.live.v1");
+const INVITATIONS: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.elections.invitations.v1");
+const TURNOUT: &str = gts_id!("cf.core.events.event.v1~vh.votehub.results.turnout_updated.v1~");
+const TALLY: &str = gts_id!("cf.core.events.event.v1~vh.votehub.results.tally_updated.v1~");
+const PUBLIC_TALLY: &str =
+    gts_id!("cf.core.events.event.v1~vh.votehub.results.public_tally_updated.v1~");
+const INVITED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.elections.invited.v1~");
+
+/// The Event Broker's question for a browser of a user of `home` that listens to the
+/// organization `root` and everything below it.
+fn listen(home: Uuid, root: Uuid, topic: &str) -> EvaluationRequest {
+    let mut request = on(request(home, topic, "consume"), root);
+    request.context.tenant_context = Some(TenantContext {
+        mode: TenantMode::Subtree,
+        root_id: Some(root),
+        barrier_mode: BarrierMode::Respect,
+        tenant_status: None,
+    });
+    request.context.supported_properties = [
+        "owner_tenant_id",
+        "owner_id",
+        "event_type",
+        "event_subject_type",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    request
+}
+
+/// Each permitted event type with its tenants and the recipient it is limited to.
+async fn heard(
+    point: &DecisionPoint,
+    request: EvaluationRequest,
+) -> Vec<(String, Vec<Uuid>, Option<Uuid>)> {
+    let uuid = |value: &serde_json::Value| Uuid::parse_str(value.as_str().unwrap()).unwrap();
+    let response = point.evaluate(&request).await.unwrap();
+    assert_eq!(response.decision, !response.context.constraints.is_empty());
+    let read = |constraint: &authz_resolver_sdk::Constraint| {
+        let mut found = (String::new(), Vec::new(), None);
+        for predicate in &constraint.predicates {
+            match predicate {
+                Predicate::In(p) if p.property == "owner_tenant_id" => {
+                    found.1 = p.values.iter().map(uuid).collect();
+                }
+                Predicate::Eq(p) if p.property == "event_type" => {
+                    found.0 = p.value.as_str().unwrap().to_owned();
+                }
+                Predicate::Eq(p) if p.property == "owner_id" => found.2 = Some(uuid(&p.value)),
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+        found
+    };
+    response.context.constraints.iter().map(read).collect()
+}
+
+#[tokio::test]
+async fn staff_hear_turnout_and_tallies_where_their_role_applies() {
+    let faculty = vec![ENGINEERING];
+    for role in [Role::TenantAdmin, Role::ElectionManager, Role::Observer] {
+        let point = point(&[(role, ENGINEERING, PrincipalKind::User, USER)]);
+        assert_eq!(
+            heard(&point, listen(NORTH, NORTH, LIVE)).await,
+            [
+                (TURNOUT.to_owned(), faculty.clone(), None),
+                (TALLY.to_owned(), faculty.clone(), None),
+            ],
+            "{role:?}"
+        );
+    }
+    let auditor = point(&[(Role::Auditor, NORTH, PrincipalKind::User, USER)]);
+    assert!(heard(&auditor, listen(NORTH, NORTH, LIVE)).await.is_empty());
+}
+
+#[tokio::test]
+async fn a_voter_hears_public_tallies_only() {
+    let point = point(&[(Role::Voter, NORTH, PrincipalKind::User, USER)]);
+    let everywhere = vec![NORTH, ENGINEERING, SCIENCES];
+    assert_eq!(
+        heard(&point, listen(NORTH, NORTH, LIVE)).await,
+        [(PUBLIC_TALLY.to_owned(), everywhere, None)]
+    );
+    assert!(heard(&point, listen(NORTH, SOUTH, LIVE)).await.is_empty());
+}
+
+#[tokio::test]
+async fn a_user_hears_their_own_invitations_from_the_whole_organization() {
+    let point = point(&[]);
+    let heard_there = heard(&point, listen(ENGINEERING, NORTH, INVITATIONS)).await;
+    let [(event_type, tenants, recipient)] = heard_there.as_slice() else {
+        panic!("one type expected: {heard_there:?}");
+    };
+    assert_eq!(event_type, INVITED);
+    assert_eq!(*recipient, Some(USER));
+    assert!(tenants.contains(&NORTH) && !tenants.contains(&SOUTH));
+    assert!(
+        heard(&point, listen(ENGINEERING, SOUTH, INVITATIONS))
+            .await
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn a_broker_that_cannot_tell_types_apart_gets_no_subscription() {
+    let point = point(&[(Role::TenantAdmin, NORTH, PrincipalKind::User, USER)]);
+    let mut request = listen(NORTH, NORTH, LIVE);
+    request.context.supported_properties = vec!["owner_tenant_id".to_owned()];
+    assert!(heard(&point, request).await.is_empty());
+}
+
+fn managing(limits: &[(Uuid, Option<Uuid>)]) -> DecisionPoint {
+    DecisionPoint::new(
+        Arc::new(FakeStore::managing(limits)),
+        Arc::new(FakeDirectory::default()),
+        [],
+    )
+}
+
+/// The permitted (tenants, collection) pairs of an election question.
+async fn limits(
+    point: &DecisionPoint,
+    mut request: EvaluationRequest,
+) -> Vec<(Vec<Uuid>, Option<Uuid>)> {
+    let uuid = |value: &serde_json::Value| Uuid::parse_str(value.as_str().unwrap()).unwrap();
+    request
+        .context
+        .supported_properties
+        .push("collection_id".to_owned());
+    let response = point.evaluate(&request).await.unwrap();
+    assert_eq!(response.decision, !response.context.constraints.is_empty());
+    let read = |constraint: &authz_resolver_sdk::Constraint| match constraint.predicates.as_slice()
+    {
+        [Predicate::In(tenants)] => (tenants.values.iter().map(uuid).collect(), None),
+        [Predicate::In(tenants), Predicate::Eq(collection)] => {
+            assert_eq!(collection.property, "collection_id");
+            let tenants = tenants.values.iter().map(uuid).collect();
+            (tenants, Some(uuid(&collection.value)))
+        }
+        other => panic!("unexpected {other:?}"),
+    };
+    response.context.constraints.iter().map(read).collect()
+}
+
+#[tokio::test]
+async fn a_limited_manager_reaches_the_elections_of_the_collections_only() {
+    let point = managing(&[(NORTH, Some(COUNCIL)), (ENGINEERING, Some(BOARD))]);
+    assert_eq!(
+        limits(&point, request(NORTH, ELECTION, "list")).await,
+        [
+            (vec![NORTH, ENGINEERING, SCIENCES], Some(COUNCIL)),
+            (vec![ENGINEERING], Some(BOARD)),
+        ]
+    );
+    let create = |tenant| on(request(NORTH, ELECTION, "create"), tenant);
+    assert_eq!(
+        limits(&point, create(SCIENCES)).await,
+        [(vec![SCIENCES], Some(COUNCIL))]
+    );
+    assert!(limits(&point, create(SOUTH)).await.is_empty());
+}
+
+#[tokio::test]
+async fn a_limit_does_not_take_from_an_unlimited_assignment() {
+    let point = managing(&[(NORTH, Some(COUNCIL)), (ENGINEERING, None)]);
+    let found = limits(&point, request(NORTH, ELECTION, "list")).await;
+    assert_eq!(
+        found,
+        [
+            (vec![ENGINEERING], None),
+            (vec![NORTH, ENGINEERING, SCIENCES], Some(COUNCIL)),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_resource_that_cannot_tell_collections_apart_is_refused_to_a_limited_manager() {
+    let point = managing(&[(NORTH, Some(COUNCIL))]);
+    let mut list = request(NORTH, ELECTION, "list");
+    for require_constraints in [true, false] {
+        list.context.require_constraints = require_constraints;
+        assert_eq!(ask(&point, list.clone()).await, None);
+    }
+}
+
+#[tokio::test]
+async fn a_limited_manager_reads_the_directory_and_hears_no_figures() {
+    let point = managing(&[(NORTH, Some(COUNCIL))]);
+    let groups = request(NORTH, gts_id!("cf.core.rg.group.v1~"), "list");
+    assert_eq!(
+        ask(&point, groups).await,
+        Some(vec![NORTH, ENGINEERING, SCIENCES])
+    );
+    assert!(heard(&point, listen(NORTH, NORTH, LIVE)).await.is_empty());
 }

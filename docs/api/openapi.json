@@ -183,6 +183,26 @@
         ],
         "type": "object"
       },
+      "ActiveElection": {
+        "description": "An election that is scheduled or open, and so counts against `active_elections`.",
+        "properties": {
+          "election_id": {
+            "description": "Election id: the same election never takes a second unit.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "tenant_id": {
+            "description": "Tenant that owns the election; its account pays the unit.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant_id",
+          "election_id"
+        ],
+        "type": "object"
+      },
       "AdminField": {
         "description": "How the generated panel treats a field.",
         "properties": {
@@ -334,7 +354,7 @@
         "description": "An audited change by a product administrator.",
         "properties": {
           "idempotency_key": {
-            "description": "Idempotency key (the audit record id).",
+            "description": "Chosen by the caller, once per change; it becomes the id of the audit record.",
             "format": "uuid",
             "type": "string"
           },
@@ -397,6 +417,43 @@
         ],
         "type": "object"
       },
+      "Attempt": {
+        "description": "One attempt to deliver.",
+        "properties": {
+          "at": {
+            "description": "When it was made.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "duration_ms": {
+            "description": "How long it took.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "error": {
+            "description": "Why there was no answer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "response_status": {
+            "description": "The HTTP status the endpoint answered with.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "duration_ms"
+        ],
+        "type": "object"
+      },
       "AuditOutcome": {
         "description": "Outcome of an audited change.",
         "enum": [
@@ -433,7 +490,7 @@
         "description": "A product-admin audit record (product-administration.md §3.4).",
         "properties": {
           "action": {
-            "description": "`update`, `change_plan` or `set_overrides`.",
+            "description": "What was done: `update`.",
             "type": "string"
           },
           "actor_id": {
@@ -452,6 +509,13 @@
               "$ref": "#/components/schemas/FieldChange"
             },
             "type": "array"
+          },
+          "error": {
+            "description": "Why the gear refused the change.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "description": "Record id (`UUIDv7`).",
@@ -475,6 +539,13 @@
             "description": "Resource changed.",
             "format": "uuid",
             "type": "string"
+          },
+          "target_label": {
+            "description": "Its title or name at the time, where it has one.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "target_type": {
             "description": "Admin resource type changed.",
@@ -518,7 +589,7 @@
             "type": "integer"
           },
           "sealed_ballots": {
-            "description": "Sealed ballots stored; equals `participations` once reconciled.",
+            "description": "Ballots stored; always equals `participations`: both are written together.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -531,22 +602,74 @@
         ],
         "type": "object"
       },
-      "BallotForm": {
-        "description": "What a voter fills in for an open election.",
+      "BallotDay": {
+        "description": "The ballots of one day.",
         "properties": {
-          "already_voted": {
-            "description": "Whether the caller has already voted.",
-            "type": "boolean"
+          "ballots": {
+            "description": "Ballots cast on it.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
+          "day": {
+            "description": "The day (UTC).",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "ballots"
+        ],
+        "type": "object"
+      },
+      "BallotForm": {
+        "description": "The ballot of an election the caller may vote in, from its opening on.",
+        "properties": {
           "closes_at": {
             "description": "End of the voting window.",
             "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "description": "Description of the election.",
             "type": "string"
           },
           "election_id": {
             "description": "Election id.",
             "format": "uuid",
             "type": "string"
+          },
+          "opens_at": {
+            "description": "Start of the voting window.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "own_choices": {
+            "description": "The caller's own choices, for open ballots only.",
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "owner_tenant_id": {
+            "description": "Tenant that owns the election.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "participation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Participation",
+                "description": "The caller's participation, once they have voted."
+              }
+            ]
           },
           "questions": {
             "description": "Questions in display order.",
@@ -555,21 +678,37 @@
             },
             "type": "array"
           },
+          "results_visibility": {
+            "$ref": "#/components/schemas/ResultsVisibility",
+            "description": "When voters see results."
+          },
           "secret": {
             "description": "Whether the ballot is secret.",
             "type": "boolean"
           },
+          "status": {
+            "$ref": "#/components/schemas/ElectionStatus",
+            "description": "Lifecycle state; ballots are accepted only while `open`."
+          },
           "title": {
             "description": "Election title.",
             "type": "string"
+          },
+          "voter_limit_reached": {
+            "description": "Whether the plan's voter limit is used up: no more ballots are accepted.",
+            "type": "boolean"
           }
         },
         "required": [
           "election_id",
           "title",
+          "owner_tenant_id",
+          "status",
           "secret",
+          "results_visibility",
+          "opens_at",
           "closes_at",
-          "already_voted",
+          "voter_limit_reached",
           "questions"
         ],
         "type": "object"
@@ -578,7 +717,7 @@
         "description": "Proof that a ballot was accepted; carries no choice.",
         "properties": {
           "cast_at": {
-            "description": "When the ballot was accepted.",
+            "description": "When the ballot was accepted. For a secret ballot only this answer says it: the\nday is all that is stored.",
             "format": "date-time",
             "type": "string"
           },
@@ -1856,7 +1995,7 @@
         "type": "object"
       },
       "Choice": {
-        "description": "The voter's choice for one question.",
+        "description": "The voter's choice for one question. Its `Debug` leaves the choice out, so that no\nlog line can show it (VH-NFR-SEC-007).",
         "properties": {
           "question_id": {
             "description": "Question id.",
@@ -2352,6 +2491,27 @@
           "quota_id",
           "amount",
           "idempotency_key"
+        ],
+        "type": "object"
+      },
+      "DayCount": {
+        "description": "How many on one day.",
+        "properties": {
+          "count": {
+            "description": "How many.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "day": {
+            "description": "The day (UTC).",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "count"
         ],
         "type": "object"
       },
@@ -2993,6 +3153,19 @@
             "minimum": 0,
             "type": "integer"
           },
+          "created_at": {
+            "description": "When the event reached Notification Manager.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "election_id": {
+            "description": "Election the event is about; none for a test.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "event_id": {
             "description": "Event id (deliveries are keyed by it).",
             "format": "uuid",
@@ -3001,6 +3174,13 @@
           "event_type": {
             "description": "Event type delivered.",
             "type": "string"
+          },
+          "history": {
+            "description": "Every attempt, the first one first.",
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            },
+            "type": "array"
           },
           "id": {
             "description": "Delivery id.",
@@ -3015,6 +3195,19 @@
               "null"
             ]
           },
+          "next_attempt_at": {
+            "description": "When the next attempt is due, while it is pending.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_tenant_id": {
+            "description": "Tenant that owns the webhook.",
+            "format": "uuid",
+            "type": "string"
+          },
           "response_status": {
             "description": "HTTP status of the last attempt.",
             "format": "int32",
@@ -3028,19 +3221,32 @@
             "$ref": "#/components/schemas/DeliveryStatus",
             "description": "Outcome."
           },
+          "test": {
+            "description": "Whether an administrator asked for it with the test action.",
+            "type": "boolean"
+          },
           "webhook_id": {
-            "description": "Webhook id.",
+            "description": "Webhook id; the webhook may be deleted since.",
             "format": "uuid",
+            "type": "string"
+          },
+          "webhook_name": {
+            "description": "Name of the webhook when the event happened.",
             "type": "string"
           }
         },
         "required": [
           "id",
+          "owner_tenant_id",
           "webhook_id",
+          "webhook_name",
           "event_type",
           "event_id",
+          "test",
           "status",
-          "attempts"
+          "attempts",
+          "history",
+          "created_at"
         ],
         "type": "object"
       },
@@ -3123,7 +3329,7 @@
             "type": "string"
           },
           "collection_group_id": {
-            "description": "Election collection (Resource Group) the election belongs to, if any.",
+            "description": "Election collection (Resource Group) the election belongs to; absent only for one\nmade before collections.",
             "format": "uuid",
             "type": [
               "string",
@@ -3295,7 +3501,7 @@
         "type": "object"
       },
       "ElectionPatch": {
-        "description": "Changes to a draft election; absent fields stay as they are.",
+        "description": "Changes to an election; absent fields stay as they are. A scheduled or open election\naccepts a new title, description and end time only.",
         "properties": {
           "closes_at": {
             "description": "New end of the voting window.",
@@ -3392,7 +3598,7 @@
             "type": "string"
           },
           "questions": {
-            "description": "One tally per question.",
+            "description": "One tally per question; empty while a secret ballot is not reconciled and when\n`suppressed`.",
             "items": {
               "$ref": "#/components/schemas/QuestionTally"
             },
@@ -3402,9 +3608,32 @@
             "description": "Whether the quorum was met.",
             "type": "boolean"
           },
+          "reconciliation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Reconciliation",
+                "description": "The compared totals, for staff once voting has ended."
+              }
+            ]
+          },
+          "released_at": {
+            "description": "When the results were released.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "stage": {
             "$ref": "#/components/schemas/ResultsStage",
             "description": "How final the results are."
+          },
+          "suppressed": {
+            "description": "Whether the tallies are held back because too few secret ballots were cast to\nkeep them secret (VH-ANO-013).",
+            "type": "boolean"
           },
           "turnout": {
             "$ref": "#/components/schemas/Turnout",
@@ -3416,7 +3645,7 @@
           "stage",
           "quorum_met",
           "turnout",
-          "questions"
+          "suppressed"
         ],
         "type": "object"
       },
@@ -3444,6 +3673,15 @@
             "format": "uuid",
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "eligible_count": {
+            "description": "Number of eligible voters, once the snapshot is frozen.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -4312,6 +4550,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "method_config": {
+            "description": "The method's settings for this question (its `config_schema`)."
+          },
           "method_type": {
             "description": "Voting method plugin instance (`gts.cf.toolkit.plugins.plugin.v1~…`).",
             "type": "string"
@@ -4323,6 +4564,10 @@
             },
             "type": "array"
           },
+          "required": {
+            "description": "Whether a ballot must answer it.",
+            "type": "boolean"
+          },
           "title": {
             "description": "Question text.",
             "type": "string"
@@ -4332,7 +4577,9 @@
           "id",
           "title",
           "method_type",
+          "method_config",
           "ballot_schema",
+          "required",
           "options"
         ],
         "type": "object"
@@ -5699,6 +5946,13 @@
             "format": "uuid",
             "type": "string"
           },
+          "history": {
+            "description": "Turnout over time, oldest hour first; hours without a ballot are left out.",
+            "items": {
+              "$ref": "#/components/schemas/TurnoutHour"
+            },
+            "type": "array"
+          },
           "seq": {
             "description": "Sequence of the last applied event; newer events have a higher `seq`.",
             "format": "int64",
@@ -5706,7 +5960,7 @@
             "type": "integer"
           },
           "tallies": {
-            "description": "Tallies the caller may see (open ballots, or `live` visibility).",
+            "description": "Tallies so far; none for a secret ballot until its results are reconciled.",
             "items": {
               "$ref": "#/components/schemas/QuestionTally"
             },
@@ -5720,7 +5974,8 @@
         "required": [
           "election_id",
           "seq",
-          "turnout"
+          "turnout",
+          "history"
         ],
         "type": "object"
       },
@@ -5779,6 +6034,14 @@
             "description": "Channel, `email` today.",
             "type": "string"
           },
+          "due_at": {
+            "description": "When it is due, while it is pending: a reminder waits for the end of the voting.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "election_id": {
             "description": "Election the message is about, if any.",
             "format": "uuid",
@@ -5787,8 +6050,20 @@
               "null"
             ]
           },
+          "error": {
+            "description": "Why the last attempt failed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "description": "Message id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "owner_tenant_id": {
+            "description": "Tenant of the election.",
             "format": "uuid",
             "type": "string"
           },
@@ -5816,6 +6091,7 @@
         },
         "required": [
           "id",
+          "owner_tenant_id",
           "recipient_id",
           "channel",
           "template",
@@ -6135,7 +6411,7 @@
             "type": "string"
           },
           "collection_group_id": {
-            "description": "Election collection to put the election in (required for an `election_manager`).",
+            "description": "Election collection to put the election in, for good: one of the owner tenant or of\na tenant above it. Default: *General* of the organization.",
             "format": "uuid",
             "type": [
               "string",
@@ -6157,6 +6433,14 @@
             "description": "Start of the voting window.",
             "format": "date-time",
             "type": "string"
+          },
+          "owner_tenant_id": {
+            "description": "Tenant that owns the election: the organization or one of its faculties; the\ncaller's tenant when absent.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "questions": {
             "description": "Questions, in display order.",
@@ -6271,6 +6555,10 @@
             },
             "type": "array"
           },
+          "required": {
+            "description": "Whether a ballot must answer it (VH-QST-010).",
+            "type": "boolean"
+          },
           "title": {
             "description": "Question text.",
             "type": "string"
@@ -6286,6 +6574,14 @@
       "NewRoleAssignment": {
         "description": "A role to assign at a tenant; it applies in the tenant and its sub-tenants.",
         "properties": {
+          "collection_id": {
+            "description": "The one election collection the role is limited to; for `election_manager` only.\nWithout it a manager runs every election of the tenant.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "principal_id": {
             "description": "User or group id.",
             "format": "uuid",
@@ -6368,12 +6664,21 @@
             },
             "type": "array"
           },
-          "secret": {
-            "description": "Signing secret (write-only); generated when absent.",
+          "name": {
+            "description": "Name people know it by.",
+            "type": "string"
+          },
+          "owner_tenant_id": {
+            "description": "Tenant that owns the webhook; the caller's own when absent.",
+            "format": "uuid",
             "type": [
               "string",
               "null"
             ]
+          },
+          "secret": {
+            "description": "Signing secret (write-only), known to the endpoint too: at least 16 characters.",
+            "type": "string"
           },
           "url": {
             "description": "HTTPS endpoint.",
@@ -6381,8 +6686,10 @@
           }
         },
         "required": [
+          "name",
           "url",
-          "event_types"
+          "event_types",
+          "secret"
         ],
         "type": "object"
       },
@@ -6520,6 +6827,13 @@
             "minimum": 0,
             "type": "integer"
           },
+          "ballots_per_day": {
+            "description": "Ballots cast per day in all elections: the last 30 days, today included.",
+            "items": {
+              "$ref": "#/components/schemas/BallotDay"
+            },
+            "type": "array"
+          },
           "open_elections": {
             "description": "Elections open now.",
             "format": "int64",
@@ -6537,7 +6851,8 @@
           "open_elections",
           "scheduled_elections",
           "awaiting_release",
-          "ballots_cast"
+          "ballots_cast",
+          "ballots_per_day"
         ],
         "type": "object"
       },
@@ -7144,19 +7459,32 @@
         "description": "That the caller voted in an election; never what they chose.",
         "properties": {
           "cast_at": {
-            "description": "When the ballot was accepted.",
+            "description": "When exactly, for open ballots only.",
             "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cast_on": {
+            "description": "The day the ballot was accepted (UTC).",
+            "format": "date",
             "type": "string"
           },
           "election_id": {
             "description": "Election id.",
             "format": "uuid",
             "type": "string"
+          },
+          "receipt": {
+            "description": "The receipt given when the ballot was accepted.",
+            "type": "string"
           }
         },
         "required": [
           "election_id",
-          "cast_at"
+          "receipt",
+          "cast_on"
         ],
         "type": "object"
       },
@@ -7490,7 +7818,7 @@
         "type": "object"
       },
       "PlatformOverview": {
-        "description": "Platform-wide figures (VH-SA-001).",
+        "description": "Platform-wide figures (VH-SA-001). The days are the last 30, today included.",
         "properties": {
           "accounts_per_plan": {
             "additionalProperties": {
@@ -7510,23 +7838,31 @@
             "minimum": 0,
             "type": "integer"
           },
-          "ballots_today": {
-            "description": "Ballots cast today (UTC).",
+          "ballots_per_day": {
+            "description": "Ballots cast per day.",
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "type": "array"
+          },
+          "departments": {
+            "description": "Tenants below the organizations.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
           },
-          "signups_today": {
-            "description": "Sign-ups today (UTC).",
+          "organizations": {
+            "description": "Organizations.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
           },
-          "tenants": {
-            "description": "Tenants.",
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
+          "signups_per_day": {
+            "description": "Organizations created per day.",
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "type": "array"
           },
           "total_elections": {
             "description": "All elections.",
@@ -7535,19 +7871,20 @@
             "type": "integer"
           },
           "users": {
-            "description": "Users.",
+            "description": "Users, the platform's own included.",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
           }
         },
         "required": [
-          "tenants",
+          "organizations",
+          "departments",
           "users",
           "active_elections",
           "total_elections",
-          "ballots_today",
-          "signups_today",
+          "ballots_per_day",
+          "signups_per_day",
           "accounts_per_plan"
         ],
         "type": "object"
@@ -8451,6 +8788,10 @@
             "format": "int32",
             "minimum": 0,
             "type": "integer"
+          },
+          "required": {
+            "description": "Whether a ballot must answer it.",
+            "type": "boolean"
           },
           "title": {
             "description": "Question text.",
@@ -9734,6 +10075,57 @@
         ],
         "type": "object"
       },
+      "Reconciliation": {
+        "description": "The totals compared after closing.",
+        "properties": {
+          "ballots": {
+            "description": "Ballots stored at Ballot Box.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "counted": {
+            "description": "Ballots counted.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "participations": {
+            "description": "Voters who voted, at Ballot Box.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reconciled_at": {
+            "description": "When the totals were compared.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReconciliationStatus",
+            "description": "Outcome."
+          }
+        },
+        "required": [
+          "status",
+          "participations",
+          "ballots",
+          "counted"
+        ],
+        "type": "object"
+      },
+      "ReconciliationStatus": {
+        "description": "Outcome of comparing the counted ballots with the accepted ones (VH-RES-012).",
+        "enum": [
+          "pending",
+          "matched",
+          "mismatched"
+        ],
+        "type": "string"
+      },
       "RegisterEntitiesRequest": {
         "description": "Request DTO for registering GTS entities.",
         "properties": {
@@ -10292,6 +10684,14 @@
             "format": "uuid",
             "type": "string"
           },
+          "collection_id": {
+            "description": "The election collection an `election_manager` is limited to, if any.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "description": "Assignment id.",
             "format": "uuid",
@@ -10340,6 +10740,23 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "RoleHolders": {
+        "description": "The users a role applies to in a tenant.",
+        "properties": {
+          "user_ids": {
+            "description": "User ids, each once.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "user_ids"
         ],
         "type": "object"
       },
@@ -10455,7 +10872,7 @@
         "type": "string"
       },
       "SealedBallot": {
-        "description": "A stored ballot without its voter (secret ballots) or with it (open ballots).",
+        "description": "A stored ballot: without its voter (secret ballots) or with it (open ballots).",
         "properties": {
           "choices": {
             "description": "One choice per question.",
@@ -10465,7 +10882,7 @@
             "type": "array"
           },
           "id": {
-            "description": "Sealed ballot id.",
+            "description": "Ballot id, random: the order of the ids says nothing about the order of voting.",
             "format": "uuid",
             "type": "string"
           },
@@ -11245,6 +11662,14 @@
       "TenantAccess": {
         "description": "A tenant where the caller holds a role, directly, through a group or inherited.",
         "properties": {
+          "collections": {
+            "description": "The election collections `election_manager` is limited to here; empty when the\nrole is not limited, or not held.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "description": "Tenant name.",
             "type": "string"
@@ -11636,6 +12061,50 @@
           "participated",
           "percent",
           "updated_at"
+        ],
+        "type": "object"
+      },
+      "TurnoutHour": {
+        "description": "Ballots accepted within one hour.",
+        "properties": {
+          "accepted": {
+            "description": "Ballots accepted in it.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hour": {
+            "description": "Start of the hour.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hour",
+          "accepted"
+        ],
+        "type": "object"
+      },
+      "TurnoutPage": {
+        "description": "One page of turnout figures.",
+        "properties": {
+          "items": {
+            "description": "One per election that has opened.",
+            "items": {
+              "$ref": "#/components/schemas/Turnout"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Cursor of the next page; absent on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -12260,6 +12729,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "description": {
+            "description": "Description.",
+            "type": "string"
+          },
           "election_id": {
             "description": "Election id.",
             "format": "uuid",
@@ -12282,6 +12755,10 @@
             },
             "type": "array"
           },
+          "results_visibility": {
+            "$ref": "#/components/schemas/ResultsVisibility",
+            "description": "When voters see results."
+          },
           "secrecy": {
             "$ref": "#/components/schemas/Secrecy",
             "description": "Open or secret ballot."
@@ -12289,6 +12766,10 @@
           "status": {
             "$ref": "#/components/schemas/ElectionStatus",
             "description": "Lifecycle state."
+          },
+          "title": {
+            "description": "Title.",
+            "type": "string"
           },
           "voter_limit": {
             "description": "Voter limit of the election's plan.",
@@ -12303,8 +12784,10 @@
         "required": [
           "election_id",
           "owner_tenant_id",
+          "title",
           "status",
           "secrecy",
+          "results_visibility",
           "opens_at",
           "closes_at",
           "questions"
@@ -12331,7 +12814,7 @@
             "type": "boolean"
           },
           "event_types": {
-            "description": "Event types delivered (GTS event type ids).",
+            "description": "Event types delivered (GTS event type ids), of elections of the tenant and of the\ntenants below it.",
             "items": {
               "type": "string"
             },
@@ -12340,6 +12823,10 @@
           "id": {
             "description": "Webhook id.",
             "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name people know it by.",
             "type": "string"
           },
           "owner_tenant_id": {
@@ -12355,6 +12842,7 @@
         "required": [
           "id",
           "owner_tenant_id",
+          "name",
           "url",
           "event_types",
           "enabled",
@@ -12402,6 +12890,13 @@
             },
             "type": [
               "array",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "New name.",
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -12901,6 +13396,116 @@
           }
         ],
         "x-toolkit-visibility": "exposed"
+      }
+    },
+    "/access/v1/role-holders": {
+      "get": {
+        "operationId": "access_api_rest_list_role_holders",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleHolders"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/account-management/v1/me": {
@@ -26050,6 +26655,212 @@
         ]
       }
     },
+    "/licensing/v1/active-elections": {
+      "post": {
+        "operationId": "licensing_api_rest_allocate_active_election",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveElection"
+              }
+            }
+          },
+          "description": "",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/License"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/licensing/v1/active-elections/{election_id}": {
+      "delete": {
+        "operationId": "licensing_api_rest_return_active_election",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "election_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/licensing/v1/catalog": {
       "get": {
         "operationId": "licensing_api_rest_get_catalog",
@@ -26336,6 +27147,109 @@
           }
         ],
         "x-toolkit-visibility": "exposed"
+      }
+    },
+    "/licensing/v1/tenants/{tenant_id}/license": {
+      "get": {
+        "operationId": "licensing_api_rest_get_tenant_license",
+        "parameters": [
+          {
+            "description": "",
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/License"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/notifications/v1/deliveries": {
@@ -35396,6 +36310,117 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-toolkit-visibility": "exposed"
+      }
+    },
+    "/results/v1/turnout": {
+      "get": {
+        "operationId": "results_api_rest_list_turnout",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnoutPage"
                 }
               }
             },

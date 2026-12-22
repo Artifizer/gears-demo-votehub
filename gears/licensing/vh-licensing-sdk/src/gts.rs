@@ -30,4 +30,6 @@ pub mod actions {
     pub const GET: &str = "get";
     /// Change an account's plan.
     pub const UPDATE: &str = "update";
+    /// Take or return units of a limit; services only.
+    pub const ALLOCATE: &str = "allocate";
 }

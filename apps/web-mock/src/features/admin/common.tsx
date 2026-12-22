@@ -7,17 +7,25 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { initials } from "@/lib/format"
 import { useSession } from "@/lib/session"
 import { cn } from "@/lib/utils"
+import { tenantPath } from "@/mocks/api"
 import { users } from "@/mocks/data"
 import { directory } from "@/mocks/admin-data"
+import type { Role } from "@/mocks/types"
+
+const STAFF: Role[] = ["tenant_admin", "election_manager", "observer", "auditor"]
 
 /** The organization the admin acts in, the user, and what they may change. */
 export function useAdminContext() {
   const { organization, user, roles } = useSession()
+  const here = tenantPath(organization.id).map((t) => t.id)
+  const sees = user.roles.filter((r) => STAFF.includes(r.role) && here.includes(r.tenantId))
   return {
     org: organization,
     user,
     roles,
     isAdmin: roles.includes("tenant_admin"),
+    /** Whether every role here is limited to some election collections. */
+    isLimited: sees.length > 0 && sees.every((r) => r.collections),
     canManageElections: roles.includes("tenant_admin") || roles.includes("election_manager"),
   }
 }
@@ -45,7 +53,7 @@ export function StatCard({
   icon,
   children,
 }: {
-  label: string
+  label: ReactNode
   value?: ReactNode
   hint?: ReactNode
   icon?: ReactNode

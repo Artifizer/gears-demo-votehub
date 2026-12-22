@@ -19,5 +19,9 @@ async fn the_registry_admits_every_document() {
 
 #[test]
 fn the_admin_types_and_provider_are_published() {
-    vh_gear_support::testing::assert_admin_files(FILES, super::NAMESPACE, super::ADMIN_TYPES);
+    vh_gear_support::testing::assert_admin_files(
+        FILES,
+        super::NAMESPACE,
+        &[super::ADMIN_WEBHOOK, super::ADMIN_DELIVERY],
+    );
 }

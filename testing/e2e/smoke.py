@@ -8,14 +8,22 @@ with --url), then checks that
 * `/cf/openapi.json` is an OpenAPI 3 document titled "VoteHub API";
 * `/cf/docs` serves the OpenAPI UI (HTML);
 * every platform gear with a REST API wired in phase 4 publishes its paths;
-* every VoteHub gear publishes its paths, a stub answers `501` with a problem
-  document, and Onboarding serves its sign-up configuration anonymously;
-* sign-in, tenants, users, groups, roles, licences and sign-up work (identity.py).
+* every VoteHub gear publishes its paths, and Onboarding serves its sign-up
+  configuration anonymously;
+* sign-in, tenants, users, groups, roles, licences and sign-up work (identity.py);
+* elections run from draft to closed, by hand and by the clock (elections.py);
+* voters cast one ballot each (ballots.py);
+* ballots are counted, compared, and shown to whom they may be (results.py);
+* managers are limited to collections, and questions may be optional
+  (election_collections.py);
+* webhooks and mails are sent (notifications.py);
+* product administrators search, edit with an audit, and see the platform's figures
+  (product_admin.py).
 
 The browser suite (apps/web-mock/e2e) covers the same through the web UI.
 
 Usage: smoke.py [--binary target/debug/votehub-server] [--config config/e2e.yaml]
-                [--url http://127.0.0.1:8187] [--timeout 60]
+                [--url http://127.0.0.1:8187] [--timeout 60] [--only results]
 """
 from __future__ import annotations
 
@@ -28,7 +36,13 @@ import time
 import urllib.error
 import urllib.request
 
+import ballots
+import election_collections
+import elections
 import identity
+import notifications
+import product_admin
+import results
 
 DEFAULT_URL = "http://127.0.0.1:8187"  # api-gateway.bind_addr in config/e2e.yaml
 
@@ -118,15 +132,6 @@ def checks(base: str) -> list[str]:
     return failures
 
 
-def stubs(base: str) -> list[str]:
-    """A gear that is not built yet says so."""
-    failures: list[str] = []
-    status, ctype, body = get(f"{base}/cf/elections/v1/elections", "dev-nb.manager")
-    if status != 501 or "problem+json" not in ctype:
-        failures.append(f"/cf/elections/v1/elections: HTTP {status}, {ctype!r} (want a 501 problem)")
-    return failures
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--binary", default="target/debug/votehub-server")
@@ -134,6 +139,7 @@ def main() -> int:
     parser.add_argument("--url", help="check a running server instead of starting one")
     parser.add_argument("--public-only", action="store_true",
                         help="only what needs no sign-in: the launcher takes Keycloak's tokens alone")
+    parser.add_argument("--only", metavar="PART", help="one part, for example product_admin; it may miss what earlier parts leave")
     parser.add_argument("--timeout", type=float, default=60)
     args = parser.parse_args()
 
@@ -149,7 +155,10 @@ def main() -> int:
         failures = checks(base)
         if not args.public_only:
             wait_demo_data(base, args.timeout)
-            failures += stubs(base) + identity.checks(base)
+            for part in (identity, elections, ballots, results, election_collections, notifications, product_admin):
+                if args.only not in (None, part.__name__):
+                    continue
+                failures += part.checks(base)
     except RuntimeError as err:
         failures = [str(err)]
     finally:

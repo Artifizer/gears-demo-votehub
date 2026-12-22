@@ -22,6 +22,11 @@ pub const USER: Uuid = Uuid::from_u128(0x100);
 pub const STUDENTS: Uuid = Uuid::from_u128(0x200);
 pub const SOUTH_GROUP: Uuid = Uuid::from_u128(0x201);
 
+/// Election collections of `NORTH`.
+pub const COUNCIL: Uuid = Uuid::from_u128(0x300);
+pub const BOARD: Uuid = Uuid::from_u128(0x301);
+pub const SOUTH_COLLECTION: Uuid = Uuid::from_u128(0x302);
+
 /// (tenant, parent, self-managed)
 const TREE: [(Uuid, Option<Uuid>, bool); 5] = [
     (ROOT, None, false),
@@ -61,6 +66,23 @@ impl Directory for FakeDirectory {
             }
         }
         Ok(found)
+    }
+
+    async fn lineage(&self, tenant_id: Uuid) -> Result<Vec<Uuid>, PortError> {
+        self.check()?;
+        Ok(match tenant_id {
+            ENGINEERING | SCIENCES => vec![tenant_id, NORTH],
+            other => vec![other],
+        })
+    }
+
+    async fn members_of(&self, group_id: Uuid) -> Result<Vec<Uuid>, PortError> {
+        self.check()?;
+        Ok(if group_id == STUDENTS {
+            vec![USER]
+        } else {
+            Vec::new()
+        })
     }
 
     async fn account_of(&self, tenant_id: Uuid) -> Result<Uuid, PortError> {
@@ -112,6 +134,15 @@ impl Directory for FakeDirectory {
             _ => None,
         })
     }
+
+    async fn collection_tenant(&self, group_id: Uuid) -> Result<Option<Uuid>, PortError> {
+        self.check()?;
+        Ok(match group_id {
+            COUNCIL | BOARD => Some(NORTH),
+            SOUTH_COLLECTION => Some(SOUTH),
+            _ => None,
+        })
+    }
 }
 
 #[derive(Default)]
@@ -127,6 +158,24 @@ impl FakeStore {
                     role: *role,
                     principal_kind: *principal_kind,
                     principal_id: *principal_id,
+                    collection_id: None,
+                })
+            })
+            .collect();
+        Self(Mutex::new(rows))
+    }
+
+    /// `USER` manages the elections of the collections, each at a tenant.
+    pub fn managing(limits: &[(Uuid, Option<Uuid>)]) -> Self {
+        let rows = limits
+            .iter()
+            .map(|(tenant_id, collection_id)| {
+                row(NewRoleAssignment {
+                    tenant_id: *tenant_id,
+                    role: Role::ElectionManager,
+                    principal_kind: PrincipalKind::User,
+                    principal_id: USER,
+                    collection_id: *collection_id,
                 })
             })
             .collect();
@@ -141,6 +190,7 @@ fn row(new: NewRoleAssignment) -> RoleAssignment {
         role: new.role,
         principal_kind: new.principal_kind,
         principal_id: new.principal_id,
+        collection_id: new.collection_id,
         assigned_by: Uuid::nil(),
         assigned_at: DateTime::<Utc>::UNIX_EPOCH,
     }

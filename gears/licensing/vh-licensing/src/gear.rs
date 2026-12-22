@@ -11,14 +11,16 @@ use toolkit::api::OpenApiRegistry;
 use toolkit::{DatabaseCapability, Gear, GearCtx, RestApiCapability};
 use toolkit_contract::policy::PolicyStack;
 use toolkit_db::{DBProvider, DbError};
+use vh_gear_support::admin::Provider;
 use vh_licensing_sdk::LicensingApi;
 
 use crate::config::LicensingConfig;
 use crate::contract::LicensingLocalClient;
 use crate::domain::LicensingService;
+use crate::gts::{ADMIN_ACCOUNT_PLAN, NAMESPACE};
 use crate::infra::accounts::TenantAccounts;
-use crate::infra::storage::SqlPlanStore;
 use crate::infra::storage::migrations::Migrator;
+use crate::infra::storage::{AdminPlans, SqlPlanStore, SqlUsageStore};
 
 /// Licensing.
 ///
@@ -44,38 +46,40 @@ use crate::infra::storage::migrations::Migrator;
 pub struct Licensing;
 
 impl Licensing {
-    /// The local [`LicensingApi`]: the domain service behind the PEP.
+    /// The local [`LicensingApi`]: the service `init` built, behind the PEP.
     fn build_local(
         ctx: &GearCtx,
         _policies: Arc<PolicyStack>,
     ) -> anyhow::Result<Arc<dyn LicensingApi>> {
-        let enforcer = PolicyEnforcer::from_hub(ctx.client_hub());
-        let config: LicensingConfig = ctx.config_or_default()?;
-        config.validate()?;
-        let db = Arc::new(DBProvider::<DbError>::new(ctx.db_required()?.db()));
-        let tenants = ctx.client_hub().get::<dyn TenantResolverClient>()?;
-        Ok(Arc::new(LicensingLocalClient::new(Arc::new(
-            LicensingService::new(
-                enforcer,
-                config.catalog,
-                config.default_plan,
-                Arc::new(SqlPlanStore::new(db)),
-                Arc::new(TenantAccounts(tenants)),
-            ),
-        ))))
+        let service = ctx.client_hub().get::<LicensingService>()?;
+        Ok(Arc::new(LicensingLocalClient::new(service)))
     }
 }
 
 #[async_trait]
 impl Gear for Licensing {
     async fn init(&self, ctx: &GearCtx) -> anyhow::Result<()> {
+        let config: LicensingConfig = ctx.config_or_default()?;
+        config.validate()?;
+        let hub = ctx.client_hub();
+        let enforcer = PolicyEnforcer::from_hub(Arc::clone(&hub));
+        let db = Arc::new(DBProvider::<DbError>::new(ctx.db_required()?.db()));
+        let tenants = hub.get::<dyn TenantResolverClient>()?;
+        let service = Arc::new(LicensingService::new(
+            enforcer.clone(),
+            config.catalog,
+            config.default_plan,
+            Arc::new(SqlPlanStore::new(Arc::clone(&db))),
+            Arc::new(SqlUsageStore::new(Arc::clone(&db))),
+            Arc::new(TenantAccounts(tenants)),
+        ));
+        hub.register::<LicensingService>(Arc::clone(&service));
         self.wire_licensing_api(ctx).await?;
-        vh_gear_support::admin::register_provider(
-            ctx,
-            "licensing",
-            crate::gts::NAMESPACE,
-            crate::gts::ADMIN_TYPES,
-        );
+        let plans = Arc::new(AdminPlans { db, service });
+        Provider::new("licensing", enforcer)
+            .view(&ADMIN_ACCOUNT_PLAN, Arc::clone(&plans) as _)
+            .figures_from(plans)
+            .register(ctx, NAMESPACE);
         tracing::info!("licensing initialized");
         Ok(())
     }

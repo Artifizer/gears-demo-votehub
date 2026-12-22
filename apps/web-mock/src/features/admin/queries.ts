@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { adminApi } from "@/api/admin"
+import { isLive } from "@/api/mode"
+import { ballotsPerDay, staffResults } from "@/api/results"
+import { ballotsPerDay as mockedBallots } from "@/mocks/admin-data"
+import type { Election } from "@/mocks/types"
 
 import { useAdminContext } from "./common"
 
@@ -10,7 +14,25 @@ export function useElections() {
 }
 
 export function useElection(id: string) {
-  return useQuery({ queryKey: ["admin", "election", id], queryFn: () => adminApi.election(id) })
+  return useQuery({ queryKey: ["admin", "election", id], queryFn: () => adminApi.election(id), enabled: id !== "" })
+}
+
+/** Results for those who run the election; asked again until the ballots are counted. */
+export function useStaffResults({ id, status }: Election) {
+  return useQuery({
+    queryKey: ["admin", "results", id, status],
+    queryFn: () => staffResults(id),
+    enabled: isLive("results") && status !== "draft" && status !== "scheduled",
+    refetchInterval: (query) => (status === "closed" && query.state.data?.reconciliation?.status !== "matched" ? 1000 : false),
+  })
+}
+
+/** Ballots per day of the last 30 days. */
+export function useBallotsPerDay() {
+  return useQuery({
+    queryKey: ["admin", "ballots-per-day"],
+    queryFn: () => (isLive("results") ? ballotsPerDay() : Promise.resolve(mockedBallots)),
+  })
 }
 
 export function useCollections() {

@@ -2,8 +2,8 @@
 //!
 //! Serves [`vh_licensing_sdk::LicensingApi`] under `/cf/licensing/v1`: the plan catalog
 //! (configuration), the plan each account holds and the self-service plan change.
-//! Phase 7 projects the plans onto License Enforcement and Quota Enforcement and
-//! counts usage.
+//! It also counts the active elections of an account against its plan, until the plans are
+//! projected onto License Enforcement and Quota Enforcement.
 #![deny(clippy::disallowed_methods)]
 
 pub mod api;

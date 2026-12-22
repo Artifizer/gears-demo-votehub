@@ -17,7 +17,7 @@ pub trait NotificationsApi: Send + Sync {
     /// Lists the tenant's webhooks. PEP: webhook `list`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn list_webhooks(
         &self,
@@ -29,7 +29,7 @@ pub trait NotificationsApi: Send + Sync {
     /// `configure`.
     ///
     /// # Errors
-    /// `InvalidArgument` (URL, event types), `PermissionDenied`, `Unimplemented`.
+    /// `InvalidArgument` (URL, event types), `PermissionDenied`.
     #[idempotency(NonIdempotentWrite)]
     async fn create_webhook(
         &self,
@@ -40,14 +40,14 @@ pub trait NotificationsApi: Send + Sync {
     /// Reads a webhook. PEP: webhook `get`.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_webhook(&self, ctx: SecurityContext, id: Uuid) -> Result<Webhook, CanonicalError>;
 
     /// Changes a webhook. PEP: webhook `configure`.
     ///
     /// # Errors
-    /// `NotFound`, `InvalidArgument`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `InvalidArgument`, `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn update_webhook(
         &self,
@@ -59,14 +59,15 @@ pub trait NotificationsApi: Send + Sync {
     /// Deletes a webhook and its secret. PEP: webhook `configure`.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `PermissionDenied`.
     #[idempotency(IdempotentWrite)]
     async fn delete_webhook(&self, ctx: SecurityContext, id: Uuid) -> Result<(), CanonicalError>;
 
-    /// Sends a signed test event now. PEP: webhook `configure`.
+    /// Sends a signed test event now, once, and returns the outcome. PEP: webhook
+    /// `configure`.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `PermissionDenied`, `ResourceExhausted` (the tenant's rate limit).
     #[idempotency(NonIdempotentWrite)]
     async fn test_webhook(
         &self,
@@ -77,7 +78,7 @@ pub trait NotificationsApi: Send + Sync {
     /// Lists webhook deliveries. PEP: delivery `list`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn list_deliveries(
         &self,
@@ -88,7 +89,7 @@ pub trait NotificationsApi: Send + Sync {
     /// Lists sent messages. PEP: message `list`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn list_messages(
         &self,

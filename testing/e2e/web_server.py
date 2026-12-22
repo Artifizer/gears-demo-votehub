@@ -6,6 +6,7 @@ at the end. The in-memory databases of config/e2e.yaml do not suit a browser: th
 in one connection, which is closed, and the data lost, when a page abandons a request.
 """
 
+import contextlib
 import pathlib
 import signal
 import subprocess
@@ -22,24 +23,56 @@ def replaced(text: str, old: str, new: str) -> str:
     return text.replace(old, new)
 
 
-def main() -> int:
+def configure(home: str, address: str, log_level: str) -> pathlib.Path:
+    config = (ROOT / "config/dev.yaml").read_text()
+    config = replaced(config, '"~/.votehub/dev"', f'"{home}"')
+    config = replaced(config, '"127.0.0.1:8077"', f'"{address}"')
+    config = replaced(config, "uds:///tmp/votehub-dev-grpc", f"uds://{home}/grpc")
+    config = replaced(config, "${HOME}/.votehub/dev/", f"{home}/")
+    config = replaced(config, "console_level: info", f"console_level: {log_level}")
+    config = replaced(config, "file_level: info", f"file_level: {log_level}")
+    # The webhook receiver of apps/web-mock/e2e/local/webhooks.spec.ts.
+    config = replaced(config, "http://localhost:8074", "http://127.0.0.1:8189")
+    path = pathlib.Path(home) / "config.yaml"
+    path.write_text(config)
+    return path
+
+
+def start(home: pathlib.Path) -> subprocess.Popen:
+    """A server on the configuration, and the data, of `home`."""
+    with open(home / "server.log", "ab") as log:
+        return subprocess.Popen(
+            [ROOT / "target/debug/votehub-server", "--config", home / "config.yaml"], cwd=ROOT, stdout=log, stderr=log
+        )
+
+
+@contextlib.contextmanager
+def directory(address: str = ADDRESS, log_level: str = "info"):
+    """A new directory with a configuration on file databases in it."""
     with tempfile.TemporaryDirectory(prefix="votehub-web-e2e-") as home:
-        config = (ROOT / "config/dev.yaml").read_text()
-        config = replaced(config, '"~/.votehub/dev"', f'"{home}"')
-        config = replaced(config, '"127.0.0.1:8077"', f'"{ADDRESS}"')
-        config = replaced(config, "uds:///tmp/votehub-dev-grpc", f"uds://{home}/grpc")
-        config = replaced(config, "${HOME}/.votehub/dev/", f"{home}/")
-        path = pathlib.Path(home) / "config.yaml"
-        path.write_text(config)
-        with open(pathlib.Path(home) / "server.log", "wb") as log:
-            server = subprocess.Popen(
-                [ROOT / "target/debug/votehub-server", "--config", path], cwd=ROOT, stdout=log, stderr=log
-            )
-            for number in (signal.SIGTERM, signal.SIGINT):
-                signal.signal(number, lambda *_: server.terminate())
-            code = server.wait()
+        configure(home, address, log_level)
+        yield pathlib.Path(home)
+
+
+@contextlib.contextmanager
+def server(address: str = ADDRESS, log_level: str = "info"):
+    """A votehub-server on file databases in a new directory; yields the process and the directory."""
+    with directory(address, log_level) as home:
+        process = start(home)
+        try:
+            yield process, home
+        finally:
+            process.terminate()
+            process.wait(timeout=30)
+
+
+def main() -> int:
+    with server() as (process, home):
+        for number in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(number, lambda *_: process.terminate())
+        code = process.wait()
         if code not in (0, -signal.SIGTERM):
-            print((pathlib.Path(home) / "server.log").read_text(errors="replace")[-4000:], file=sys.stderr)
+            print((home / "server.log").read_text(errors="replace")[-4000:], file=sys.stderr)
         return code
 
 

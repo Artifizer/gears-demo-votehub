@@ -3,6 +3,7 @@
 use serde::Deserialize;
 use uuid::Uuid;
 use vh_access_sdk::models::Role;
+use vh_elections_sdk::models::{NewQuestion, ResultsVisibility, Secrecy};
 use vh_licensing_sdk::models::PlanId;
 
 /// The demo data file.
@@ -31,6 +32,70 @@ pub struct DemoOrganization {
     pub groups: Vec<DemoGroup>,
     /// Users.
     pub users: Vec<DemoUser>,
+    /// Election collections of the organization's tenant.
+    #[serde(default)]
+    pub collections: Vec<DemoCollection>,
+    /// Elections, made once their voters exist.
+    #[serde(default)]
+    pub elections: Vec<DemoElection>,
+}
+
+/// An election collection.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DemoCollection {
+    /// Group id.
+    pub id: Uuid,
+    /// Name.
+    pub name: String,
+}
+
+/// An election; its times count from the moment it is made.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DemoElection {
+    /// Tenant that owns it: the organization or a faculty.
+    pub tenant_id: Uuid,
+    /// Collection.
+    pub collection_id: Uuid,
+    /// Title: an election of the tenant with this title is not made again.
+    pub title: String,
+    /// Description.
+    pub description: String,
+    /// How far it is taken.
+    pub stage: DemoStage,
+    /// Open or secret ballot.
+    pub secrecy: Secrecy,
+    /// When voters see the tallies.
+    pub results_visibility: ResultsVisibility,
+    /// Hours until voting starts; an open election starts at once.
+    #[serde(default = "one")]
+    pub opens_in_hours: u32,
+    /// Hours until voting ends.
+    pub closes_in_hours: u32,
+    /// Share of the eligible voters that makes the result count.
+    #[serde(default)]
+    pub quorum_percent: Option<u32>,
+    /// Groups it is sent to, with their subgroups.
+    pub groups: Vec<Uuid>,
+    /// Questions.
+    pub questions: Vec<NewQuestion>,
+}
+
+const fn one() -> u32 {
+    1
+}
+
+/// How far a demo election is taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DemoStage {
+    /// Left as a draft.
+    Draft,
+    /// Waits for its start.
+    Scheduled,
+    /// Ballots are accepted.
+    Open,
 }
 
 /// A faculty.

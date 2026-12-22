@@ -44,6 +44,10 @@ pub struct AccountPlan {
     pub assigned_by: Uuid,
     /// When.
     pub assigned_at: DateTime<Utc>,
+    /// Counts the changes.
+    pub revision: i64,
+    /// Key of the last edit by a product administrator.
+    pub last_admin_edit: Option<Uuid>,
 }
 
 /// Stored account plans.
@@ -65,6 +69,10 @@ pub trait PlanStore: Send + Sync {
         assigned_by: Uuid,
     ) -> Result<AccountPlan, PortError>;
 
+    /// Writes the plan and overrides a product administrator chose, with the key of the
+    /// edit; `false` when the account's plan changed since `held.revision`.
+    async fn replace(&self, scope: &AccessScope, held: &AccountPlan) -> Result<bool, PortError>;
+
     /// Assigns the plan unless the account has one; returns the plan in force.
     async fn assign_if_absent(
         &self,
@@ -73,6 +81,30 @@ pub trait PlanStore: Send + Sync {
         plan: PlanId,
         assigned_by: Uuid,
     ) -> Result<AccountPlan, PortError>;
+}
+
+/// Units of `active_elections` in use, one per scheduled or open election.
+#[async_trait]
+pub trait UsageStore: Send + Sync {
+    /// Units the account uses.
+    async fn active_elections(
+        &self,
+        scope: &AccessScope,
+        account_id: Uuid,
+    ) -> Result<u32, PortError>;
+
+    /// Takes a unit for the election unless the account uses `limit` of them already;
+    /// `false` at the limit. An election that holds a unit keeps it.
+    async fn allocate(
+        &self,
+        scope: &AccessScope,
+        account_id: Uuid,
+        election_id: Uuid,
+        limit: u32,
+    ) -> Result<bool, PortError>;
+
+    /// Returns the unit of the election, if it holds one.
+    async fn give_back(&self, scope: &AccessScope, election_id: Uuid) -> Result<(), PortError>;
 }
 
 /// Finds the account of a tenant.

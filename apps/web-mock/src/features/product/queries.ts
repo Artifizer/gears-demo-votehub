@@ -12,6 +12,10 @@ export const useResource = (resource: ResourceKey, id: string) =>
   useQuery({ queryKey: ["product", resource, id], queryFn: () => productApi.get(resource, id) })
 
 export const useProductOverview = () => useQuery({ queryKey: ["product", "overview"], queryFn: productApi.overview })
+/** The changes of one resource. */
+export const useResourceHistory = (resource: ResourceKey, id: string) =>
+  useQuery({ queryKey: ["product", "history", resource, id], queryFn: () => productApi.history(resource, id) })
+
 export const useProductAudit = () => useQuery({ queryKey: ["product", "audit"], queryFn: productApi.audit })
 
 /** Product admins write; product support reads (PRD §4, VH-SA-005). */

@@ -15,11 +15,11 @@ use crate::models::{
 /// Ballot Box: ballot forms, casting, participation and sealed ballots (DESIGN §7.2).
 #[toolkit::contract(gear = "ballot-box", version = "v1")]
 pub trait BallotBoxApi: Send + Sync {
-    /// The ballot form of an open election the caller is eligible for. PEP:
-    /// ballot form `get`.
+    /// The ballot form of an election the caller is eligible for, from its opening on,
+    /// with the caller's participation. PEP: ballot form `get`.
     ///
     /// # Errors
-    /// `NotFound`, `FailedPrecondition` unless open, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound` before the opening, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn get_ballot_form(
         &self,
@@ -31,7 +31,8 @@ pub trait BallotBoxApi: Send + Sync {
     ///
     /// # Errors
     /// `InvalidArgument` for a choice its method rejects, `AlreadyExists` for a second
-    /// ballot, `FailedPrecondition` unless open, `PermissionDenied`, `Unimplemented`.
+    /// ballot, `FailedPrecondition` unless open, `ResourceExhausted` at the plan's voter
+    /// limit, `NotFound`, `PermissionDenied`.
     #[idempotency(NonIdempotentWrite)]
     async fn cast_ballot(
         &self,
@@ -40,10 +41,10 @@ pub trait BallotBoxApi: Send + Sync {
         ballot: NewBallot,
     ) -> Result<BallotReceipt, CanonicalError>;
 
-    /// The caller's participations (user panel). PEP: participation `list`.
+    /// The caller's participations, latest first (user panel). PEP: participation `list`.
     ///
     /// # Errors
-    /// `PermissionDenied`, `Unimplemented`.
+    /// `InvalidArgument` for a bad cursor, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn my_participations(
         &self,
@@ -55,7 +56,7 @@ pub trait BallotBoxApi: Send + Sync {
     /// `count`.
     ///
     /// # Errors
-    /// `NotFound`, `PermissionDenied`, `Unimplemented`.
+    /// `NotFound`, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn count_ballots(
         &self,
@@ -63,12 +64,13 @@ pub trait BallotBoxApi: Send + Sync {
         election_id: Uuid,
     ) -> Result<BallotCounts, CanonicalError>;
 
-    /// Sealed ballots of a closed election, for Results Engine (internal). PEP: sealed
-    /// ballot `list`.
+    /// The ballots of an election in random order, for Results Engine (internal): open
+    /// ballots at any time, secret ones once the election is closed. PEP: sealed ballot
+    /// `list`.
     ///
     /// # Errors
-    /// `NotFound`, `FailedPrecondition` unless closed, `PermissionDenied`,
-    /// `Unimplemented`.
+    /// `NotFound`, `FailedPrecondition` for secret ballots before the end, `InvalidArgument` for a bad
+    /// cursor, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn list_sealed_ballots(
         &self,

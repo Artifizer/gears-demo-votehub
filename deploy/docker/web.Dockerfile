@@ -1,7 +1,6 @@
 # VoteHub web UI image (desktop launcher): builds apps/web-mock and serves it with nginx.
 # Build context: the repository root (`docker build -f deploy/docker/web.Dockerfile .`).
-# nginx passes /cf to votehub-server; the elections part of the UI is still mocked in the
-# browser (src/mocks) until plan phase 7.
+# nginx passes /cf to votehub-server.
 
 FROM node:26-trixie-slim AS build
 WORKDIR /web

@@ -145,10 +145,9 @@ Enforcement cannot share a process, so OAGW is not linked yet),
 
 ## 2. VoteHub gears
 
-Phase 5 state: every gear below compiles, is linked into `votehub-server` and is listed
-in every environment of `Gears.toml` and `config/*.yaml`. Each contract method makes
-its PEP call and then answers `501 Unimplemented` (RFC 9457 problem); the logic arrives
-in phases 6–7. The merged OpenAPI document is exported to
+Every gear below compiles, is linked into `votehub-server` and is listed
+in every environment of `Gears.toml` and `config/*.yaml`. All of them are implemented; only
+the export of results answers `501 Unimplemented` (after the MVP). The merged OpenAPI document is exported to
 [`docs/api/openapi.json`](../api/openapi.json) (`make openapi`, `make openapi-check`).
 
 Conventions for every gear (AGENTS.md "Gear conventions"): `gears/<name>/vh-<name>-sdk`
@@ -202,33 +201,38 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | REST (`/cf/elections/v1`) | `GET/POST /elections`, `GET/PATCH/DELETE /elections/{id}`, `POST /elections/{id}:schedule` (`:unschedule`, `:open`, `:close`, `:release`; one manual route), `GET /elections/{id}/eligibility`, `GET /me/elections`; internal `GET /elections/{id}/voting-view`, `GET /elections/{id}/snapshot/{user_id}` |
 | GTS types owned | `gts.vh.votehub.elections.election.v1~`, `gts.vh.votehub.elections.eligibility.v1~`; Resource Group type `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` with membership `gts.cf.core.rg.group_membership.v1~vh.votehub.elections.collection_member.v1~`; topics `gts.cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1`, `gts.cf.core.events.topic.v1~vh.votehub.elections.invitations.v1`; event types `scheduled`, `unscheduled`, `opened`, `closed`, `released`, `invited` (for example `gts.cf.core.events.event.v1~vh.votehub.elections.opened.v1~`); admin type `gts.vh.votehub.admin.election.v1~`; also publishes the voting-method plugin type of `vh-methods-sdk` |
 | PEP | election: `list`, `get`, `list_eligible`, `get_eligible`, `create`, `update`, `delete`, `schedule`, `unschedule`, `open`, `close`, `release`; eligibility: `get`, `list` |
-| Platform deps (now) | AuthZ Resolver SDK, Types Registry SDK; later Resource Group, Account Management, License Resolver, Quota Enforcement, Event Broker, Cluster |
-| Consumes (phase 7) | `results.outcomes` (`reconciled`), `licensing.plans` (`plan_changed`); consumer group `gts.cf.core.events.consumer_group.v1~vh.votehub.elections.manager.v1` |
-| Tables (`vh_elections`, phase 7) | `elections`, `questions`, `options`, `eligible_groups`, `eligibility_snapshot` (unique `election_id, user_id`), outbox, `processed_events` |
+| Depends on | AuthZ Resolver, Tenant Resolver, Resource Group, Event Broker, Types Registry; `vh-access` (who holds `voter`), `vh-licensing` (limits, active elections), the voting methods; `vh-results` at the release |
+| Behaviour | eligible voters are the members of the chosen groups who hold `voter` in the election's tenant. The gear reads them, takes licence units and publishes as its own service identity, the configured `election_service` ([authorization.md](authorization.md#5-configuration)). `release` asks the Results Engine in the caller's name and answers `400` until the totals are compared (`NOT_RECONCILED`) or when they differ (`RESULTS_MISMATCH`) |
+| Consumes | nothing: the Results Engine is asked at the release. Plan upgrades are picked up by reading the licence every `limits_interval_secs` |
+| Tables | `vh_elections_elections` (with a `revision` for conditional updates), `vh_elections_questions`, `vh_elections_options`, `vh_elections_eligible_groups`, `vh_elections_eligibility_snapshot` (unique `election_id, user_id`), the ToolKit outbox and the broker's producer registration |
 
 ### 2.2 Ballot Box
 
 | | |
 |---|---|
 | Crates | `vh-ballot-box`, `vh-ballot-box-sdk` (gear `ballot-box`) |
-| Contract | `BallotBoxApi`: `get_ballot_form`, `cast_ballot`, `my_participations`; internal `count_ballots`, `list_sealed_ballots` (Results Engine) |
+| Contract | `BallotBoxApi`: `get_ballot_form` (from the opening on: status, questions, the caller's participation and, for open ballots, their own choices), `cast_ballot`, `my_participations`; internal `count_ballots`, `list_sealed_ballots` (Results Engine) |
 | REST (`/cf/ballot-box/v1`) | `GET /elections/{election_id}/ballot-form`, `POST /elections/{election_id}/ballots`, `GET /me/participations`; internal `GET /elections/{election_id}/counts`, `GET /elections/{election_id}/sealed-ballots` |
 | GTS types owned | `gts.vh.votehub.ballot_box.ballot.v1~`, `gts.vh.votehub.ballot_box.ballot_form.v1~`, `gts.vh.votehub.ballot_box.participation.v1~`, `gts.vh.votehub.ballot_box.sealed_ballot.v1~`; topic `gts.cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1`; event type `gts.cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~`; admin type `gts.vh.votehub.admin.ballot_counter.v1~` |
-| PEP | ballot form `get`; ballot `cast` (snapshot membership checked separately in phase 7); participation `list`; sealed ballot `count`, `list` (the restriction left open in phase 4) |
-| Platform deps (now) | AuthZ Resolver SDK, Types Registry SDK; later Event Broker, Election Manager SDK, method plugins |
-| Tables (`vh_ballot_box`, phase 7) | `participations` (unique `election_id, voter_id`), `sealed_ballots`, outbox, `processed_events` |
+| PEP | ballot form `get`; ballot `cast` (Election Manager checks the snapshot separately); participation `list`; sealed ballot `count`, `list`: the Results Engine's identity only |
+| Depends on | AuthZ Resolver, Event Broker, Types Registry; `vh-elections` (who may vote on what, asked in the caller's name), the voting methods |
+| Behaviour | participation, place in the voter limit, ballot and event are one transaction. The gear publishes as its own service identity, the configured `ballot_service` ([authorization.md](authorization.md#5-configuration)) |
+| Consumes | nothing: Election Manager is asked at every ballot |
+| Tables | `vh_ballot_box_participations` (unique `election_id, voter_id`), `vh_ballot_box_ballots_open`, `vh_ballot_box_ballots_sealed`, `vh_ballot_box_voter_counters`, the ToolKit outbox and the broker's producer registration |
 
 ### 2.3 Results Engine
 
 | | |
 |---|---|
 | Crates | `vh-results`, `vh-results-sdk` (gear `results`) |
-| Contract | `ResultsApi`: `get_live_state` (figures + `seq`), `get_turnout`, `get_results` (stage `provisional`/`reconciled`/`released`, quorum), `get_overview`, `create_export`. The fallback SSE relay `GET /elections/{id}/live` (ADR-0016) is a streaming route the contract macros do not describe; it arrives with the implementation |
-| REST (`/cf/results/v1`) | `GET /elections/{election_id}/live-state`, `/turnout`, `/results`, `GET /overview`, `POST /elections/{election_id}/exports` |
+| Contract | `ResultsApi`: `get_live_state` (figures + `seq`), `get_turnout`, `get_results` (stage `provisional`/`reconciled`/`released`, quorum, the compared totals for staff), `list_turnout`, `get_overview`, `create_export` (`501`, after the MVP). The fallback SSE relay `GET /elections/{id}/live` (ADR-0016) is a streaming route the contract macros do not describe; it is not built |
+| REST (`/cf/results/v1`) | `GET /elections/{election_id}/live-state`, `/turnout`, `/results`, `GET /turnout` (all elections, paged), `GET /overview`, `POST /elections/{election_id}/exports` |
 | GTS types owned | `gts.vh.votehub.results.turnout.v1~`, `gts.vh.votehub.results.result.v1~`, `gts.vh.votehub.results.overview.v1~`, `gts.vh.votehub.results.export.v1~`; topics `gts.cf.core.events.topic.v1~vh.votehub.results.live.v1` (retention one day), `gts.cf.core.events.topic.v1~vh.votehub.results.outcomes.v1`; event types `turnout_updated`, `tally_updated`, `public_tally_updated`, `reconciled`, `released_to_voter` (`vh.votehub.results.<event>.v1~` under the event base); admin type `gts.vh.votehub.admin.result.v1~` |
-| PEP | turnout `get`; result `get` (released) / `get_unreleased` (phase 7; the stub asks `get`); overview `get`; export `create` |
-| Consumes (phase 7) | `ballot_box.ballots`, `elections.lifecycle`; consumer group `gts.cf.core.events.consumer_group.v1~vh.votehub.results.engine.v1` |
-| Tables (`vh_results`, phase 7) | `turnout` (with `seq`), `tallies`, `results`, `exports`, outbox, `processed_events` |
+| PEP | turnout `get`; result `get` (released) / `get_unreleased`; overview `get`; export `create` |
+| Depends on | AuthZ Resolver, Event Broker, Types Registry; `vh-elections` and `vh-ballot-box` (elections, stored ballots), the voting methods |
+| Behaviour | an event, its effect and its offset are one transaction. Ballot Box's stored ballots decide at closing; tallies of secret ballots appear only when the totals match and at least `min_secret_ballots` (3) were cast. The gear works as its own service identity, the configured `results_service` ([authorization.md](authorization.md#5-configuration)) |
+| Consumes | `ballot_box.ballots`, `elections.lifecycle`, through an anonymous group whose id it stores; later the consumer group `gts.cf.core.events.consumer_group.v1~vh.votehub.results.engine.v1` |
+| Tables | `vh_results_figures` (with `seq` and a `revision`), `vh_results_tallies`, `vh_results_turnout_hours`, `vh_results_processed_events`, `vh_results_consumer_groups`, `evbk_consumer_offsets`, the ToolKit outbox and the broker's producer registration |
 
 ### 2.4 Notification Manager
 
@@ -239,15 +243,16 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | REST (`/cf/notifications/v1`) | `GET/POST /webhooks`, `GET/PATCH/DELETE /webhooks/{id}`, `POST /webhooks/{id}:test` (manual route), `GET /deliveries`, `GET /messages` |
 | GTS types owned | `gts.vh.votehub.notifications.webhook.v1~`, `gts.vh.votehub.notifications.delivery.v1~`, `gts.vh.votehub.notifications.message.v1~`; admin types `gts.vh.votehub.admin.webhook_endpoint.v1~`, `gts.vh.votehub.admin.delivery.v1~` |
 | PEP | webhook `list`, `get`, `configure`; delivery `list`; message `list` |
-| Consumes (phase 7) | `elections.lifecycle`, `elections.invitations`, `results.outcomes`; consumer group `gts.cf.core.events.consumer_group.v1~vh.votehub.notifications.dispatcher.v1` |
-| Tables (`vh_notifications`, phase 7) | `webhooks` (`credential_ref`, never the secret), `deliveries` (unique `webhook_id, event_id`), `messages`, `processed_events` |
+| Behaviour | an event of an organization reaches its webhooks and those of the organizations above it. Requests carry an HMAC-SHA-256 signature, are repeated with growing pauses and limited per organization; only public HTTPS addresses and the configured `trusted_origins` are called. Mails go to voters when invited, before the end and at the release. The gear works as its own identity (`notification_service`) and sends requests itself behind the `Outbound` port until OAGW can be linked ([PG-01](../PLATFORM-GAPS.md#pg-01)) |
+| Consumes | `elections.lifecycle`, `elections.invitations`, `results.outcomes`, through an anonymous group whose id it stores; later the consumer group `gts.cf.core.events.consumer_group.v1~vh.votehub.notifications.dispatcher.v1` |
+| Tables | `vh_notifications_webhooks` (`credential_ref`, never the secret), `vh_notifications_deliveries`, `vh_notifications_messages`, `vh_notifications_processed_events`, `vh_notifications_consumer_groups`, `evbk_consumer_offsets` |
 
 ### 2.5 Voting methods
 
 | | |
 |---|---|
 | Crates | `vh-methods-sdk`; gears `vh-method-single`, `vh-method-multiple`, `vh-method-rating` (`gears/methods/`, gears `method-single`, `method-multiple`, `method-rating`) |
-| Contract | `VotingMethodV1` (sync trait): `method_type`, `display_name`, `config_schema`, `ballot_schema`, `result_schema`, `validate_config`, `validate_choice`, `count` (ADR-0013). Schemas are real; validation and counting answer `MethodError::Unimplemented` until phase 7 |
+| Contract | `VotingMethodV1` (sync trait): `method_type`, `display_name`, `config_schema`, `ballot_schema`, `result_schema`, `validate_config`, `validate_choice`, `count` (ADR-0013). A rating counts scores up to 100; an option nobody rated has no average |
 | GTS types owned | plugin type `gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~` (file in `vh-methods-sdk`, published by Election Manager); instances `gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1`, `…~vh.votehub.methods.multiple_choice.v1`, `…~vh.votehub.methods.rating.v1`, built from the trait's schemas and published by each method gear |
 | Discovery | each method gear registers its `VotingMethodV1` in the `ClientHub` scoped by its instance id |
 | PEP | none (in-process plugins called by gears that already checked access) |
@@ -260,7 +265,7 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | Crates | `vh-onboarding`, `vh-onboarding-sdk` (gear `onboarding`) |
 | Contract | `OnboardingApi`: `create_signup`, `complete_social_signup`, `get_signup_config` (all `#[anonymous]`), `invite_user`; `SelfSignupIdpV1` implemented for Keycloak (ADR-0018, PG-03). Passwords and tokens are write-only (`Debug` redacted) |
 | REST (`/cf/onboarding/v1`) | `POST /signups`, `POST /signups/social`, `POST /invitations`, `GET /config` |
-| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data at start when `demo_data` is set |
+| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data (with collections and elections) at start when `demo_data` is set |
 | GTS types owned | `gts.vh.votehub.onboarding.signup.v1~`, `gts.vh.votehub.onboarding.invitation.v1~` |
 | PEP | invitation `create`; the anonymous routes are rate-limited per address and email, in memory. Acts on other gears as the configured `platform_operator` |
 | Tables | none |
@@ -270,11 +275,11 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | | |
 |---|---|
 | Crates | `vh-licensing`, `vh-licensing-sdk` (gear `licensing`) |
-| Contract | `LicensingApi`: `get_catalog`, `get_license`, `change_plan`; internal `provision_account` (Onboarding) |
-| REST (`/cf/licensing/v1`) | `GET /catalog`, `GET/PUT /license`; internal `POST /accounts` |
+| Contract | `LicensingApi`: `get_catalog`, `get_license`, `change_plan`; internal `provision_account` (Onboarding), `get_tenant_license`, `allocate_active_election`, `return_active_election` (Election Manager) |
+| REST (`/cf/licensing/v1`) | `GET /catalog`, `GET/PUT /license`; internal `POST /accounts`, `GET /tenants/{tenant_id}/license`, `POST /active-elections`, `DELETE /active-elections/{election_id}` |
 | GTS types owned | `gts.vh.votehub.licensing.catalog.v1~`, `gts.vh.votehub.licensing.license.v1~`; licensed resource `gts.cf.core.lic.res.v1~vh.votehub.elections.secret_ballots.v1~`; topic `gts.cf.core.events.topic.v1~vh.votehub.licensing.plans.v1`; event type `gts.cf.core.events.event.v1~vh.votehub.licensing.plan_changed.v1~` (subject: the account's AM tenant); admin type `gts.vh.votehub.admin.account_plan.v1~` |
-| PEP | catalog `get`; license `get`, `update` (plan change, provisioning) |
-| Tables | `vh_licensing_account_plans`; phase 7 adds overrides and the outbox. The catalog is configuration; usage stays in Quota Enforcement |
+| PEP | catalog `get`; license `get`, `update` (plan change, provisioning), `allocate` |
+| Tables | `vh_licensing_account_plans`; for the active elections, until Quota Enforcement counts them, `vh_licensing_usage` and `vh_licensing_active_elections`. The catalog is configuration |
 
 ### 2.8 Product Admin
 
@@ -285,15 +290,16 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | REST (`/cf/product-admin/v1`) | `GET /resources`, `GET /resources/{type_id}?q=`, `GET/PATCH /resources/{type_id}/{id}`, `GET /overview`, `GET /audit` |
 | GTS types owned | `gts.vh.votehub.admin.registry.v1~`, `gts.vh.votehub.admin.overview.v1~`, `gts.vh.votehub.admin.audit_record.v1~`, `gts.vh.votehub.audit.record.v1~` (tenant audit); provider plugin type `gts.cf.toolkit.plugins.plugin.v1~vh.votehub.admin.resource_provider.v1~` (file in the SDK) |
 | PEP | registry `describe`; the requested admin type `list`, `get`, `update` (a type outside `gts.vh.votehub.admin.*` is `400` before the PDP); overview `get`; audit record `list` |
-| Tables (`vh_product_admin`, phase 7) | `admin_audit` (append-only), `overview_daily`, `processed_events` |
+| Behaviour | the overview adds up what the gears and Account Management report; an edit is recorded as `pending` before it is sent, and settled with the answer ([product-administration.md](product-administration.md#34-audit)) |
+| Tables | `vh_product_admin_audit` |
 
 ### 2.9 Access
 
 | | |
 |---|---|
 | Crates | `vh-access`, `vh-access-sdk` (gear `access`), added in phase 6 as the interim PDP (ADR-0004) |
-| Contract | `AccessApi`: the caller's access, role assignments of a tenant; also an AuthZ Resolver plugin ([authorization.md](authorization.md#6-interim-state-vs-target)) |
-| REST (`/cf/access/v1`) | `GET /me`, `GET/POST /role-assignments`, `DELETE /role-assignments/{id}` |
+| Contract | `AccessApi`: the caller's access, role assignments of a tenant; internal `list_role_holders` (Election Manager); also an AuthZ Resolver plugin ([authorization.md](authorization.md#6-interim-state-vs-target)) |
+| REST (`/cf/access/v1`) | `GET /me`, `GET/POST /role-assignments`, `DELETE /role-assignments/{id}`; internal `GET /role-holders` |
 | GTS types owned | `gts.vh.votehub.access.role_assignment.v1~`; publishes VoteHub's tenant types for Account Management |
 | Tables | `vh_access_role_assignments` |
 
@@ -302,8 +308,10 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 * Per gear: unit tests that every method asks the PDP for the documented resource type
   and action, that a refusal is `403`, that every schema file is listed, and that the
   documents are admitted and valid against their types.
-* `testing/e2e/smoke.py`: every VoteHub API publishes paths, a stub answers a `501`
-  problem, Onboarding's config answers anonymously.
+* `testing/e2e/smoke.py`: every VoteHub API publishes paths, Onboarding's config answers anonymously; the modules next to it check
+  each gear through it.
+* `testing/e2e/events.py`: the events of an election are stored by the Event Broker and none
+  ends in the dead letters of the outbox.
 * `make gears-sync`, `make gts-check`, `make openapi-check`.
 
 ## 3. Open points

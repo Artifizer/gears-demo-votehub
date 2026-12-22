@@ -39,13 +39,13 @@ For an election whose secrecy is `secret` (frozen at opening, VH-ANO-012):
 
 | Table | Columns | Holds |
 |-------|---------|-------|
-| `participations` | `election_id`, `voter_id`, `accepted_on` (DATE) | who voted, day precision only; `UNIQUE (election_id, voter_id)` |
+| `participations` | `id` (UUIDv4), `election_id`, `owner_tenant_id`, `voter_id`, `accepted_on` (DATE); `accepted_at` stays empty | who voted, day precision only; `UNIQUE (election_id, voter_id)` |
 | `ballots_sealed` | `id` (UUIDv4), `election_id`, `owner_tenant_id`, `choices_json` | what was chosen; no voter, no time, no sequence |
 | `voter_counters` | `election_id`, `accepted`, `voter_limit` | the plan's voter limit, a count only |
 | outbox (toolkit-db) | event rows | `accepted` events without choices or voter id |
 
-`ballots_open` (with `voter_id`, `choices_json`, `accepted_at`) is used only by open
-elections. A schema test asserts that `ballots_sealed` has no voter, time or sequence
+`ballots_open` (with `voter_id`, `choices_json`) is used only by open elections; its time is
+in `participations.accepted_at`. A schema test asserts that `ballots_sealed` has no voter, time or sequence
 column and that no index or foreign key links it to `participations`.
 
 ## 3. Flows
@@ -60,20 +60,20 @@ sequenceDiagram
     participant M as Method plugin
     participant DB as vh_ballot_box
     V->>BB: POST /cf/ballot-box/v1/elections/{id}/ballots
+    BB->>EM: get_for_voting(id), as the voter
     BB->>BB: PEP gts.vh.votehub.ballot_box.ballot.v1~ cast
-    BB->>EM: get_for_voting(id), is_in_snapshot(id, user)
     BB->>M: validate(choices, method_config)
     BB->>DB: BEGIN
     BB->>DB: INSERT participations (unique) — conflict ⇒ 409 already_voted
     BB->>DB: UPDATE voter_counters … WHERE accepted < voter_limit — 0 rows ⇒ 429
     BB->>DB: INSERT ballots_sealed (random id, choices only)
-    BB->>DB: outbox accepted {election_id} — no choices, no voter
+    BB->>DB: outbox accepted {election_id, secret} — no choices, no voter
     BB->>DB: COMMIT
-    BB-->>V: 201 participation receipt (election, time, receipt id)
+    BB-->>V: 200 participation receipt (election, time, receipt id)
 ```
 
 * The receipt proves participation, not choices (VH-VOT-005); it is derived from the
-  participation, never from the sealed ballot's id.
+  participation's id, never from the sealed ballot's.
 * The request body is never logged; the handler's tracing span has no choice fields
   (§4).
 * There is **no resubmission** (PRD decision D4, VH-VOT-004 moved to Later). Nothing
@@ -88,14 +88,14 @@ and counts turnout exactly once ([events-and-live-updates.md](events-and-live-up
 
 ### 3.3 Close and sealed-ballot streaming
 
-On `elections.closed`, Results Engine drains the `ballots` topic up to the close, then
+On `elections.closed`, Results Engine waits for the events of the last ballots, then
 pulls sealed ballots through Ballot Box's contract `sealed_ballots(election)`:
 
-* the call is allowed only for Results Engine's service principal (PEP on a dedicated
-  action; *to define* in phase 5) and only for a `closed` election;
-* it streams `choices_json` items in **random order** (ordered by the random UUIDv4 id or
-  shuffled server-side; the choice is a phase 7 detail), never in insertion order, and
-  without ids;
+* the call is allowed only for Results Engine's service principal (PEP: `list`
+  on `gts.vh.votehub.ballot_box.sealed_ballot.v1~`, held by `results_service` alone) and, for secret
+  ballots, only once the election is closed;
+* it pages through the ballots in **random order**, that of their random UUIDv4 ids, never
+  in insertion order;
 * the stream carries no voter, receipt or timestamp.
 
 ### 3.4 Counting and reconciliation
@@ -118,8 +118,8 @@ The outcome is stored as `reconciliation_status` and published as
 In secret elections, any breakdown with fewer than *k* ballots is suppressed in results,
 exports, webhooks and admin views (VH-ANO-013). *k* = **3**, a deployment setting, not
 per organization (PRD D5); a tenant cannot lower it. Suppressed cells show "fewer than
-*k*", not a number. How "breakdown" applies to an election whose whole result has fewer
-than *k* ballots is an open point (§8).
+*k*", not a number. An election with fewer than *k* secret ballots shows its turnout and quorum and
+no tallies at all; once *k* ballots were cast the tallies are shown whole.
 
 ## 4. What never contains ballot choices
 
@@ -127,7 +127,7 @@ than *k* ballots is an open point (§8).
 |---------|------|--------------------|
 | REST / contract APIs | no endpoint returns choices with a voter or receipt; `sealed_ballots` is Results Engine only | PEP per endpoint; API leak test |
 | Events | secret `accepted` events carry `election_id` only; no tally events for secret elections | schema per event type (Event Broker validates at publish); events leak test |
-| Logs | ballot payloads are never logged, at any level | no `Debug` of ballot DTOs in log macros (review + lint); log scan in CI |
+| Logs | ballot payloads are never logged, at any level | the `Debug` of a choice leaves it out; errors name the question and the rule only; the e2e run votes with debug logs on and searches them |
 | Traces | span attributes are allow-listed; ballot payloads are never attributes | VoteHub span-field allow-list; `toolkit_trace_context` only propagates context, it does not filter (*to confirm* how the allow-list is enforced) |
 | Audit | audit records name the action (`ballot cast`, `results released`), never choices | audit schema has no choice field |
 | Notifications and webhooks | aggregates only, small groups suppressed (VH-INT-005) | payload schemas |
@@ -167,17 +167,18 @@ Other limits stated plainly:
 
 ## 7. Phase-0 state and target
 
-Phase 0 has no Ballot Box or Results Engine. Phase 5 writes the `vh-ballot-box-sdk`
-contracts (`cast`, `my_participations`, `counts`, `sealed_ballots`) and the event schemas
-of §4; phase 7 implements the tables, flows and tests; phase 8 runs the leak tests in
-every PR.
+Ballot Box stores and publishes as described here. `testing/e2e/events.py`, part of `make
+e2e` and of CI, casts a secret ballot and searches the logs, the broker and every database
+for the choice: only `ballots_sealed` and, after closing, the Results Engine's tallies may hold
+it. The Results Engine counts as described here; the export and admin checks follow with those
+gears.
 
 ### Tests
 
 | Test | Level | Asserts |
 |------|-------|---------|
-| schema | DB (test containers) | `ballots_sealed` has no voter, time or sequence column; no FK or index to `participations` |
-| uniqueness | DB | concurrent casts by one voter: one `201`, the rest `409 already_voted` |
+| schema | unit | `ballots_sealed` has no voter, time or sequence column; no FK or index to `participations` |
+| uniqueness | DB | concurrent casts by one voter: one accepted, the rest `409` |
 | API leak | e2e (Playwright API) | for a secret election, no endpoint, export or receipt relates a voter to choices, for every role including product admin |
 | events leak | e2e | every event of a secret election, read from Event Broker, has no choice and no voter field next to choices; no tally events |
 | logs leak | e2e | the e2e run's logs and traces contain none of the distinct choice values cast |
@@ -187,11 +188,6 @@ every PR.
 
 ## 8. Open points
 
-* What "breakdown" covers for small elections: whether the overall tally of a secret
-  election with fewer than *k* ballots is suppressed too (PRD VH-ANO-013 says "any
-  breakdown"). To decide in phase 5 with the Results Engine contract.
-* The PEP action and resource type that restrict `sealed_ballots` to Results Engine
-  (DESIGN §6.3 lists only `cast` on `gts.vh.votehub.ballot_box.ballot.v1~`).
 * How the trace-attribute allow-list is enforced (lint, wrapper macro or review).
 * RBAC timing affects who can call what, not the separation itself
   ([DESIGN §17](../DESIGN.md#17-open-design-questions) #1).

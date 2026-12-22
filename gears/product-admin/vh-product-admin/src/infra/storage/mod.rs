@@ -1,10 +1,11 @@
-//! Storage of Product Admin: schema `vh_product_admin`
-//! (docs/arch/product-administration.md §3.4). Planned in phase 5, written in phase 7 as
-//! `SeaORM` entities and migrations. The audit is append-only: the gear's database role
-//! has no update or delete grant on it.
-//!
-//! | Table | Key columns |
-//! |-------|-------------|
-//! | `admin_audit` | id (`UUIDv7`), at, actor_id, actor_tenant_id, role, action, target_type, target_id, owner_tenant_id, changes_json, reason, outcome, request_id, trace_id |
-//! | `overview_daily` | day, metric, value (built from lifecycle, ballot and sign-up events) |
-//! | `processed_events` | consumer, event_id (idempotent consumers) |
+//! Storage of Product Admin (DESIGN §7.5): table `vh_product_admin_audit`, one row per
+//! change by a product administrator. Rows carry the `owner_tenant_id` of the changed
+//! resource and are read and written with the scope of the PDP through the secure ORM.
+
+pub mod admin;
+pub mod audit;
+pub mod entity;
+pub mod migrations;
+
+pub use admin::AdminAudit;
+pub use audit::SqlAuditStore;

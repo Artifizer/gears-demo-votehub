@@ -16,6 +16,10 @@ name = "vh_gear_support"
 workspace = true
 
 [features]
+# `consumer`: a gear's consumer group, position and restarts at Event Broker.
+consumer = ["dep:event-broker-sdk", "dep:tokio-util", "dep:toolkit-db"]
+# `rows`: pages of stored rows.
+rows = ["dep:sea-orm", "dep:toolkit-db"]
 # `testing`: admits a gear's GTS documents in an in-memory Types Registry, on top of the
 # platform base types they derive from. Used by every gear's tests.
 test-util = [
@@ -33,21 +37,28 @@ vh-product-admin-sdk = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 authz-resolver-sdk = { workspace = true }
+chrono = { workspace = true }
 gts = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 tenant-resolver-sdk = { workspace = true }
+tokio = { workspace = true }
 toolkit-gts = { workspace = true }
 toolkit = { workspace = true }
 toolkit-canonical-errors = { workspace = true }
+toolkit-odata = { workspace = true }
 toolkit-security = { workspace = true }
+tracing = { workspace = true }
 uuid = { workspace = true }
 
 account-management-sdk = { workspace = true, optional = true }
-event-broker-sdk = { workspace = true, optional = true }
+event-broker-sdk = { workspace = true, optional = true, features = ["outbox"] }
 license-resolver-sdk = { workspace = true, optional = true }
 resource-group-sdk = { workspace = true, optional = true }
+sea-orm = { workspace = true, optional = true }
 tokio-util = { version = "0.7", optional = true }
+toolkit-db = { workspace = true, optional = true }
 types-registry-sdk = { workspace = true, optional = true, features = ["test-util"] }
 
 [dev-dependencies]
-tokio = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }

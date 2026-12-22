@@ -7,7 +7,9 @@ use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_results_sdk::ResultsApi;
-use vh_results_sdk::models::{ElectionResults, Export, LiveState, NewExport, Overview, Turnout};
+use vh_results_sdk::models::{
+    ElectionResults, Export, LiveState, NewExport, Overview, PageQuery, Turnout, TurnoutPage,
+};
 
 use crate::domain::ResultsService;
 
@@ -40,6 +42,14 @@ impl ResultsApi for ResultsLocalClient {
         election_id: Uuid,
     ) -> Result<Turnout, CanonicalError> {
         self.service.turnout(&ctx, election_id).await
+    }
+
+    async fn list_turnout(
+        &self,
+        ctx: SecurityContext,
+        query: PageQuery,
+    ) -> Result<TurnoutPage, CanonicalError> {
+        self.service.turnouts(&ctx, query).await
     }
 
     async fn get_results(

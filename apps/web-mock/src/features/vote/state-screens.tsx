@@ -5,7 +5,7 @@ import { Link } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { ResultCard } from "@/features/me/results"
-import { dateTime, relativeTime } from "@/lib/format"
+import { dateTime, relativeTime, timeOrDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { VotingView } from "@/mocks/types"
 
@@ -76,7 +76,7 @@ export function VotingStateScreen({ view }: { view: VotingView }) {
     case "already_voted":
       return (
         <StateScreen icon={<CheckCircle2 />} tone="success" eyebrow={e?.title} title="You have already voted">
-          <p>Each voter casts one ballot. Yours was recorded on {view.participation && dateTime(view.participation.votedAt)}.</p>
+          <p>Each voter casts one ballot. Yours was recorded on {view.participation && timeOrDay(view.participation.votedAt)}.</p>
           {view.participation && <ReceiptBox receipt={view.participation.receipt} />}
         </StateScreen>
       )
@@ -104,7 +104,7 @@ export function VotingStateScreen({ view }: { view: VotingView }) {
       return (
         <StateScreen icon={<Gauge />} tone="warning" eyebrow={e?.title} title="This election is full">
           <p>
-            It reached its limit of {e?.voterLimit} voters, so no more ballots can be accepted. Your organization's admin can
+            It reached {e?.voterLimit ? `its limit of ${e.voterLimit} voters` : "the voter limit of its plan"}, so no more ballots can be accepted. Your organization's admin can
             raise the limit or upgrade the plan.
           </p>
         </StateScreen>

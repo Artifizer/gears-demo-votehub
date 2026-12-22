@@ -26,6 +26,9 @@
       "type": "string",
       "format": "uuid"
     },
+    "target_label": {
+      "type": "string"
+    },
     "reason": {
       "type": "string"
     },
@@ -37,9 +40,28 @@
         "rejected"
       ]
     },
+    "error": {
+      "type": "string"
+    },
     "at": {
       "type": "string",
       "format": "date-time"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "before": {},
+          "after": {}
+        },
+        "required": [
+          "field"
+        ]
+      }
     }
   },
   "required": [

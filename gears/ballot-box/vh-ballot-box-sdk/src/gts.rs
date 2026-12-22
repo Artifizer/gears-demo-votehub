@@ -12,21 +12,17 @@ pub const PARTICIPATION_TYPE: &str = gts_id!("vh.votehub.ballot_box.participatio
 /// Resource type of the sealed ballots Results Engine counts (PEP `count`, `list`).
 pub const SEALED_BALLOT_TYPE: &str = gts_id!("vh.votehub.ballot_box.sealed_ballot.v1~");
 
-/// Topic of accepted ballots (no choices in the payload).
+/// Topic of accepted ballots (choices only for open ballots, never a voter).
 pub const BALLOTS_TOPIC: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1");
 
 /// Event types of the ballots topic.
 pub mod events {
     use toolkit_gts::gts_id;
 
-    /// A ballot was accepted: participation counted, choices sealed.
+    /// A ballot was accepted.
     pub const ACCEPTED: &str =
         gts_id!("cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~");
 }
-
-/// Consumer group of Ballot Box (election lifecycle events).
-pub const CONSUMER_GROUP: &str =
-    gts_id!("cf.core.events.consumer_group.v1~vh.votehub.ballot_box.intake.v1");
 
 /// PEP actions of the Ballot Box resource types.
 pub mod actions {

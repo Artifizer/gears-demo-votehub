@@ -22,6 +22,11 @@ export function date(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(iso))
 }
 
+/** When something happened that is known by the time or only by the day (`2027-01-31`). */
+export function timeOrDay(iso: string): string {
+  return iso.length > 10 ? dateTime(iso) : date(`${iso}T00:00`)
+}
+
 export function number(n: number): string {
   return new Intl.NumberFormat().format(n)
 }

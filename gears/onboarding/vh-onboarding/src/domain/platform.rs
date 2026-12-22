@@ -6,6 +6,7 @@ use toolkit_macros::domain_model;
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_access_sdk::models::NewRoleAssignment;
+use vh_elections_sdk::models::NewElection;
 use vh_licensing_sdk::models::PlanId;
 
 /// A tenant to create.
@@ -49,10 +50,22 @@ impl std::fmt::Debug for NewUser {
     }
 }
 
-/// A user group to create.
+/// What a group holds.
+#[domain_model]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GroupKind {
+    /// Users.
+    Users,
+    /// Elections: an election collection.
+    Elections,
+}
+
+/// A group to create.
 #[domain_model]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewGroup {
+    /// What it holds.
+    pub kind: GroupKind,
     /// Its id.
     pub id: Uuid,
     /// Tenant.
@@ -63,8 +76,8 @@ pub struct NewGroup {
     pub name: String,
 }
 
-/// Account Management, Resource Group, Access and Licensing, each asked in the context
-/// of `ctx`: they make their own access decisions.
+/// Account Management, Resource Group, Access, Licensing and Election Manager, each asked
+/// in the context of `ctx`: they make their own access decisions.
 #[async_trait]
 pub trait Platform: Send + Sync {
     /// Whether the tenant exists.
@@ -108,12 +121,35 @@ pub trait Platform: Send + Sync {
     async fn license(&self, ctx: &SecurityContext, account_id: Uuid) -> Result<(), CanonicalError>;
     /// Sets the plan of the account `ctx` belongs to.
     async fn change_plan(&self, ctx: &SecurityContext, plan: PlanId) -> Result<(), CanonicalError>;
-    /// Creates a user group unless it exists.
+    /// Creates a group unless it exists.
     async fn ensure_group(
         &self,
         ctx: &SecurityContext,
         group: NewGroup,
     ) -> Result<(), CanonicalError>;
+    /// Whether the tenant has an election with the title.
+    async fn has_election(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+        title: &str,
+    ) -> Result<bool, CanonicalError>;
+    /// Creates a draft.
+    async fn create_election(
+        &self,
+        ctx: &SecurityContext,
+        election: NewElection,
+    ) -> Result<Uuid, CanonicalError>;
+    /// Schedules a draft.
+    async fn schedule_election(
+        &self,
+        ctx: &SecurityContext,
+        id: Uuid,
+    ) -> Result<(), CanonicalError>;
+    /// Opens a draft.
+    async fn open_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError>;
+    /// Deletes a draft (compensation).
+    async fn delete_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError>;
     /// Puts a user in a group; a no-op for a member.
     async fn ensure_member(
         &self,

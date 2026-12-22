@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::contract::AccessApi;
 use crate::models::{
     AssignmentQuery, MyAccess, NewRoleAssignment, RoleAssignment, RoleAssignmentList,
+    RoleHolderQuery, RoleHolders,
 };
 
 /// HTTP projection of [`AccessApi`].
@@ -27,6 +28,15 @@ pub trait AccessApiRest: AccessApi {
         ctx: SecurityContext,
         query: AssignmentQuery,
     ) -> Result<RoleAssignmentList, CanonicalError>;
+
+    #[get("/role-holders")]
+    #[retryable]
+    #[internal]
+    async fn list_role_holders(
+        &self,
+        ctx: SecurityContext,
+        query: RoleHolderQuery,
+    ) -> Result<RoleHolders, CanonicalError>;
 
     #[post("/role-assignments")]
     async fn assign_role(

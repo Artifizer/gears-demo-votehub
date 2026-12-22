@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import {
   ArrowLeft,
   BadgeCheck,
@@ -17,6 +18,9 @@ import { Link, useParams } from "react-router"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { EmptyState } from "@/components/common/page-header"
+import { adminApi } from "@/api/admin"
+import { useLiveElection } from "@/api/live"
+import { COUNTS_TURNOUT, isLive, isMock } from "@/api/mode"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -29,14 +33,13 @@ import { ResultCard } from "@/features/me/results"
 import { dateTime, number, relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { reconciliation } from "@/mocks/admin-api"
-import { deliveries, webhooks } from "@/mocks/admin-data"
-import { groupById, tenantById } from "@/mocks/api"
+import { webhooks } from "@/mocks/admin-data"
+import { tenantById } from "@/mocks/api"
 import { results } from "@/mocks/data"
-import { useLiveElection } from "@/mocks/live"
 import type { Election, ElectionStatus } from "@/mocks/types"
 
 import { useAdminContext } from "../common"
-import { useElection } from "../queries"
+import { useElection, useGroups, useStaffResults } from "../queries"
 import { PrimaryElectionAction } from "./election-actions"
 
 const STEPS: { status: ElectionStatus; label: string }[] = [
@@ -71,10 +74,12 @@ export function ElectionDetailPage() {
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={e.status} />
               <SecrecyBadge secrecy={e.secrecy} />
-              <Badge variant="outline" className="font-normal text-muted-foreground">
-                {e.collection}
-              </Badge>
-              <MockBadge />
+              {e.collection && (
+                <Badge variant="outline" className="font-normal text-muted-foreground">
+                  {e.collection}
+                </Badge>
+              )}
+              {isMock("elections") && <MockBadge />}
             </div>
             <h1 className="font-heading text-2xl font-semibold tracking-tight">{e.title}</h1>
             <p className="text-sm text-muted-foreground">
@@ -147,7 +152,7 @@ function Lifecycle({ status }: { status: ElectionStatus }) {
 const turnoutConfig = { voted: { label: "Ballots", color: "var(--chart-1)" } } satisfies ChartConfig
 
 function Dashboard({ election: e }: { election: Election }) {
-  const live = useLiveElection(e.id)
+  const live = useLiveElection(e)
   if (e.status === "draft" || e.status === "scheduled") {
     return (
       <EmptyState icon={<Timer className="size-5" />} title="Not open yet">
@@ -155,8 +160,19 @@ function Dashboard({ election: e }: { election: Election }) {
       </EmptyState>
     )
   }
+  if (!COUNTS_TURNOUT) {
+    return (
+      <div className="space-y-6">
+        <NotBuilt>Ballots are collected. The Results Engine, which counts them, is mocked here.</NotBuilt>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Kpi label="Eligible voters" value={number(e.eligibleCount)} icon={<Users />} hint="fixed when voting opened" />
+          <EndKpi election={e} />
+        </div>
+      </div>
+    )
+  }
   const voted = live?.votedCount ?? e.votedCount
-  const pct = (voted / e.eligibleCount) * 100
+  const pct = e.eligibleCount ? (voted / e.eligibleCount) * 100 : 0
   const needed = Math.max(0, Math.ceil((e.quorumPercent / 100) * e.eligibleCount) - voted)
   const series = live?.series ?? []
 
@@ -171,12 +187,7 @@ function Dashboard({ election: e }: { election: Election }) {
           icon={needed === 0 ? <BadgeCheck className="text-success-strong" /> : <Clock />}
           hint={<QuorumBar pct={pct} quorum={e.quorumPercent} />}
         />
-        <Kpi
-          label={e.status === "open" ? "Closes" : "Closed"}
-          value={relativeTime(e.closesAt)}
-          icon={<Timer />}
-          hint={dateTime(e.closesAt)}
-        />
+        <EndKpi election={e} />
       </div>
 
       <Card>
@@ -185,7 +196,7 @@ function Dashboard({ election: e }: { election: Election }) {
             Turnout over time
             {e.status === "open" && <LiveIndicator />}
           </CardTitle>
-          <CardDescription>Ballots accepted by the Ballot Box, streamed through the Event Broker</CardDescription>
+          <CardDescription>Ballots accepted by the Ballot Box, counted by the Results Engine</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={turnoutConfig} className="aspect-auto h-64 w-full">
@@ -207,7 +218,7 @@ function Dashboard({ election: e }: { election: Election }) {
                 minTickGap={40}
                 tickFormatter={(t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
               />
-              <YAxis tickLine={false} axisLine={false} width={48} domain={[0, "auto"]} />
+              <YAxis tickLine={false} axisLine={false} width={48} domain={[0, "auto"]} allowDecimals={false} />
               <ChartTooltip
                 content={<ChartTooltipContent labelFormatter={(_, p) => new Date(Number(p?.[0]?.payload?.t)).toLocaleString()} />}
               />
@@ -229,7 +240,7 @@ function Dashboard({ election: e }: { election: Election }) {
           <CardContent className="flex items-start gap-3 text-sm">
             <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div>
-              <p className="font-medium">Secret ballot: only turnout is streamed</p>
+              <p className="font-medium">Secret ballot: only turnout is shown</p>
               <p className="text-muted-foreground">
                 Per-option counts are sealed until voting closes and the Results Engine reconciles the totals.
               </p>
@@ -280,6 +291,26 @@ function Dashboard({ election: e }: { election: Election }) {
   )
 }
 
+function EndKpi({ election: e }: { election: Election }) {
+  return (
+    <Kpi
+      label={e.status === "open" ? "Closes" : "Closed"}
+      value={relativeTime(e.closesAt)}
+      icon={<Timer />}
+      hint={dateTime(e.closesAt)}
+    />
+  )
+}
+
+/** Says which part of the screen a gear in mock mode leaves out. */
+function NotBuilt({ children }: { children: ReactNode }) {
+  return (
+    <p role="note" className="flex items-start gap-2 rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" /> {children}
+    </p>
+  )
+}
+
 function Kpi({ label, value, icon, hint }: { label: string; value: ReactNode; icon: ReactNode; hint?: ReactNode }) {
   return (
     <Card className="gap-0 py-4">
@@ -311,22 +342,102 @@ function QuorumBar({ pct, quorum }: { pct: number; quorum: number }) {
 }
 
 function CloseAndRelease({ election: el }: { election: Election }) {
+  if (isLive("results")) return <Release election={el} />
+  return isLive("elections") ? <CloseOnly election={el} /> : <MockedRelease election={el} />
+}
+
+const count = (n: number, what: string) => `${number(n)} ${what}${n === 1 ? "" : "s"}`
+
+/** What the comparison of the totals found. */
+function comparison(totals: NonNullable<ReturnType<typeof useStaffResults>["data"]>["reconciliation"]) {
+  if (!totals || totals.status === "pending") return "The ballots are being counted…"
+  const { ballots, participations, counted } = totals
+  if (totals.status === "matched") return `${count(ballots, "ballot")} = ${count(participations, "participation")}. Totals match.`
+  return `${count(participations, "participation")}, ${count(ballots, "ballot")}, ${number(counted)} counted. The totals differ, so the results cannot be released.`
+}
+
+function Release({ election: el }: { election: Election }) {
+  const { data } = useStaffResults(el)
+  const closed = el.status === "closed" || el.status === "released"
+  const totals = data?.reconciliation
+  const matched = totals?.status === "matched"
+  const result = data?.result
+  const pct = result?.eligible ? (result.turnout / result.eligible) * 100 : 0
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-3">
+        <CloseStep election={el} />
+        <StepCard
+          n={2}
+          done={matched}
+          warn={totals?.status === "mismatched"}
+          title="Reconcile totals"
+          body={closed ? comparison(totals) : "After closing, the Results Engine checks every ballot against a participation."}
+          icon={<ShieldCheck />}
+        />
+        <StepCard
+          n={3}
+          done={matched && !!result?.quorumReached}
+          warn={matched && !result?.quorumReached}
+          title={el.quorumPercent ? `Quorum ${el.quorumPercent}%` : "No quorum"}
+          body={
+            !matched
+              ? `Currently ${pct.toFixed(1)}% turnout.`
+              : result?.quorumReached
+                ? `Reached with ${pct.toFixed(1)}% turnout.`
+                : `Not reached: ${pct.toFixed(1)}% turnout. Results can still be released, marked as inquorate.`
+          }
+        />
+      </div>
+      {el.status !== "released" && (
+        <Card>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium">{matched ? "Ready to release" : closed ? "Not ready to release" : "Release comes after closing"}</p>
+              <p className="text-sm text-muted-foreground">Releasing shows the results to voters.</p>
+            </div>
+            {matched && <PrimaryElectionAction election={el} />}
+          </CardContent>
+        </Card>
+      )}
+      {matched && result && <ResultCard election={el} result={result} />}
+      {el.status === "released" && isLive("notifications") && <SentToWebhooks election={el} />}
+    </div>
+  )
+}
+
+function CloseStep({ election: el }: { election: Election }) {
+  const closed = el.status === "closed" || el.status === "released"
+  return (
+    <StepCard
+      n={1}
+      done={closed}
+      title="Close voting"
+      body={closed ? `Closed ${relativeTime(el.closesAt)}. No more ballots are accepted.` : `Voting is ${el.status}; it closes ${relativeTime(el.closesAt)} or when you close it.`}
+    />
+  )
+}
+
+function CloseOnly({ election: el }: { election: Election }) {
+  return (
+    <div className="space-y-4">
+      <CloseStep election={el} />
+      <NotBuilt>The Results Engine, which counts the ballots, is mocked here: an election ends with its closing.</NotBuilt>
+    </div>
+  )
+}
+
+function MockedRelease({ election: el }: { election: Election }) {
   const rec = reconciliation(el)
   const closed = el.status === "closed" || el.status === "released"
   const released = el.status === "released"
   const result = results.find((r) => r.electionId === el.id)
   const hooks = webhooks.filter((w) => w.events.includes("results.released"))
-  const sent = deliveries.filter((d) => d.electionId === el.id && d.event === "results.released")
 
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
-        <StepCard
-          n={1}
-          done={closed}
-          title="Close voting"
-          body={closed ? `Closed ${relativeTime(el.closesAt)}. No more ballots are accepted.` : `Voting is ${el.status}; it closes ${relativeTime(el.closesAt)} or when you close it.`}
-        />
+        <CloseStep election={el} />
         <StepCard
           n={2}
           done={closed}
@@ -356,28 +467,7 @@ function CloseAndRelease({ election: el }: { election: Election }) {
       {released && result ? (
         <div className="space-y-4">
           <ResultCard election={el} result={result} />
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Webhook className="size-4" /> Sent to webhooks
-              </CardTitle>
-              <CardDescription>results.released through the Outbound API Gateway, signed with credentials from CredStore</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {sent.length === 0 && <p className="text-sm text-muted-foreground">No webhook subscribes to results.released.</p>}
-              {sent.map((d) => (
-                <div key={d.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-                  <span>{hooks.find((h) => h.id === d.webhookId)?.name}</span>
-                  <span className="flex items-center gap-2">
-                    <Badge variant="secondary" className="bg-success/12 font-mono text-success-strong">
-                      {d.status}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">{d.durationMs} ms</span>
-                  </span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <SentToWebhooks election={el} />
         </div>
       ) : (
         <Card>
@@ -393,6 +483,42 @@ function CloseAndRelease({ election: el }: { election: Election }) {
         </Card>
       )}
     </div>
+  )
+}
+
+/** Where the released results went. */
+function SentToWebhooks({ election: el }: { election: Election }) {
+  const { org, isAdmin } = useAdminContext()
+  const history = useQuery({
+    queryKey: ["admin", "deliveries", org.id],
+    queryFn: () => adminApi.deliveries(org.id),
+    enabled: isAdmin || isMock("notifications"),
+  })
+  const sent = history.data?.filter((d) => d.electionId === el.id && d.event === "results.released")
+  if (!sent) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Webhook className="size-4" /> Sent to webhooks
+        </CardTitle>
+        <CardDescription>The totals, signed with secrets from CredStore</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {sent.length === 0 && <p className="text-sm text-muted-foreground">No webhook asked for released results.</p>}
+        {sent.map((d) => (
+          <div key={d.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+            <span>{d.webhook ?? webhooks.find((h) => h.id === d.webhookId)?.name}</span>
+            <Badge
+              variant="secondary"
+              className={cn("font-mono", d.outcome === "delivered" && "bg-success/12 text-success-strong", d.outcome === "failed" && "bg-destructive/10 text-destructive")}
+            >
+              {d.status}
+            </Badge>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -448,9 +574,10 @@ function BallotPreview({ election: e }: { election: Election }) {
 }
 
 function SettingsList({ election: e }: { election: Election }) {
+  const groups = useGroups()
   const rows: [string, ReactNode][] = [
     ["Organization", tenantById(e.tenantId)?.name],
-    ["Collection", e.collection],
+    ...(e.collection ? ([["Collection", e.collection]] as [string, ReactNode][]) : []),
     ["Voting window", `${dateTime(e.opensAt)} – ${dateTime(e.closesAt)}`],
     [
       "Sent to",
@@ -458,7 +585,7 @@ function SettingsList({ election: e }: { election: Election }) {
         <span className="flex flex-wrap gap-1">
           {e.groupIds.map((g) => (
             <Badge key={g} variant="secondary">
-              {groupById(g)?.name}
+              {groups.data?.find((x) => x.id === g)?.name ?? "…"}
             </Badge>
           ))}
         </span>

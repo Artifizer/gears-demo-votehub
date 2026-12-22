@@ -1,8 +1,9 @@
 //! Ballot Box gear (DESIGN §5, §7.2).
 //!
-//! Phase 5 ships the contract ([`vh_ballot_box_sdk::BallotBoxApi`]), its REST routes under
-//! `/cf/ballot-box/v1`, the GTS types the gear owns and the PEP call of every method; each
-//! method then answers `501 Unimplemented` until phase 7 implements it.
+//! Accepts one ballot per voter and election, behind [`vh_ballot_box_sdk::BallotBoxApi`]
+//! and its REST routes under `/cf/ballot-box/v1`. A ballot, the participation of its voter
+//! and the event about it are written in one transaction; for secret ballots nothing
+//! stored, published or logged relates the two (ADR-0006).
 #![deny(clippy::disallowed_methods)]
 
 pub mod api;

@@ -61,3 +61,17 @@ export async function all<T>(
   } while (cursor)
   return items
 }
+
+type Page<T> = { items: T[]; next_cursor?: string | null }
+
+/** Every item of a list paged the way VoteHub's gears do it. */
+export async function pages<T>(page: (cursor: string | undefined) => Promise<{ data?: Page<T>; error?: unknown; response: Response }>): Promise<T[]> {
+  const items: T[] = []
+  let cursor: string | undefined
+  do {
+    const next = await call(page(cursor))
+    items.push(...next.items)
+    cursor = next.next_cursor ?? undefined
+  } while (cursor)
+  return items
+}

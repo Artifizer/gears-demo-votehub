@@ -4,6 +4,7 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
 
+import { useLiveUpdates } from "@/api/live"
 import { isMock } from "@/api/mode"
 import { subtree } from "@/mocks/admin-api"
 import { tenantById, tenantPath, userById } from "@/mocks/api"
@@ -84,6 +85,7 @@ export function MockSessionProvider({ children }: { children: ReactNode }) {
 
 export function SessionProvider({ user, switchUser = () => {}, children }: { user: User; switchUser?: (id: string) => void; children: ReactNode }) {
   const [orgId, setOrgId] = useState<string>(user.tenantId)
+  useLiveUpdates(user)
 
   const value = useMemo<SessionValue>(() => {
     // With real roles every tenant of the tree the user belongs to can be acted in.

@@ -20,9 +20,12 @@ import { tenants } from "@/mocks/data"
 import type { Role } from "@/mocks/types"
 
 import { useAdminContext, useAdminMutation } from "../common"
-import { useDirectory, useGroups, useRoleAssignments } from "../queries"
+import { useCollections, useDirectory, useGroups, useRoleAssignments } from "../queries"
 
 const TENANT_ROLES: Role[] = ["voter", "election_manager", "tenant_admin", "observer", "auditor"]
+
+/** The choice of no limit to one collection. */
+const ALL = "all"
 
 /** Role assignments to users and groups at a tenant (VH-TA-007), on the platform's RBAC. */
 export function RolesPage() {
@@ -112,12 +115,16 @@ function AssignRole() {
   const { org, user } = useAdminContext()
   const users = useDirectory()
   const groups = useGroups()
+  const collections = useCollections()
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<"user" | "group">("group")
   const [principalId, setPrincipalId] = useState("")
   const [role, setRole] = useState<Role>("voter")
   const [tenantId, setTenantId] = useState(org.id)
-  const assign = useAdminMutation(() => adminApi.assignRole(user.id, { kind, principalId, role, tenantId }), "Role assigned")
+  const [collectionId, setCollectionId] = useState(ALL)
+  const choices = (collections.data ?? []).filter((c) => c.tenantId === tenantId)
+  const limit = role === "election_manager" && choices.some((c) => c.id === collectionId) ? collectionId : undefined
+  const assign = useAdminMutation(() => adminApi.assignRole(user.id, { kind, principalId, role, tenantId, collectionId: limit }), "Role assigned")
   const principals = kind === "user" ? (users.data ?? []).map((u) => ({ id: u.id, name: u.name })) : (groups.data ?? []).map((g) => ({ id: g.id, name: g.name }))
 
   return (
@@ -201,6 +208,24 @@ function AssignRole() {
               </Select>
             </div>
           </div>
+          {role === "election_manager" && choices.length > 0 && (
+            <div className="grid gap-2">
+              <Label>Elections</Label>
+              <Select value={limit ?? ALL} onValueChange={setCollectionId}>
+                <SelectTrigger className="w-full" aria-label="Elections">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All collections</SelectItem>
+                  {choices.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button disabled={!principalId || assign.isPending} onClick={() => assign.mutate(undefined, { onSuccess: () => setOpen(false) })}>

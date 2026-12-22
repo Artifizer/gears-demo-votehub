@@ -1,5 +1,5 @@
-//! [`Platform`] on Account Management, Resource Group, Access and Licensing, looked up in
-//! the `ClientHub` at each use.
+//! [`Platform`] on Account Management, Resource Group, Access, Licensing and Election
+//! Manager, looked up in the `ClientHub` at each use.
 
 use std::sync::Arc;
 
@@ -18,10 +18,13 @@ use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_access_sdk::AccessApi;
 use vh_access_sdk::models::NewRoleAssignment;
+use vh_elections_sdk::ElectionsApi;
+use vh_elections_sdk::gts::COLLECTION_GROUP_TYPE;
+use vh_elections_sdk::models::{ListQuery, NewElection};
 use vh_licensing_sdk::LicensingApi;
 use vh_licensing_sdk::models::{NewAccount, PlanChange, PlanId};
 
-use crate::domain::platform::{NewGroup, NewTenant, NewUser, Platform};
+use crate::domain::platform::{GroupKind, NewGroup, NewTenant, NewUser, Platform};
 
 const ORGANIZATION: &str = gts_id!("cf.core.am.tenant_type.v1~vh.votehub.admin.organization.v1~");
 const DEPARTMENT: &str = gts_id!("cf.core.am.tenant_type.v1~vh.votehub.admin.department.v1~");
@@ -179,7 +182,11 @@ impl Platform for HubPlatform {
             Err(CanonicalError::NotFound { .. }) => {}
             Err(err) => return Err(err),
         }
-        let request = CreateGroupRequest::new(USER_GROUP_RG_TYPE_CODE, group.name)
+        let code = match group.kind {
+            GroupKind::Users => USER_GROUP_RG_TYPE_CODE,
+            GroupKind::Elections => COLLECTION_GROUP_TYPE,
+        };
+        let request = CreateGroupRequest::new(code, group.name)
             .with_id(Some(group.id))
             .with_parent_id(group.parent_id);
         let created = groups.create_group(ctx, request).await?;
@@ -188,6 +195,62 @@ impl Platform for HubPlatform {
         } else {
             Err(CanonicalError::internal("the group landed in another tenant").create())
         }
+    }
+
+    async fn has_election(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+        title: &str,
+    ) -> Result<bool, CanonicalError> {
+        let title = title.replace('\'', "''");
+        let query = ListQuery {
+            filter: Some(format!(
+                "owner_tenant_id eq {tenant_id} and title eq '{title}'"
+            )),
+            limit: Some(1),
+            ..ListQuery::default()
+        };
+        let page = self
+            .get::<dyn ElectionsApi>()?
+            .list_elections(ctx.clone(), query)
+            .await?;
+        Ok(!page.items.is_empty())
+    }
+
+    async fn create_election(
+        &self,
+        ctx: &SecurityContext,
+        election: NewElection,
+    ) -> Result<Uuid, CanonicalError> {
+        self.get::<dyn ElectionsApi>()?
+            .create_election(ctx.clone(), election)
+            .await
+            .map(|election| election.id)
+    }
+
+    async fn schedule_election(
+        &self,
+        ctx: &SecurityContext,
+        id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        self.get::<dyn ElectionsApi>()?
+            .schedule_election(ctx.clone(), id)
+            .await
+            .map(drop)
+    }
+
+    async fn open_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
+        self.get::<dyn ElectionsApi>()?
+            .open_election(ctx.clone(), id)
+            .await
+            .map(drop)
+    }
+
+    async fn delete_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
+        self.get::<dyn ElectionsApi>()?
+            .delete_election(ctx.clone(), id)
+            .await
     }
 
     async fn ensure_member(

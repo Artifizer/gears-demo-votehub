@@ -7,6 +7,7 @@ import { useState } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { isAnswered } from "@/api/ballots"
 import { cn } from "@/lib/utils"
 import type { Question } from "@/mocks/types"
 
@@ -134,13 +135,16 @@ function StarRating({ label, max, value, onChange }: { label: string; max: numbe
 
 /** Whether an answer is complete enough to move on; returns the message to show otherwise. */
 export function validate(q: Question, a: Answer | undefined): string | undefined {
+  if (q.optional && !isAnswered(a)) return undefined
   if (q.method === "rating") {
     const r = a && !Array.isArray(a) ? a : {}
     const missing = q.options.filter((o) => !r[o.id]).length
     return missing ? `Rate every option (${missing} left)` : undefined
   }
   const picked = Array.isArray(a) ? a.length : 0
-  if (picked === 0) return q.method === "single" ? "Choose one option" : "Choose at least one option"
+  if (q.method === "single") return picked ? undefined : "Choose one option"
+  const min = q.minChoices ?? 1
+  if (picked < min) return min === 1 ? "Choose at least one option" : `Choose at least ${min} options`
   if (q.maxChoices && picked > q.maxChoices) return `Choose at most ${q.maxChoices}`
   return undefined
 }

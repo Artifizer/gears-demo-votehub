@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/access/v1/role-holders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["access_api_rest_list_role_holders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account-management/v1/me": {
         parameters: {
             query?: never;
@@ -456,6 +472,468 @@ export interface paths {
         patch: operations["account_management.update_tenant_user"];
         trace?: never;
     };
+    "/ballot-box/v1/elections/{election_id}/ballot-form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ballot_box_api_rest_get_ballot_form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ballot-box/v1/elections/{election_id}/ballots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ballot_box_api_rest_cast_ballot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ballot-box/v1/elections/{election_id}/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ballot_box_api_rest_count_ballots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ballot-box/v1/elections/{election_id}/sealed-ballots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ballot_box_api_rest_list_sealed_ballots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ballot-box/v1/me/participations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ballot_box_api_rest_my_participations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elections/v1/elections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["elections_api_rest_list_elections"];
+        put?: never;
+        post: operations["elections_api_rest_create_election"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elections/v1/elections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["elections_api_rest_get_election"];
+        put?: never;
+        /**
+         * Lifecycle action: {id}:schedule, :unschedule, :open, :close or :release
+         * @description Moves the election through its state machine (DESIGN 7.1). The segment is the election id followed by the action, for example `<id>:open`; one route serves the five actions because the router cannot mix a parameter with literal text in one segment (gears-rust#4463).
+         */
+        post: operations["elections.lifecycle_action"];
+        delete: operations["elections_api_rest_delete_election"];
+        options?: never;
+        head?: never;
+        patch: operations["elections_api_rest_update_election"];
+        trace?: never;
+    };
+    "/elections/v1/elections/{id}/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["elections_api_rest_get_eligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elections/v1/elections/{id}/snapshot/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["elections_api_rest_is_in_snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elections/v1/elections/{id}/voting-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["elections_api_rest_get_for_voting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/elections/v1/me/elections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["elections_api_rest_my_elections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/consumer-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List consumer groups visible to the caller */
+        get: operations["event_broker.list_consumer_groups"];
+        put?: never;
+        /**
+         * Register an anonymous consumer group (broker-minted id)
+         * @description Mints `gts.cf.core.events.consumer_group.v1~<uuid>` server-side. The minted identifier is returned in the response body and the Location header.
+         */
+        post: operations["event_broker.create_consumer_group"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/consumer-groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a registered consumer group */
+        get: operations["event_broker.get_consumer_group"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove a consumer group from the registry
+         * @description Allowed only when there are no active members.
+         */
+        delete: operations["event_broker.delete_consumer_group"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/event-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List event types visible to the caller */
+        get: operations["event_broker.list_event_types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a single event
+         * @description Enqueue one event into the per-topic ingest outbox. Default response is 202 Accepted once durably enqueued, 200 OK for an idempotent duplicate. With `Prefer: wait=N` (RFC 7240, N capped by configuration) the response is held until the backend stores the event: 201 Created once stored, 202 Accepted if N elapses first, 200 OK when the event is a duplicate.
+         */
+        post: operations["event_broker.publish_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/events:batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a batch of events (atomic per topic)
+         * @description Atomic per-topic batch of up to 100 events. All-or-nothing per topic; mixing topics in one batch is rejected. `Prefer: wait=N` applies to the batch as a whole, with the status codes of a single publish.
+         */
+        post: operations["event_broker.publish_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/events:sse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Server-Sent Events consumption
+         * @description Browser-native text/event-stream consumption endpoint. Same frame kinds as `/v1/events:stream`.
+         */
+        get: operations["event_broker.sse_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/events:stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Multipart event consumption (default transport)
+         * @description The default consumption endpoint, framing delivery as multipart/mixed; `/v1/events:sse` serves the same frame kinds as Server-Sent Events. Long-lived: the response stays open and emits frames as events arrive.
+         */
+        get: operations["event_broker.stream_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/producers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a producer and obtain a broker-minted producer_id
+         * @description Mints a producer_id bound to the calling principal. Re-registration mints a fresh producer_id; the broker does not reuse prior ids.
+         */
+        post: operations["event_broker.register_producer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/producers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset the ingest-side chain state for a producer
+         * @description Operator-driven chain reset. When the request body is absent or empty, all rows for the producer are cleared; when `topic`/`partition` are present, only the matching row is cleared. Principal-bound.
+         */
+        post: operations["event_broker.reset_producer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/producers/{id}/cursors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read per-topic last_sequence for a registered producer
+         * @description Returns the broker's known last_sequence per topic, for desync recovery. Principal-bound.
+         */
+        get: operations["event_broker.get_producer_cursors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active subscriptions visible to the caller */
+        get: operations["event_broker.list_subscriptions"];
+        put?: never;
+        /**
+         * JOIN - register a subscription against a consumer group
+         * @description Creates a subscription with one or more typed-filter interests[] entries (at least one not yet enforced, tracked in #5978).
+         */
+        post: operations["event_broker.join_subscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/subscriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a single subscription by id */
+        get: operations["event_broker.get_subscription"];
+        put?: never;
+        /**
+         * SEEK - set the group cursor for assigned (topic, partition) pairs
+         * @description Pre-stream-only: the consumer SDK calls it once after JOIN (before opening `:stream`) to declare the starting position for each assigned partition.
+         */
+        post: operations["event_broker.seek_subscription"];
+        /** LEAVE - terminate a subscription */
+        delete: operations["event_broker.leave_subscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List topics visible to the caller
+         * @description Returns a paginated, filterable list of topics. To retrieve a single topic by its GTS identifier use `$filter=id eq '<gts-id>'`.
+         */
+        get: operations["event_broker.list_topics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/event-broker/v1/topics/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get storage segments for a (topic, partition)
+         * @description Returns the backend's segment manifest for a specific (topic, partition).
+         */
+        get: operations["event_broker.list_topic_segments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/licensing/v1/accounts": {
         parameters: {
             query?: never;
@@ -467,6 +945,38 @@ export interface paths {
         put?: never;
         post: operations["licensing_api_rest_provision_account"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/licensing/v1/active-elections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["licensing_api_rest_allocate_active_election"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/licensing/v1/active-elections/{election_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["licensing_api_rest_return_active_election"];
         options?: never;
         head?: never;
         patch?: never;
@@ -502,6 +1012,90 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/licensing/v1/tenants/{tenant_id}/license": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["licensing_api_rest_get_tenant_license"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/v1/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notifications_api_rest_list_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/v1/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notifications_api_rest_list_messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/v1/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notifications_api_rest_list_webhooks"];
+        put?: never;
+        post: operations["notifications_api_rest_create_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/v1/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notifications_api_rest_get_webhook"];
+        put?: never;
+        /**
+         * Test a webhook: {id}:test
+         * @description Sends a signed test event to the webhook now and returns the delivery. The segment is the webhook id followed by `:test` (gears-rust#4463).
+         */
+        post: operations["notifications.test_webhook"];
+        delete: operations["notifications_api_rest_delete_webhook"];
+        options?: never;
+        head?: never;
+        patch: operations["notifications_api_rest_update_webhook"];
         trace?: never;
     };
     "/onboarding/v1/config": {
@@ -566,6 +1160,86 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/product-admin/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["product_admin_api_rest_list_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-admin/v1/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["product_admin_api_rest_get_platform_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-admin/v1/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["product_admin_api_rest_list_resource_types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-admin/v1/resources/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["product_admin_api_rest_search_resources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-admin/v1/resources/{type_id}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["product_admin_api_rest_get_resource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["product_admin_api_rest_update_resource"];
         trace?: never;
     };
     "/resource-group/v1/groups": {
@@ -704,6 +1378,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/results/v1/elections/{election_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["results_api_rest_create_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/results/v1/elections/{election_id}/live-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["results_api_rest_get_live_state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/results/v1/elections/{election_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["results_api_rest_get_results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/results/v1/elections/{election_id}/turnout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["results_api_rest_get_turnout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/results/v1/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["results_api_rest_get_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/results/v1/turnout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["results_api_rest_list_turnout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -750,6 +1520,11 @@ export interface components {
         };
         /** @description A tenant where the caller holds a role, directly, through a group or inherited. */
         TenantAccess: {
+            /**
+             * @description The election collections `election_manager` is limited to here; empty when the
+             *     role is not limited, or not held.
+             */
+            collections?: string[];
             /** @description Tenant name. */
             name: string;
             /**
@@ -802,6 +1577,11 @@ export interface components {
             assigned_by: string;
             /**
              * Format: uuid
+             * @description The election collection an `election_manager` is limited to, if any.
+             */
+            collection_id?: string | null;
+            /**
+             * Format: uuid
              * @description Assignment id.
              */
             id: string;
@@ -829,6 +1609,12 @@ export interface components {
         NewRoleAssignment: {
             /**
              * Format: uuid
+             * @description The one election collection the role is limited to; for `election_manager` only.
+             *     Without it a manager runs every election of the tenant.
+             */
+            collection_id?: string | null;
+            /**
+             * Format: uuid
              * @description User or group id.
              */
             principal_id: string;
@@ -841,6 +1627,11 @@ export interface components {
              * @description Tenant the role is assigned at.
              */
             tenant_id: string;
+        };
+        /** @description The users a role applies to in a tenant. */
+        RoleHolders: {
+            /** @description User ids, each once. */
+            user_ids: string[];
         };
         /**
          * @description Authenticated subject identity for `GET /account-management/v1/me`.
@@ -1384,6 +2175,939 @@ export interface components {
              */
             username?: string;
         };
+        /** @description The ballot of an election the caller may vote in, from its opening on. */
+        BallotForm: {
+            /**
+             * Format: date-time
+             * @description End of the voting window.
+             */
+            closes_at: string;
+            /** @description Description of the election. */
+            description?: string;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /**
+             * Format: date-time
+             * @description Start of the voting window.
+             */
+            opens_at: string;
+            /** @description The caller's own choices, for open ballots only. */
+            own_choices?: components["schemas"]["Choice"][] | null;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the election.
+             */
+            owner_tenant_id: string;
+            participation?: null | components["schemas"]["Participation"];
+            /** @description Questions in display order. */
+            questions: components["schemas"]["FormQuestion"][];
+            /** @description When voters see results. */
+            results_visibility: components["schemas"]["ResultsVisibility"];
+            /** @description Whether the ballot is secret. */
+            secret: boolean;
+            /** @description Lifecycle state; ballots are accepted only while `open`. */
+            status: components["schemas"]["ElectionStatus"];
+            /** @description Election title. */
+            title: string;
+            /** @description Whether the plan's voter limit is used up: no more ballots are accepted. */
+            voter_limit_reached: boolean;
+        };
+        /**
+         * @description The voter's choice for one question. Its `Debug` leaves the choice out, so that no
+         *     log line can show it (VH-NFR-SEC-007).
+         */
+        Choice: {
+            /**
+             * Format: uuid
+             * @description Question id.
+             */
+            question_id: string;
+            /** @description The choice, validated by the question's method. */
+            value: unknown;
+        };
+        /** @description That the caller voted in an election; never what they chose. */
+        Participation: {
+            /**
+             * Format: date-time
+             * @description When exactly, for open ballots only.
+             */
+            cast_at?: string | null;
+            /**
+             * Format: date
+             * @description The day the ballot was accepted (UTC).
+             */
+            cast_on: string;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /** @description The receipt given when the ballot was accepted. */
+            receipt: string;
+        };
+        /** @description One question of a ballot form. */
+        FormQuestion: {
+            /** @description JSON Schema of a valid choice for this question (from the method). */
+            ballot_schema: unknown;
+            /**
+             * Format: uuid
+             * @description Question id.
+             */
+            id: string;
+            /** @description The method's settings for this question (its `config_schema`). */
+            method_config: unknown;
+            /** @description Voting method plugin instance (`gts.cf.toolkit.plugins.plugin.v1~…`). */
+            method_type: string;
+            /** @description Options in display order. */
+            options: components["schemas"]["FormOption"][];
+            /** @description Whether a ballot must answer it. */
+            required: boolean;
+            /** @description Question text. */
+            title: string;
+        };
+        /** @description One option of a ballot form question. */
+        FormOption: {
+            /**
+             * Format: uuid
+             * @description Option id.
+             */
+            id: string;
+            /** @description Label shown to the voter. */
+            label: string;
+        };
+        /**
+         * @description When voters see the tallies.
+         * @enum {string}
+         */
+        ResultsVisibility: "after_release" | "live";
+        /**
+         * @description Lifecycle state of an election (DESIGN §7.1 state machine).
+         * @enum {string}
+         */
+        ElectionStatus: "draft" | "scheduled" | "open" | "closed" | "released";
+        /** @description A ballot to cast. */
+        NewBallot: {
+            /** @description One choice per question. */
+            choices: components["schemas"]["Choice"][];
+        };
+        /** @description Proof that a ballot was accepted; carries no choice. */
+        BallotReceipt: {
+            /**
+             * Format: date-time
+             * @description When the ballot was accepted. For a secret ballot only this answer says it: the
+             *     day is all that is stored.
+             */
+            cast_at: string;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /** @description Receipt code the voter can keep. */
+            receipt: string;
+        };
+        /** @description Ballot counts of an election, for turnout and reconciliation. */
+        BallotCounts: {
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /**
+             * Format: int64
+             * @description Voters who cast a ballot.
+             */
+            participations: number;
+            /**
+             * Format: int64
+             * @description Ballots stored; always equals `participations`: both are written together.
+             */
+            sealed_ballots: number;
+        };
+        /** @description One page of sealed ballots. */
+        SealedBallotPage: {
+            /** @description Sealed ballots of this page. */
+            items: components["schemas"]["SealedBallot"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description A stored ballot: without its voter (secret ballots) or with it (open ballots). */
+        SealedBallot: {
+            /** @description One choice per question. */
+            choices: components["schemas"]["Choice"][];
+            /**
+             * Format: uuid
+             * @description Ballot id, random: the order of the ids says nothing about the order of voting.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Voter id, for open ballots only.
+             */
+            voter_id?: string | null;
+        };
+        /** @description One page of the caller's participations. */
+        ParticipationPage: {
+            /** @description Participations of this page. */
+            items: components["schemas"]["Participation"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description One page of elections. */
+        ElectionPage: {
+            /** @description Elections of this page. */
+            items: components["schemas"]["ElectionSummary"][];
+            /** @description Cursor of the next page; absent on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description An election in a list (no questions). */
+        ElectionSummary: {
+            /**
+             * Format: date-time
+             * @description End of the voting window.
+             */
+            closes_at: string;
+            /**
+             * Format: uuid
+             * @description Election collection, if any.
+             */
+            collection_group_id?: string | null;
+            /**
+             * Format: int64
+             * @description Number of eligible voters, once the snapshot is frozen.
+             */
+            eligible_count?: number | null;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Start of the voting window.
+             */
+            opens_at: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the election.
+             */
+            owner_tenant_id: string;
+            /** @description Open or secret ballot. */
+            secrecy: components["schemas"]["Secrecy"];
+            /** @description Lifecycle state. */
+            status: components["schemas"]["ElectionStatus"];
+            /** @description Title. */
+            title: string;
+        };
+        /**
+         * @description Whether choices can be linked to voters.
+         * @enum {string}
+         */
+        Secrecy: "open" | "secret";
+        /** @description A new draft election. */
+        NewElection: {
+            /**
+             * Format: date-time
+             * @description End of the voting window.
+             */
+            closes_at: string;
+            /**
+             * Format: uuid
+             * @description Election collection to put the election in, for good: one of the owner tenant or of
+             *     a tenant above it. Default: *General* of the organization.
+             */
+            collection_group_id?: string | null;
+            /** @description Description shown to voters. */
+            description?: string;
+            /** @description Groups whose members are eligible ("Send to groups"). */
+            eligible_groups?: components["schemas"]["EligibleGroup"][];
+            /**
+             * Format: date-time
+             * @description Start of the voting window.
+             */
+            opens_at: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the election: the organization or one of its faculties; the
+             *     caller's tenant when absent.
+             */
+            owner_tenant_id?: string | null;
+            /** @description Questions, in display order. */
+            questions?: components["schemas"]["NewQuestion"][];
+            /** @description Quorum rule. */
+            quorum: components["schemas"]["Quorum"];
+            /** @description When voters see the tallies. */
+            results_visibility: components["schemas"]["ResultsVisibility"];
+            /** @description Open or secret ballot (secret needs a plan that licenses it). */
+            secrecy: components["schemas"]["Secrecy"];
+            /** @description Title. */
+            title: string;
+        };
+        /** @description A group whose members are eligible (DESIGN §6.6). */
+        EligibleGroup: {
+            /**
+             * Format: uuid
+             * @description Resource Group id of the user group.
+             */
+            group_id: string;
+            /** @description Whether members of nested groups are eligible too. */
+            include_subgroups?: boolean;
+        };
+        /** @description A question, as written by the manager. */
+        NewQuestion: {
+            /** @description Method configuration, validated against the method's `config_schema`. */
+            method_config?: unknown;
+            /**
+             * @description GTS instance id of the voting method plugin, for example
+             *     `gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1`.
+             */
+            method_type: string;
+            /** @description Options, in display order. */
+            options: components["schemas"]["NewOption"][];
+            /** @description Whether a ballot must answer it (VH-QST-010). */
+            required?: boolean;
+            /** @description Question text. */
+            title: string;
+        };
+        /** @description An option of a question, as written by the manager. */
+        NewOption: {
+            /** @description Text shown to voters. */
+            label: string;
+        };
+        /** @description Quorum rule of an election. */
+        Quorum: {
+            /** @description Kind of rule. */
+            kind: components["schemas"]["QuorumKind"];
+            /**
+             * Format: int32
+             * @description Percent (1–100) or voter count; absent for `none`.
+             */
+            value?: number | null;
+        };
+        /**
+         * @description Kind of quorum rule.
+         * @enum {string}
+         */
+        QuorumKind: "none" | "percent" | "count";
+        /** @description An election (DESIGN §7.1 `elections` with its questions and groups). */
+        Election: {
+            /**
+             * Format: date-time
+             * @description End of the voting window.
+             */
+            closes_at: string;
+            /**
+             * Format: uuid
+             * @description Election collection (Resource Group) the election belongs to; absent only for one
+             *     made before collections.
+             */
+            collection_group_id?: string | null;
+            /**
+             * Format: date-time
+             * @description Creation time.
+             */
+            created_at: string;
+            /** @description Description shown to voters. */
+            description?: string;
+            /**
+             * Format: int64
+             * @description Number of eligible voters, once the snapshot is frozen.
+             */
+            eligible_count?: number | null;
+            /** @description Groups whose members are eligible. */
+            eligible_groups: components["schemas"]["EligibleGroup"][];
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Start of the voting window.
+             */
+            opens_at: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the election.
+             */
+            owner_tenant_id: string;
+            /** @description Questions, in display order. */
+            questions: components["schemas"]["Question"][];
+            /** @description Quorum rule. */
+            quorum: components["schemas"]["Quorum"];
+            /**
+             * Format: date-time
+             * @description When the results were released.
+             */
+            released_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Who released the results.
+             */
+            released_by?: string | null;
+            /** @description When voters see the tallies. */
+            results_visibility: components["schemas"]["ResultsVisibility"];
+            /** @description Open or secret ballot. */
+            secrecy: components["schemas"]["Secrecy"];
+            /** @description Lifecycle state. */
+            status: components["schemas"]["ElectionStatus"];
+            /** @description Title. */
+            title: string;
+            /**
+             * Format: date-time
+             * @description Last change.
+             */
+            updated_at: string;
+            /**
+             * Format: int32
+             * @description Voter limit taken from the plan at scheduling (raised on upgrade).
+             */
+            voter_limit?: number | null;
+        };
+        /** @description A question of an election. */
+        Question: {
+            /**
+             * Format: uuid
+             * @description Question id.
+             */
+            id: string;
+            /** @description Method configuration. */
+            method_config: unknown;
+            /** @description GTS instance id of the voting method plugin. */
+            method_type: string;
+            /** @description Options, in display order. */
+            options: components["schemas"]["ElectionOption"][];
+            /**
+             * Format: int32
+             * @description Order within the election, from 0.
+             */
+            position: number;
+            /** @description Whether a ballot must answer it. */
+            required?: boolean;
+            /** @description Question text. */
+            title: string;
+        };
+        /** @description An option of a question. */
+        ElectionOption: {
+            /**
+             * Format: uuid
+             * @description Option id.
+             */
+            id: string;
+            /** @description Text shown to voters. */
+            label: string;
+            /**
+             * Format: int32
+             * @description Order within the question, from 0.
+             */
+            position: number;
+        };
+        /**
+         * @description Changes to an election; absent fields stay as they are. A scheduled or open election
+         *     accepts a new title, description and end time only.
+         */
+        ElectionPatch: {
+            /**
+             * Format: date-time
+             * @description New end of the voting window.
+             */
+            closes_at?: string | null;
+            /** @description New description. */
+            description?: string | null;
+            /** @description Replaces the eligible groups. */
+            eligible_groups?: components["schemas"]["EligibleGroup"][] | null;
+            /**
+             * Format: date-time
+             * @description New start of the voting window.
+             */
+            opens_at?: string | null;
+            /** @description Replaces the questions. */
+            questions?: components["schemas"]["NewQuestion"][] | null;
+            quorum?: null | components["schemas"]["Quorum"];
+            results_visibility?: null | components["schemas"]["ResultsVisibility"];
+            secrecy?: null | components["schemas"]["Secrecy"];
+            /** @description New title. */
+            title?: string | null;
+        };
+        /** @description Eligibility of an election: the count for staff, the members for managers. */
+        Eligibility: {
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /**
+             * Format: int64
+             * @description Eligible voters: the snapshot size once frozen, else the current group members.
+             */
+            eligible_count: number;
+            /** @description Whether the snapshot is frozen (the election has opened). */
+            frozen: boolean;
+            /** @description Cursor of the next page of voters. */
+            next_cursor?: string | null;
+            /** @description Eligible voters of this page, when `members=true` was asked. */
+            voters?: string[];
+        };
+        /** @description Whether a user is in an election's eligibility snapshot. */
+        SnapshotMembership: {
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /** @description Whether the user is in the snapshot. */
+            eligible: boolean;
+            /**
+             * Format: uuid
+             * @description User id.
+             */
+            user_id: string;
+        };
+        /** @description What Ballot Box needs to accept a ballot: the frozen definition of an open election. */
+        VotingView: {
+            /**
+             * Format: date-time
+             * @description End of the voting window.
+             */
+            closes_at: string;
+            /** @description Description. */
+            description?: string;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /**
+             * Format: date-time
+             * @description Start of the voting window.
+             */
+            opens_at: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the election.
+             */
+            owner_tenant_id: string;
+            /** @description Questions with their methods and options. */
+            questions: components["schemas"]["Question"][];
+            /** @description When voters see results. */
+            results_visibility: components["schemas"]["ResultsVisibility"];
+            /** @description Open or secret ballot. */
+            secrecy: components["schemas"]["Secrecy"];
+            /** @description Lifecycle state. */
+            status: components["schemas"]["ElectionStatus"];
+            /** @description Title. */
+            title: string;
+            /**
+             * Format: int32
+             * @description Voter limit of the election's plan.
+             */
+            voter_limit?: number | null;
+        };
+        /** @description One page of the caller's eligible elections. */
+        VoterElectionPage: {
+            /** @description Elections of this page. */
+            items: components["schemas"]["VoterElection"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description An election as its voter sees it in the user panel. */
+        VoterElection: {
+            /**
+             * Format: date-time
+             * @description End of the voting window.
+             */
+            closes_at: string;
+            /** @description Description. */
+            description?: string;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Start of the voting window.
+             */
+            opens_at: string;
+            /** @description Open or secret ballot. */
+            secrecy: components["schemas"]["Secrecy"];
+            /** @description Lifecycle state (`open`, `closed` or `released` for voters). */
+            status: components["schemas"]["ElectionStatus"];
+            /** @description Title. */
+            title: string;
+        };
+        Page_ConsumerGroupDto: {
+            items: components["schemas"]["ConsumerGroupDto"][];
+            page_info: components["schemas"]["PageInfo"];
+        };
+        ConsumerGroupDto: {
+            /** Format: date-time */
+            created_at: string;
+            description?: string | null;
+            id: string;
+            kind: components["schemas"]["ConsumerGroupKindDto"];
+            /** Format: uuid */
+            owner_principal: string;
+            /** Format: uuid */
+            tenant: string;
+        };
+        /** @enum {string} */
+        ConsumerGroupKindDto: "anonymous" | "named";
+        /**
+         * @description Request body for `POST /v1/consumer-groups`
+         *     (`docs/schemas/gts.cf.core.events.consumer_group.v1~.schema.json#/definitions/CreateRequest`)
+         *     - the whole body is optional (`docs/openapi.yaml`'s `requestBody.required:
+         *     false`); `client_agent` is required only once a body is sent at all
+         *     (`create_consumer_group`'s manual body-bytes handling, matching
+         *     `ingest::producers::reset_producer`'s established optional-body pattern).
+         */
+        CreateConsumerGroupRequest: {
+            client_agent: string;
+            description?: string | null;
+        };
+        Page_EventTypeDto: {
+            items: components["schemas"]["EventTypeDto"][];
+            page_info: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @description One event type as `GET /v1/event-types` reports it, projected from the
+         *     registered type schema: `id` is the schema's own identifier, `topic` and
+         *     `allowed_subject_types` are its resolved trait values, and `data_schema` is
+         *     the payload contract composed from the `data` narrowings along the
+         *     derivation chain (`scenarios/topics/1.04-positive-list-event-types.md`).
+         *     A registration timestamp is not part of that projection - nothing in the
+         *     schema carries one.
+         */
+        EventTypeDto: {
+            allowed_subject_types: string[];
+            data_schema: components["schemas"]["Value"];
+            description?: string | null;
+            id: string;
+            /**
+             * @description JSON Pointer naming the event member the partition is derived from - a
+             *     resolved trait of the event type, so it is reported here.
+             */
+            partition_key: string;
+            topic: string;
+        };
+        Value: unknown;
+        /**
+         * @description `POST /v1/events` request body. Deliberately omits `partition`/
+         *     `sequence`/`sequence_time` (the schema's `readOnly` fields) - a client
+         *     that supplies them is rejected via `#[serde(deny_unknown_fields)]`
+         *     (`gts.cf.core.events.event.v1~.schema.json`: "Producers MUST NOT supply this field on
+         *     publish"). It carries no `topic` either: the stream an event belongs to is
+         *     the `topic` trait on its event type, so `type` alone names it.
+         */
+        PublishEventRequest: {
+            data?: null | components["schemas"]["Value"];
+            /** Format: uuid */
+            id: string;
+            meta?: null | components["schemas"]["MetaDto"];
+            /** Format: date-time */
+            occurred_at: string;
+            source: string;
+            subject: string;
+            /**
+             * Format: uuid
+             * @description Absent and `null` both mean a tenant-wide event.
+             */
+            subject_owner?: string | null;
+            /** Format: uuid */
+            subject_tenant: string;
+            subject_type: string;
+            trace_parent?: string | null;
+            type: string;
+        };
+        /**
+         * @description Publish-time transport-metadata block (`gts.cf.core.events.event.v1~.schema.json`'s `meta`) -
+         *     producer-protocol fields for chained/monotonic modes. Omit entirely for
+         *     stateless publish.
+         */
+        MetaDto: {
+            /** Format: int64 */
+            previous?: number | null;
+            /** Format: uuid */
+            producer?: string | null;
+            /** Format: int64 */
+            sequence?: number | null;
+            /** Format: int32 */
+            version: number;
+        };
+        PublishBatchRequest: {
+            events: components["schemas"]["PublishEventRequest"][];
+        };
+        /**
+         * @description Wire shape for one frame (`event-broker-consumption-frames`): a JSON
+         *     object with a top-level `kind` discriminant.
+         */
+        FrameDto: {
+            /** @enum {string} */
+            kind: "event";
+            /** @description The event being delivered. */
+            payload: components["schemas"]["EventPayloadDto"];
+        } | {
+            /**
+             * Format: date-time
+             * @description Server time at which the heartbeat was emitted.
+             */
+            at: string;
+            /** @enum {string} */
+            kind: "heartbeat";
+        } | {
+            /** @description Partitions now assigned to this member, with their positions. */
+            assigned: components["schemas"]["PositionDto"][];
+            /** @enum {string} */
+            kind: "topology";
+            /**
+             * Format: int64
+             * @description Group topology version this assignment belongs to.
+             */
+            topology_version: number;
+        } | {
+            /** @description Machine-readable control code. */
+            code: string;
+            /** @enum {string} */
+            kind: "control";
+            /** @description Positions to resume from. */
+            positions: components["schemas"]["PositionDto"][];
+            /** @description Optional human-readable explanation. */
+            reason?: string | null;
+        };
+        /** @description Wire shape of one event delivered in an `Event` frame. */
+        EventPayloadDto: {
+            data: components["schemas"]["Value"];
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: int32 */
+            partition?: number | null;
+            /** Format: int64 */
+            sequence?: number | null;
+            /** Format: date-time */
+            sequence_time?: string | null;
+            source: string;
+            subject: string;
+            /** Format: uuid */
+            subject_owner?: string | null;
+            /** Format: uuid */
+            subject_tenant: string;
+            subject_type: string;
+            trace_parent?: string | null;
+            type: string;
+        };
+        /** @description Wire shape of a partition position: the last delivered and last examined sequences. */
+        PositionDto: {
+            /** Format: int64 */
+            last_examined: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int32 */
+            partition: number;
+            topic: string;
+        };
+        RegisterProducerRequest: {
+            client_agent: string;
+            mode: components["schemas"]["ProducerModeDto"];
+        };
+        /** @enum {string} */
+        ProducerModeDto: "chained" | "monotonic";
+        RegisterProducerResponse: {
+            client_agent: string;
+            /** Format: uuid */
+            id: string;
+            mode: components["schemas"]["ProducerModeDto"];
+        };
+        ResetProducerRequest: {
+            topic?: string | null;
+        };
+        ProducerCursorsResponse: {
+            client_agent: string;
+            /** Format: uuid */
+            id: string;
+            topics: components["schemas"]["ProducerTopicCursorsDto"][];
+        };
+        /**
+         * @description A producer's chain on one topic. No partition: the chain is kept per
+         *     `(producer, topic)` (ADR-0004 "Chain Scope").
+         */
+        ProducerTopicCursorsDto: {
+            /** Format: int64 */
+            last_sequence: number;
+            topic: string;
+        };
+        Page_SubscriptionDto: {
+            items: components["schemas"]["SubscriptionDto"][];
+            page_info: components["schemas"]["PageInfo"];
+        };
+        SubscriptionDto: {
+            assigned: components["schemas"]["AssignedPartitionDto"][];
+            client_agent: string;
+            consumer_group: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            interests: components["schemas"]["InterestResponseDto"][];
+            /** Format: int64 */
+            topology_version: number;
+        };
+        AssignedPartitionDto: {
+            /** Format: int32 */
+            partition: number;
+            topic: string;
+        };
+        InterestResponseDto: {
+            barrier_mode: string;
+            filter?: null | components["schemas"]["FilterSpecResponseDto"];
+            ownership_filter: components["schemas"]["OwnershipFilterDto"];
+            /**
+             * Format: uuid
+             * @description The tenant the interest reads, resolved at JOIN.
+             */
+            subject_tenant: string;
+            /** @description Echoed only when the interest carries a subject-type selector. */
+            subject_types?: string[];
+            topic: string;
+            types: string[];
+        };
+        FilterSpecResponseDto: {
+            engine: string;
+            expression: string;
+        };
+        /** @enum {string} */
+        OwnershipFilterDto: "only_mine" | "entire_tenant" | "tenant_subtree_included";
+        JoinSubscriptionRequest: {
+            client_agent: string;
+            consumer_group: string;
+            interests: components["schemas"]["InterestDto"][];
+            session_timeout?: string | null;
+        };
+        InterestDto: {
+            barrier_mode?: components["schemas"]["BarrierModeDto"];
+            filter?: null | components["schemas"]["FilterSpecDto"];
+            ownership_filter?: components["schemas"]["OwnershipFilterDto"];
+            /**
+             * Format: uuid
+             * @description The tenant the interest reads; the caller's own tenant when absent.
+             */
+            subject_tenant?: string | null;
+            subject_types?: string[];
+            topic: string;
+            types: string[];
+        };
+        /** @enum {string} */
+        BarrierModeDto: "respect" | "ignore";
+        FilterSpecDto: {
+            engine: string;
+            expression: string;
+        };
+        /**
+         * @description The JOIN `201` body: the subscription, with each interest's
+         *     `unmatched_types`. A read or a listing answers [`SubscriptionDto`].
+         */
+        JoinSubscriptionResponseDto: {
+            assigned: components["schemas"]["AssignedPartitionDto"][];
+            client_agent: string;
+            consumer_group: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            interests: components["schemas"]["JoinInterestResponseDto"][];
+            /** Format: int64 */
+            topology_version: number;
+        };
+        /**
+         * @description One interest of the JOIN response: the echo, then the entries of its
+         *     `types` that matched no event type registered on the topic.
+         */
+        JoinInterestResponseDto: components["schemas"]["InterestResponseDto"] & {
+            /** @description The entries of `types` that matched no registered event type; `[]` when all matched. */
+            unmatched_types: string[];
+        };
+        SeekSubscriptionRequest: {
+            /**
+             * @description Seek targets keyed by topic GTS id, each mapping to its per-partition
+             *     entries. A topic key named more than once rejects the whole seek with
+             *     `InvalidBody` (400).
+             */
+            positions: {
+                [key: string]: components["schemas"]["PositionEntryDto"][];
+            };
+            /**
+             * Format: int64
+             * @description The `topology_version` the caller last observed for the subscription
+             *     (from JOIN or a subscription read). The broker fences the seek against a
+             *     concurrent rebalance: a value differing from the subscription's current
+             *     `topology_version` rejects the whole seek with `topology_version_mismatch`
+             *     (412) so the caller re-reads the subscription and re-seeks.
+             */
+            topology_version: number;
+        };
+        /**
+         * @description One partition's seek target within a topic. The owning topic is the map key
+         *     in [`SeekSubscriptionRequest::positions`], so it is not repeated here.
+         */
+        PositionEntryDto: {
+            /** Format: int32 */
+            partition: number;
+            value: components["schemas"]["SeekValueDto"];
+        };
+        SeekValueDto: number | string;
+        SeekResponse: {
+            /**
+             * @description Resolved integer offsets keyed by topic GTS id, mirroring the request's
+             *     `positions` shape.
+             */
+            positions: {
+                [key: string]: components["schemas"]["ResolvedPositionEntryDto"][];
+            };
+        };
+        /**
+         * @description One partition's resolved integer offset within a topic; the topic is the map
+         *     key in [`SeekResponse::positions`].
+         */
+        ResolvedPositionEntryDto: {
+            /** Format: int32 */
+            partition: number;
+            /** Format: int64 */
+            value: number;
+        };
+        Page_TopicDto: {
+            items: components["schemas"]["TopicDto"][];
+            page_info: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @description One topic as `GET /v1/topics` reports it: the registered instance's own
+         *     values and nothing else (`scenarios/topics/1.01-positive-list-topics.md`).
+         *     Partition count and streaming settings are broker deployment configuration
+         *     rather than properties of the stream, so neither is reported here, and the
+         *     instance carries no registration timestamp to report.
+         */
+        TopicDto: {
+            description?: string | null;
+            id: string;
+            retention?: string | null;
+        };
+        TopicSegmentsResponse: {
+            /** Format: int64 */
+            end_sequence: number;
+            /** Format: date-time */
+            end_time?: string | null;
+            /** Format: int32 */
+            partition: number;
+            segments: components["schemas"]["Value"][];
+            /** Format: int64 */
+            start_sequence: number;
+            /** Format: date-time */
+            start_time?: string | null;
+            topic: string;
+        };
         /** @description A new account to license, from Onboarding. */
         NewAccount: {
             /**
@@ -1442,6 +3166,19 @@ export interface components {
              */
             active_elections: number;
         };
+        /** @description An election that is scheduled or open, and so counts against `active_elections`. */
+        ActiveElection: {
+            /**
+             * Format: uuid
+             * @description Election id: the same election never takes a second unit.
+             */
+            election_id: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the election; its account pays the unit.
+             */
+            tenant_id: string;
+        };
         /** @description The plan catalog. */
         Catalog: {
             /** @description Plans, cheapest first. */
@@ -1467,6 +3204,216 @@ export interface components {
         PlanChange: {
             /** @description Plan to switch to. */
             plan: components["schemas"]["PlanId"];
+        };
+        /** @description One page of deliveries. */
+        DeliveryPage: {
+            /** @description Deliveries of this page. */
+            items: components["schemas"]["Delivery"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description A webhook delivery (also the answer of a test delivery). */
+        Delivery: {
+            /**
+             * Format: int32
+             * @description Attempts made.
+             */
+            attempts: number;
+            /**
+             * Format: date-time
+             * @description When the event reached Notification Manager.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Election the event is about; none for a test.
+             */
+            election_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Event id (deliveries are keyed by it).
+             */
+            event_id: string;
+            /** @description Event type delivered. */
+            event_type: string;
+            /** @description Every attempt, the first one first. */
+            history: components["schemas"]["Attempt"][];
+            /**
+             * Format: uuid
+             * @description Delivery id.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the last attempt was made.
+             */
+            last_attempt_at?: string | null;
+            /**
+             * Format: date-time
+             * @description When the next attempt is due, while it is pending.
+             */
+            next_attempt_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the webhook.
+             */
+            owner_tenant_id: string;
+            /**
+             * Format: int32
+             * @description HTTP status of the last attempt.
+             */
+            response_status?: number | null;
+            /** @description Outcome. */
+            status: components["schemas"]["DeliveryStatus"];
+            /** @description Whether an administrator asked for it with the test action. */
+            test: boolean;
+            /**
+             * Format: uuid
+             * @description Webhook id; the webhook may be deleted since.
+             */
+            webhook_id: string;
+            /** @description Name of the webhook when the event happened. */
+            webhook_name: string;
+        };
+        /** @description One attempt to deliver. */
+        Attempt: {
+            /**
+             * Format: date-time
+             * @description When it was made.
+             */
+            at: string;
+            /**
+             * Format: int64
+             * @description How long it took.
+             */
+            duration_ms: number;
+            /** @description Why there was no answer. */
+            error?: string | null;
+            /**
+             * Format: int32
+             * @description The HTTP status the endpoint answered with.
+             */
+            response_status?: number | null;
+        };
+        /**
+         * @description Outcome of a delivery attempt.
+         * @enum {string}
+         */
+        DeliveryStatus: "pending" | "delivered" | "failed";
+        /** @description One page of messages. */
+        MessagePage: {
+            /** @description Messages of this page. */
+            items: components["schemas"]["Message"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description A message sent to a user (invitation, reminder, results released). */
+        Message: {
+            /** @description Channel, `email` today. */
+            channel: string;
+            /**
+             * Format: date-time
+             * @description When it is due, while it is pending: a reminder waits for the end of the voting.
+             */
+            due_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Election the message is about, if any.
+             */
+            election_id?: string | null;
+            /** @description Why the last attempt failed. */
+            error?: string | null;
+            /**
+             * Format: uuid
+             * @description Message id.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Tenant of the election.
+             */
+            owner_tenant_id: string;
+            /**
+             * Format: uuid
+             * @description Recipient user id.
+             */
+            recipient_id: string;
+            /**
+             * Format: date-time
+             * @description When it was sent.
+             */
+            sent_at?: string | null;
+            /** @description Outcome. */
+            status: components["schemas"]["DeliveryStatus"];
+            /** @description Template name, for example `invitation`. */
+            template: string;
+        };
+        /** @description One page of webhooks. */
+        WebhookPage: {
+            /** @description Webhooks of this page. */
+            items: components["schemas"]["Webhook"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description A webhook: VoteHub events delivered to a tenant's endpoint, signed with a secret. */
+        Webhook: {
+            /**
+             * Format: date-time
+             * @description When it was created.
+             */
+            created_at: string;
+            /** @description Reference of the signing secret in the credential store; never the secret. */
+            credential_ref?: string | null;
+            /** @description Whether deliveries are made. */
+            enabled: boolean;
+            /**
+             * @description Event types delivered (GTS event type ids), of elections of the tenant and of the
+             *     tenants below it.
+             */
+            event_types: string[];
+            /**
+             * Format: uuid
+             * @description Webhook id.
+             */
+            id: string;
+            /** @description Name people know it by. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the webhook.
+             */
+            owner_tenant_id: string;
+            /** @description HTTPS endpoint. */
+            url: string;
+        };
+        /** @description A webhook to create. `Debug` hides the secret. */
+        NewWebhook: {
+            /** @description Event types to deliver. */
+            event_types: string[];
+            /** @description Name people know it by. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the webhook; the caller's own when absent.
+             */
+            owner_tenant_id?: string | null;
+            /** @description Signing secret (write-only), known to the endpoint too: at least 16 characters. */
+            secret: string;
+            /** @description HTTPS endpoint. */
+            url: string;
+        };
+        /** @description Changes to a webhook; absent fields stay. `Debug` hides the secret. */
+        WebhookPatch: {
+            /** @description Enable or disable deliveries. */
+            enabled?: boolean | null;
+            /** @description New event types. */
+            event_types?: string[] | null;
+            /** @description New name. */
+            name?: string | null;
+            /** @description New signing secret (write-only). */
+            secret?: string | null;
+            /** @description New endpoint. */
+            url?: string | null;
         };
         /** @description What the sign-up page needs to know. */
         SignupConfig: {
@@ -1541,6 +3488,202 @@ export interface components {
             organization: string;
             /** @description The access token of that sign-in; Keycloak confirms whose it is. */
             token: string;
+        };
+        /** @description One page of audit records. */
+        AuditPage: {
+            /** @description Records of this page. */
+            items: components["schemas"]["AuditRecord"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description A product-admin audit record (product-administration.md §3.4). */
+        AuditRecord: {
+            /** @description What was done: `update`. */
+            action: string;
+            /**
+             * Format: uuid
+             * @description Who (subject id).
+             */
+            actor_id: string;
+            /**
+             * Format: date-time
+             * @description When.
+             */
+            at: string;
+            /** @description Before/after of the changed fields. */
+            changes: components["schemas"]["FieldChange"][];
+            /** @description Why the gear refused the change. */
+            error?: string | null;
+            /**
+             * Format: uuid
+             * @description Record id (`UUIDv7`).
+             */
+            id: string;
+            /** @description Outcome. */
+            outcome: components["schemas"]["AuditOutcome"];
+            /**
+             * Format: uuid
+             * @description Its owner tenant.
+             */
+            owner_tenant_id: string;
+            /** @description The mandatory reason. */
+            reason: string;
+            /**
+             * Format: uuid
+             * @description Resource changed.
+             */
+            target_id: string;
+            /** @description Its title or name at the time, where it has one. */
+            target_label?: string | null;
+            /** @description Admin resource type changed. */
+            target_type: string;
+        };
+        /** @description A changed field. */
+        FieldChange: {
+            /** @description Value after. */
+            after: unknown;
+            /** @description Value before. */
+            before: unknown;
+            /** @description Field name. */
+            field: string;
+        };
+        /**
+         * @description Outcome of an audited change.
+         * @enum {string}
+         */
+        AuditOutcome: "pending" | "applied" | "rejected";
+        /** @description Platform-wide figures (VH-SA-001). The days are the last 30, today included. */
+        PlatformOverview: {
+            /** @description Accounts per plan id. */
+            accounts_per_plan: {
+                [key: string]: number;
+            };
+            /**
+             * Format: int64
+             * @description Elections scheduled or open.
+             */
+            active_elections: number;
+            /** @description Ballots cast per day. */
+            ballots_per_day: components["schemas"]["DayCount"][];
+            /**
+             * Format: int64
+             * @description Tenants below the organizations.
+             */
+            departments: number;
+            /**
+             * Format: int64
+             * @description Organizations.
+             */
+            organizations: number;
+            /** @description Organizations created per day. */
+            signups_per_day: components["schemas"]["DayCount"][];
+            /**
+             * Format: int64
+             * @description All elections.
+             */
+            total_elections: number;
+            /**
+             * Format: int64
+             * @description Users, the platform's own included.
+             */
+            users: number;
+        };
+        /** @description How many on one day. */
+        DayCount: {
+            /**
+             * Format: int64
+             * @description How many.
+             */
+            count: number;
+            /**
+             * Format: date
+             * @description The day (UTC).
+             */
+            day: string;
+        };
+        /** @description The registry: every provider's admin resource types. */
+        AdminRegistry: {
+            /** @description Types, grouped by gear. */
+            types: components["schemas"]["AdminResourceType"][];
+        };
+        /** @description An admin resource type a gear contributes. */
+        AdminResourceType: {
+            /** @description Supported actions (`list`, `get`, `update`). */
+            actions: string[];
+            /** @description Display name. */
+            display_name: string;
+            /** @description Field behaviour. */
+            fields: components["schemas"]["AdminField"][];
+            /** @description Gear that owns it. */
+            gear: string;
+            /** @description GTS type id (`gts.vh.votehub.admin.*`); its JSON schema is in Types Registry. */
+            type_id: string;
+        };
+        /** @description How the generated panel treats a field. */
+        AdminField: {
+            /** @description Usable in `$filter`. */
+            filterable: boolean;
+            /** @description Shown as a list column. */
+            list_column: boolean;
+            /** @description Field name in `data`. */
+            name: string;
+            /** @description Not editable, even by `product_admin`. */
+            read_only: boolean;
+            /** @description Searched by `q`. */
+            searchable: boolean;
+        };
+        /** @description One page of admin resources. */
+        AdminPage: {
+            /** @description Items of this page. */
+            items: components["schemas"]["AdminItem"][];
+            /** @description Cursor of the next page. */
+            next_cursor?: string | null;
+        };
+        /** @description One admin resource. */
+        AdminItem: {
+            /** @description The projection, valid against the type's schema. */
+            data: unknown;
+            /**
+             * Format: uuid
+             * @description Resource id.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Tenant that owns the resource.
+             */
+            owner_tenant_id: string;
+            /** @description Admin resource type id. */
+            type_id: string;
+            /**
+             * Format: int64
+             * @description Version for optimistic concurrency.
+             */
+            version: number;
+        };
+        /** @description An audited change by a product administrator. */
+        AdminUpdate: {
+            /**
+             * Format: uuid
+             * @description Chosen by the caller, once per change; it becomes the id of the audit record.
+             */
+            idempotency_key: string;
+            /** @description JSON merge patch of editable fields only. */
+            patch: unknown;
+            /** @description Why (10–500 characters), stored in the audit. */
+            reason: string;
+            /**
+             * Format: int64
+             * @description The version the change was made against.
+             */
+            version: number;
+        };
+        /** @description Result of an update: the item and what changed. */
+        AdminUpdateOutcome: {
+            /** @description Changed fields. */
+            changes: components["schemas"]["FieldChange"][];
+            /** @description The item after the change. */
+            item: components["schemas"]["AdminItem"];
         };
         Page_GroupDto: {
             items: components["schemas"]["GroupDto"][];
@@ -1685,6 +3828,230 @@ export interface components {
             resource_id: string;
             /** @description GTS type path of the resource type. */
             resource_type: string;
+        };
+        /** @description An export to start. */
+        NewExport: {
+            /** @description Format. */
+            format: components["schemas"]["ExportFormat"];
+        };
+        /**
+         * @description Format of a results export.
+         * @enum {string}
+         */
+        ExportFormat: "csv" | "json" | "pdf";
+        /** @description A results export. */
+        Export: {
+            /**
+             * Format: date-time
+             * @description When it was requested.
+             */
+            created_at: string;
+            /** @description Download location once ready. */
+            download_url?: string | null;
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /** @description Format. */
+            format: components["schemas"]["ExportFormat"];
+            /**
+             * Format: uuid
+             * @description Export id.
+             */
+            id: string;
+            /** @description State. */
+            status: components["schemas"]["ExportStatus"];
+        };
+        /**
+         * @description State of an export.
+         * @enum {string}
+         */
+        ExportStatus: "pending" | "ready" | "failed";
+        /**
+         * @description Live figures and the event sequence they reflect: the starting point for live
+         *     updates from `results.live`.
+         */
+        LiveState: {
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /** @description Turnout over time, oldest hour first; hours without a ballot are left out. */
+            history: components["schemas"]["TurnoutHour"][];
+            /**
+             * Format: int64
+             * @description Sequence of the last applied event; newer events have a higher `seq`.
+             */
+            seq: number;
+            /** @description Tallies so far; none for a secret ballot until its results are reconciled. */
+            tallies?: components["schemas"]["QuestionTally"][];
+            /** @description Turnout. */
+            turnout: components["schemas"]["Turnout"];
+        };
+        /** @description Ballots accepted within one hour. */
+        TurnoutHour: {
+            /**
+             * Format: int64
+             * @description Ballots accepted in it.
+             */
+            accepted: number;
+            /**
+             * Format: date-time
+             * @description Start of the hour.
+             */
+            hour: string;
+        };
+        /** @description Tally of one question as its method reports it. */
+        QuestionTally: {
+            /** @description Voting method plugin instance. */
+            method_type: string;
+            /** @description The method's result, valid against its `result_schema`. */
+            outcome: unknown;
+            /**
+             * Format: uuid
+             * @description Question id.
+             */
+            question_id: string;
+        };
+        /** @description Turnout of an election. */
+        Turnout: {
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /**
+             * Format: int64
+             * @description Eligible voters (the snapshot size).
+             */
+            eligible: number;
+            /**
+             * Format: int64
+             * @description Voters who cast a ballot.
+             */
+            participated: number;
+            /**
+             * Format: double
+             * @description `participated / eligible`, in percent.
+             */
+            percent: number;
+            /**
+             * Format: date-time
+             * @description When the figures last changed.
+             */
+            updated_at: string;
+        };
+        /** @description Results of an election. */
+        ElectionResults: {
+            /**
+             * Format: uuid
+             * @description Election id.
+             */
+            election_id: string;
+            /**
+             * @description One tally per question; empty while a secret ballot is not reconciled and when
+             *     `suppressed`.
+             */
+            questions?: components["schemas"]["QuestionTally"][];
+            /** @description Whether the quorum was met. */
+            quorum_met: boolean;
+            reconciliation?: null | components["schemas"]["Reconciliation"];
+            /**
+             * Format: date-time
+             * @description When the results were released.
+             */
+            released_at?: string | null;
+            /** @description How final the results are. */
+            stage: components["schemas"]["ResultsStage"];
+            /**
+             * @description Whether the tallies are held back because too few secret ballots were cast to
+             *     keep them secret (VH-ANO-013).
+             */
+            suppressed: boolean;
+            /** @description Turnout. */
+            turnout: components["schemas"]["Turnout"];
+        };
+        /** @description The totals compared after closing. */
+        Reconciliation: {
+            /**
+             * Format: int64
+             * @description Ballots stored at Ballot Box.
+             */
+            ballots: number;
+            /**
+             * Format: int64
+             * @description Ballots counted.
+             */
+            counted: number;
+            /**
+             * Format: int64
+             * @description Voters who voted, at Ballot Box.
+             */
+            participations: number;
+            /**
+             * Format: date-time
+             * @description When the totals were compared.
+             */
+            reconciled_at?: string | null;
+            /** @description Outcome. */
+            status: components["schemas"]["ReconciliationStatus"];
+        };
+        /**
+         * @description Outcome of comparing the counted ballots with the accepted ones (VH-RES-012).
+         * @enum {string}
+         */
+        ReconciliationStatus: "pending" | "matched" | "mismatched";
+        /**
+         * @description How final an election's results are.
+         * @enum {string}
+         */
+        ResultsStage: "provisional" | "reconciled" | "released";
+        /** @description Dashboard figures across the caller's elections. */
+        Overview: {
+            /**
+             * Format: int64
+             * @description Elections closed and not yet released.
+             */
+            awaiting_release: number;
+            /**
+             * Format: int64
+             * @description Ballots cast in open elections.
+             */
+            ballots_cast: number;
+            /** @description Ballots cast per day in all elections: the last 30 days, today included. */
+            ballots_per_day: components["schemas"]["BallotDay"][];
+            /**
+             * Format: int64
+             * @description Elections open now.
+             */
+            open_elections: number;
+            /**
+             * Format: int64
+             * @description Elections scheduled.
+             */
+            scheduled_elections: number;
+        };
+        /** @description The ballots of one day. */
+        BallotDay: {
+            /**
+             * Format: int64
+             * @description Ballots cast on it.
+             */
+            ballots: number;
+            /**
+             * Format: date
+             * @description The day (UTC).
+             */
+            day: string;
+        };
+        /** @description One page of turnout figures. */
+        TurnoutPage: {
+            /** @description One per election that has opened. */
+            items: components["schemas"]["Turnout"][];
+            /** @description Cursor of the next page; absent on the last page. */
+            next_cursor?: string | null;
         };
     };
     responses: never;
@@ -1964,6 +4331,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    access_api_rest_list_role_holders: {
+        parameters: {
+            query: {
+                tenant_id: string;
+                role: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleHolders"];
                 };
             };
             /** @description Bad Request */
@@ -5102,6 +7554,3366 @@ export interface operations {
             };
         };
     };
+    ballot_box_api_rest_get_ballot_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BallotForm"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_cast_ballot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBallot"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BallotReceipt"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_count_ballots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BallotCounts"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_list_sealed_ballots: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SealedBallotPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ballot_box_api_rest_my_participations: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipationPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_list_elections: {
+        parameters: {
+            query?: {
+                $filter?: string;
+                $orderby?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElectionPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_create_election: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewElection"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Election"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_get_election: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Election"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "elections.lifecycle_action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Election id with the action suffix: `<id>:schedule`, `:unschedule`, `:open`, `:close` or `:release` */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The election after the transition */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Election"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_delete_election: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_update_election: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ElectionPatch"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Election"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_get_eligibility: {
+        parameters: {
+            query?: {
+                members?: boolean;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Eligibility"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_is_in_snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotMembership"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_get_for_voting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VotingView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    elections_api_rest_my_elections: {
+        parameters: {
+            query?: {
+                $filter?: string;
+                $orderby?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoterElectionPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.list_consumer_groups": {
+        parameters: {
+            query?: {
+                /** @description OData v4 filter expression */
+                $filter?: string;
+                /** @description OData v4 orderby expression */
+                $orderby?: string;
+                /** @description Maximum number of items to return */
+                limit?: number;
+                /** @description Opaque pagination token from a previous response */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of consumer groups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConsumerGroupDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the consumer group list read. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.create_consumer_group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Optional client_agent/description */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreateConsumerGroupRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumerGroupDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload Too Large - the request body is over the request body limit (api-gateway `defaults.body_limit_bytes`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the consumer group insert. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.get_consumer_group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Full GTS consumer-group identifier (URL-encoded) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consumer group record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumerGroupDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unimplemented - `id` is a named group (a valid consumer-group id whose suffix is not a UUID); only anonymous groups are served. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the consumer group read. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.delete_consumer_group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Full GTS consumer-group identifier (URL-encoded) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unimplemented - `id` is a named group (a valid consumer-group id whose suffix is not a UUID); only anonymous groups are served. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the consumer group read, or the consumer group delete. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.list_event_types": {
+        parameters: {
+            query?: {
+                /** @description OData v4 filter expression */
+                $filter?: string;
+                /** @description OData v4 orderby expression */
+                $orderby?: string;
+                /** @description Maximum number of items to return */
+                limit?: number;
+                /** @description Opaque pagination token from a previous response */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of event types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_EventTypeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the specification store is unavailable, or no ingest instance is reachable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.publish_event": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description RFC 7240 preference selecting synchronous persistence. `wait=N` asks the broker to hold the response until the events are stored, N seconds capped by configuration; a bare `wait` uses the cap and a non-numeric value is rejected (400). `respond-async` is the default (no-op). */
+                Prefer?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Event to publish */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent duplicate - the event is already durable; nothing is written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stored - `Prefer: wait=N` was satisfied: the backend has the event */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Accepted, durably enqueued in the outbox (or `Prefer: wait=N` elapsed first) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description SequenceViolation - the event neither advances nor duplicates the producer chain's committed `last_sequence`. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description EventTooLarge - the event's encoding is over the 60 KiB per-event limit; or Payload Too Large - the request body is over the request body limit (api-gateway `defaults.body_limit_bytes`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description SchemaViolation - the event `data` does not satisfy the event type's `data_schema`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the topic is not yet provisioned, the broker's database or ingest pipeline is unavailable (including a producer-chain write that exhausted its contention retries), or no ingest instance is reachable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.publish_batch": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description RFC 7240 preference selecting synchronous persistence. `wait=N` asks the broker to hold the response until the events are stored, N seconds capped by configuration; a bare `wait` uses the cap and a non-numeric value is rejected (400). `respond-async` is the default (no-op). */
+                Prefer?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Batch of events to publish */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Every event of the batch is a duplicate; nothing is written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stored - `Prefer: wait=N` was satisfied: the backend has every event */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Accepted (or `Prefer: wait=N` elapsed first) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description SequenceViolation - atomic batch rejection: a run neither advances nor duplicates its chain's committed `last_sequence`. Nothing is enqueued. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description BatchTooLarge (more events than the configured max) or BatchPayloadTooLarge (total payload over the configured byte ceiling), or EventTooLarge (an event's encoding over the 60 KiB per-event limit), or Payload Too Large (the request body over the request body limit, api-gateway `defaults.body_limit_bytes`) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description SchemaViolation - an event's `data` does not satisfy its event type's `data_schema` (atomic batch rejection) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the batch's topic is not yet provisioned, the broker's database or ingest pipeline is unavailable (including a producer-chain write that exhausted its contention retries), or no ingest instance is reachable. Nothing is enqueued. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.sse_events": {
+        parameters: {
+            query: {
+                /** @description Subscription id */
+                subscription: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Long-lived text/event-stream of frames */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["FrameDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accept header excludes text/event-stream */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description SubscriptionTerminated */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the consumer group read, a cursor read, or the event-type candidate query of an interest group the open evaluates. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.stream_events": {
+        parameters: {
+            query: {
+                /** @description Subscription id */
+                subscription: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Long-lived multipart/mixed event stream (Transfer-Encoding chunked) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "multipart/mixed": Record<string, never>;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accept header excludes multipart/mixed */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description SubscriptionTerminated */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the consumer group read, a cursor read, or the event-type candidate query of an interest group the open evaluates. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.register_producer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Producer registration */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterProducerRequest"];
+            };
+        };
+        responses: {
+            /** @description Producer registered; id minted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterProducerResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload Too Large - the request body is over the request body limit (api-gateway `defaults.body_limit_bytes`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported Media Type - the request `Content-Type` is missing or is not a JSON media type (`application/json` or an `application/<subtype>+json` type). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity - the body is valid JSON but does not fit the request shape: a missing, unknown or mistyped field, or an unknown `mode` value. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the producer insert. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.reset_producer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Producer id, with the literal ":reset" suffix (matchit limitation) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Optional reset scope */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResetProducerRequest"];
+            };
+        };
+        responses: {
+            /** @description Reset applied; audit record emitted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload Too Large - the request body is over the request body limit (api-gateway `defaults.body_limit_bytes`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the producer read, or the producer chain delete. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.get_producer_cursors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Producer id (broker-minted UUID) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Producer cursors (topics may be empty) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProducerCursorsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the producer read, or the producer cursor read. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.list_subscriptions": {
+        parameters: {
+            query?: {
+                /** @description OData v4 filter expression */
+                $filter?: string;
+                /** @description OData v4 orderby expression */
+                $orderby?: string;
+                /** @description Maximum number of items to return */
+                limit?: number;
+                /** @description Opaque pagination token from a previous response */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of subscriptions (may be empty) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SubscriptionDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.join_subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description JOIN request */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Subscription created; assignment computed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinSubscriptionResponseDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload Too Large - the request body is over the request body limit (api-gateway `defaults.body_limit_bytes`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported Media Type - the request `Content-Type` is missing or is not a JSON media type (`application/json` or an `application/<subtype>+json` type). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity - the body is valid JSON but does not fit the request shape: a missing, unknown or mistyped field, or an unknown enum value. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unimplemented - `consumer_group` is a named group (a valid consumer-group id whose suffix is not a UUID); only anonymous groups are served. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database or cluster cache is unavailable: the consumer group read, the event-type candidate query of an interest group, the registered-type lookup on a topic with more than 256 event types, the topic lookup, or a routing-marker write. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.get_subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Subscription id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Subscription record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.seek_subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Subscription id, with the literal ":seek" suffix (matchit limitation) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Per-partition seek positions */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeekSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Cursor seeded/updated; resolved integer offsets per partition */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeekResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description TopologyVersionMismatch - `topology_version` differs from the subscription's current one (a concurrent rebalance moved the assignment); the caller re-reads the subscription and re-seeks. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload Too Large - the request body is over the request body limit (api-gateway `defaults.body_limit_bytes`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported Media Type - the request `Content-Type` is missing or is not a JSON media type (`application/json` or an `application/<subtype>+json` type). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity - the body is valid JSON but does not fit the request shape: a missing, unknown or mistyped field. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database or the topic's storage backend is unavailable: the consumer group read, the topic lookup, the resolution of a position on the backend, or a cursor write. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.leave_subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Subscription id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Subscription removed; rebalance triggered */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.list_topics": {
+        parameters: {
+            query?: {
+                /** @description OData v4 filter expression */
+                $filter?: string;
+                /** @description OData v4 orderby expression */
+                $orderby?: string;
+                /** @description Maximum number of items to return */
+                limit?: number;
+                /** @description Opaque pagination token from a previous response */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of topics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TopicDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database is unavailable: the topic list read, or a topic's event type read. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "event_broker.list_topic_segments": {
+        parameters: {
+            query: {
+                /** @description Topic GTS id */
+                topic: string;
+                /** @description Partition number */
+                partition: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Segment manifest */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicSegmentsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description ServiceUnavailable, retryable - the broker's database or the topic's storage backend is unavailable: the topic's event type read, the topic lookup, or the segment read on the backend. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     licensing_api_rest_provision_account: {
         parameters: {
             query?: never;
@@ -5121,6 +10933,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["License"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    licensing_api_rest_allocate_active_election: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveElection"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["License"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    licensing_api_rest_return_active_election: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description Bad Request */
@@ -5371,6 +11353,779 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["License"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    licensing_api_rest_get_tenant_license: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["License"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    notifications_api_rest_list_deliveries: {
+        parameters: {
+            query?: {
+                $filter?: string;
+                $orderby?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    notifications_api_rest_list_messages: {
+        parameters: {
+            query?: {
+                $filter?: string;
+                $orderby?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    notifications_api_rest_list_webhooks: {
+        parameters: {
+            query?: {
+                $filter?: string;
+                $orderby?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    notifications_api_rest_create_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWebhook"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    notifications_api_rest_get_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "notifications.test_webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Webhook id with the action suffix: `<id>:test` */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test delivery */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Delivery"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    notifications_api_rest_delete_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    notifications_api_rest_update_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookPatch"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
                 };
             };
             /** @description Bad Request */
@@ -5711,6 +12466,520 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignupAccepted"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    product_admin_api_rest_list_audit: {
+        parameters: {
+            query?: {
+                $filter?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    product_admin_api_rest_get_platform_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformOverview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    product_admin_api_rest_list_resource_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRegistry"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    product_admin_api_rest_search_resources: {
+        parameters: {
+            query?: {
+                q?: string;
+                $filter?: string;
+                $orderby?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    product_admin_api_rest_get_resource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminItem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    product_admin_api_rest_update_resource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUpdate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUpdateOutcome"];
                 };
             };
             /** @description Bad Request */
@@ -6408,6 +13677,513 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    results_api_rest_create_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewExport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    results_api_rest_get_live_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    results_api_rest_get_results: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElectionResults"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    results_api_rest_get_turnout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                election_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Turnout"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    results_api_rest_get_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    results_api_rest_list_turnout: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnoutPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

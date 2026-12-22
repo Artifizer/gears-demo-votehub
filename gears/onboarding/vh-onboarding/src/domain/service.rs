@@ -311,6 +311,7 @@ impl SignupService {
                 role: *role,
                 principal_kind: PrincipalKind::User,
                 principal_id: user_id,
+                collection_id: None,
             };
             self.platform.assign_role(ctx, assignment).await?;
         }

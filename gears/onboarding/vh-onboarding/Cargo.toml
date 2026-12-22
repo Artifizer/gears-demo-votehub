@@ -19,6 +19,7 @@ workspace = true
 toolkit-macros = { workspace = true }
 vh-onboarding-sdk = { workspace = true, features = ["rest-client", "rest-server"] }
 vh-access-sdk = { workspace = true, features = ["rest-client"] }
+vh-elections-sdk = { workspace = true, features = ["rest-client"] }
 vh-gear-support = { workspace = true }
 vh-licensing-sdk = { workspace = true, features = ["rest-client"] }
 
@@ -26,6 +27,7 @@ account-management = { workspace = true }
 account-management-sdk = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
+chrono = { workspace = true }
 authz-resolver-sdk = { workspace = true, features = ["rest-client"] }
 axum = { workspace = true }
 gts = { workspace = true }

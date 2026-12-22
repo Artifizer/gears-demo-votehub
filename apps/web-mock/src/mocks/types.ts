@@ -26,8 +26,9 @@ export interface RoleAssignment {
   tenantId: string
   /** Set when the role comes from a group rather than a direct assignment. */
   viaGroupId?: string
-  /** Election collections an election manager is scoped to. */
+  /** Election collections an election manager is limited to; all of the tenant when absent. */
   collections?: string[]
+  collectionIds?: string[]
 }
 
 export interface Group {
@@ -65,6 +66,10 @@ export interface Question {
   title: string
   method: VotingMethod
   options: Option[]
+  /** Voters may leave it out. */
+  optional?: boolean
+  /** Multiple choice: the fewest options a voter must pick; one when absent. */
+  minChoices?: number
   /** Multiple choice: the most options a voter may pick. */
   maxChoices?: number
   /** Rating: the top of the 1..N scale. */
@@ -76,7 +81,9 @@ export interface Election {
   title: string
   description: string
   tenantId: string
+  /** The name of its collection; empty when the reader may not see collections. */
   collection: string
+  collectionId?: string
   status: ElectionStatus
   opensAt: string
   closesAt: string
@@ -93,6 +100,7 @@ export interface Election {
 
 export interface Participation {
   electionId: string
+  /** A time, or only the day of a secret ballot (`2027-01-31`). */
   votedAt: string
   receipt: string
   /** Open ballots only: per question, the chosen option ids or a rating per option. */
@@ -108,8 +116,13 @@ export interface QuestionResult {
 
 export interface ElectionResult {
   electionId: string
-  releasedAt: string
+  /** Missing while only those who run the election see the results. */
+  releasedAt?: string
   turnout: number
+  /** Voters in the snapshot. */
+  eligible?: number
+  /** The tallies are held back: too few secret ballots to keep them secret. */
+  suppressed?: boolean
   quorumReached: boolean
   questions: QuestionResult[]
 }

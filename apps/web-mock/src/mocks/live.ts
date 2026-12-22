@@ -1,6 +1,6 @@
-// Fake live stream for open elections (DESIGN §13). In phase 7 `useLiveElection` reads
-// `live-state` and the Event Broker SSE stream instead; the state shape stays: a `seq`,
-// the turnout, a turnout series and, for open ballots only, per-option counts.
+// Fake live stream for open elections in mock mode (DESIGN §13); src/api/live.ts has the
+// real one. The state is a `seq`, the turnout, a turnout series and, for open ballots only,
+// per-option counts.
 
 import { useSyncExternalStore } from "react"
 

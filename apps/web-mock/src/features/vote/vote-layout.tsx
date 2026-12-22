@@ -2,6 +2,7 @@ import { FlaskConical, X } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
+import { ALL_MOCK } from "@/api/mode"
 import { Logo } from "@/components/brand/logo"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Button } from "@/components/ui/button"
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 /** Voting panel chrome: no sidebar, one column, designed for 360-px screens first (VH-SP-007). */
-export function VoteLayout({ org, children }: { org?: string; children: ReactNode }) {
+export function VoteLayout({ org, mock, children }: { org?: string; mock: boolean; children: ReactNode }) {
   useSkinAudience("voter")
   return (
     <div data-slot="vote-shell" className="flex min-h-svh flex-col bg-muted/40">
@@ -26,8 +27,8 @@ export function VoteLayout({ org, children }: { org?: string; children: ReactNod
           </Link>
           {org && <span className="hidden truncate border-l pl-3 text-sm text-muted-foreground sm:block">{org}</span>}
           <div className="ml-auto flex items-center gap-1">
-            <MockBadge />
-            <DemoStates />
+            {mock && <MockBadge />}
+            {(mock || ALL_MOCK) && <DemoStates />}
             <Button variant="ghost" size="icon" asChild>
               <Link to="/me" aria-label="Leave the ballot">
                 <X />

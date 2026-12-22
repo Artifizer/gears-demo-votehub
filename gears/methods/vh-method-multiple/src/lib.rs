@@ -2,8 +2,7 @@
 //!
 //! [`MultipleChoice`] implements [`vh_methods_sdk::VotingMethodV1`]; the [`MethodMultiple`] gear
 //! publishes its plugin instance to Types Registry and registers it in the `ClientHub`,
-//! scoped by that instance. Phase 5 ships the schemas; validation and counting arrive
-//! in phase 7.
+//! scoped by that instance.
 #![deny(clippy::disallowed_methods)]
 
 pub mod gear;

@@ -97,7 +97,10 @@ def isolation(api: Api) -> None:
     page = api.call("platform.admin", "GET", f"/account-management/v1/tenants/{ROOT}/children")
     api.expect("product admin sees both", {"Northbridge University", "Southgate University"} <= names(page), True)
     api.call("platform.admin", "GET", f"/account-management/v1/tenants/{ENGINEERING}/users")
-    api.call("platform.admin", "GET", "/access/v1/role-assignments", want=403)
+    api.call("platform.admin", "GET", "/access/v1/role-assignments")
+    api.call("platform.admin", "POST", "/access/v1/role-assignments", {
+        "tenant_id": NORTH, "role": "voter", "principal_kind": "user", "principal_id": str(uuid.uuid4()),
+    }, want=403)
     api.call("platform.admin", "GET", "/elections/v1/elections", want=403)
 
 

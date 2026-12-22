@@ -1,19 +1,21 @@
 import { ArrowRight, BarChart3, CircleDot, Plus, Users, Vote } from "lucide-react"
+import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
+import { useLiveElection } from "@/api/live"
+import { COUNTS_TURNOUT, isLive, isMock } from "@/api/mode"
+import { MockBadge } from "@/components/common/mock-badge"
 import { PageHeader, SectionTitle } from "@/components/common/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { LiveIndicator, StatusBadge } from "@/features/elections/election-meta"
 import { number, percent, relativeTime } from "@/lib/format"
-import { ballotsPerDay } from "@/mocks/admin-data"
-import { useLiveElection } from "@/mocks/live"
 import type { Election } from "@/mocks/types"
 
 import { Meter, StatCard, personName, useAdminContext } from "./common"
-import { useAudit, useElections, useLicense } from "./queries"
+import { useAudit, useBallotsPerDay, useElections, useLicense } from "./queries"
 
 const chartConfig = { ballots: { label: "Ballots", color: "var(--chart-1)" } } satisfies ChartConfig
 
@@ -26,8 +28,8 @@ export function AdminOverviewPage() {
   const list = elections.data ?? []
   const open = list.filter((e) => e.status === "open")
   const finished = list.filter((e) => e.status === "released" || e.status === "closed")
-  const avgTurnout = finished.length ? finished.reduce((s, e) => s + e.votedCount / e.eligibleCount, 0) / finished.length : 0
-  const monthBallots = ballotsPerDay.reduce((s, d) => s + d.ballots, 0)
+  const avgTurnout = finished.length ? finished.reduce((s, e) => s + (e.eligibleCount ? e.votedCount / e.eligibleCount : 0), 0) / finished.length : 0
+  const perDay = useBallotsPerDay()
   const lic = license.data
 
   return (
@@ -35,7 +37,7 @@ export function AdminOverviewPage() {
       <PageHeader
         title="Overview"
         description={`Elections and usage for ${org.name}.`}
-        mock
+        mock={isMock("elections")}
         actions={
           canManageElections && (
             <Button asChild>
@@ -56,8 +58,13 @@ export function AdminOverviewPage() {
         >
           {lic && <Meter value={lic.usage.activeElections} max={lic.plan.activeElections} className="mt-2" />}
         </StatCard>
-        <StatCard label="Ballots, last 30 days" icon={<Vote />} value={number(monthBallots)} hint="+38% on the previous 30 days" />
-        <StatCard label="Average turnout" icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released elections" />
+        <StatCard
+          label="Ballots, last 30 days"
+          icon={<Vote />}
+          value={perDay.isError ? "—" : perDay.data && number(perDay.data.reduce((sum, d) => sum + d.ballots, 0))}
+          hint="In every election you may follow"
+        />
+        <StatCard label={isLive("results") ? "Average turnout" : <Mocked>Average turnout</Mocked>} icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released elections" />
         <StatCard
           label="Largest electorate"
           icon={<Users />}
@@ -72,11 +79,11 @@ export function AdminOverviewPage() {
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle className="text-base">Ballots per day</CardTitle>
-            <CardDescription>All elections of the account, last 30 days</CardDescription>
+            <CardDescription>{perDay.isError ? perDay.error.message : "In every election you may follow, last 30 days"}</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="aspect-auto h-60 w-full">
-              <BarChart data={ballotsPerDay} margin={{ left: -12, right: 4 }}>
+              <BarChart data={perDay.data ?? []} margin={{ left: -12, right: 4 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis
                   dataKey="day"
@@ -85,7 +92,7 @@ export function AdminOverviewPage() {
                   minTickGap={28}
                   tickFormatter={(d: string) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
                 />
-                <YAxis tickLine={false} axisLine={false} width={44} />
+                <YAxis tickLine={false} axisLine={false} width={44} allowDecimals={false} />
                 <ChartTooltip
                   cursor={{ fill: "var(--muted)" }}
                   content={<ChartTooltipContent labelFormatter={(d) => new Date(String(d)).toLocaleDateString(undefined, { dateStyle: "medium" })} />}
@@ -99,9 +106,9 @@ export function AdminOverviewPage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-base">
-              Open now <LiveIndicator />
+              Open now {COUNTS_TURNOUT && <LiveIndicator />}
             </CardTitle>
-            <CardDescription>Turnout against quorum, updating live</CardDescription>
+            <CardDescription>{COUNTS_TURNOUT ? "Turnout against quorum, updating live" : "Ballots are collected; turnout is not counted here"}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {open.length === 0 && <p className="text-sm text-muted-foreground">No election is open.</p>}
@@ -122,7 +129,7 @@ export function AdminOverviewPage() {
             </Button>
           }
         >
-          Recent activity
+          <Mocked>Recent activity</Mocked>
         </SectionTitle>
         <Card className="py-2">
           <CardContent className="divide-y px-0">
@@ -142,24 +149,35 @@ export function AdminOverviewPage() {
   )
 }
 
+/** A heading of data that still comes from the mock when the elections are real. */
+function Mocked({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-2">
+      {children} {!isMock("elections") && <MockBadge compact />}
+    </span>
+  )
+}
+
 function LiveTurnoutRow({ election: e }: { election: Election }) {
-  const live = useLiveElection(e.id)
+  const live = useLiveElection(e)
   const voted = live?.votedCount ?? e.votedCount
-  const pct = (voted / e.eligibleCount) * 100
+  const pct = e.eligibleCount ? (voted / e.eligibleCount) * 100 : 0
   return (
     <Link to={`/admin/elections/${e.id}`} className="block space-y-1.5 rounded-lg p-2 -m-2 transition-colors hover:bg-muted/50">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-sm font-medium">{e.title}</span>
         <StatusBadge status={e.status} />
       </div>
-      <div className="relative">
+      {COUNTS_TURNOUT && <div className="relative">
         <div className="h-2 overflow-hidden rounded-full bg-muted">
           <div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
         <span className="absolute -top-0.5 h-3 w-0.5 rounded bg-foreground/60" style={{ left: `${e.quorumPercent}%` }} title={`Quorum ${e.quorumPercent}%`} />
-      </div>
+      </div>}
       <p className="tabular text-xs text-muted-foreground">
-        {number(voted)} of {number(e.eligibleCount)} · {pct.toFixed(1)}% · quorum {e.quorumPercent}%
+        {COUNTS_TURNOUT
+          ? `${number(voted)} of ${number(e.eligibleCount)} · ${pct.toFixed(1)}% · quorum ${e.quorumPercent}%`
+          : `${number(e.eligibleCount)} may vote · closes ${relativeTime(e.closesAt)}`}
       </p>
     </Link>
   )

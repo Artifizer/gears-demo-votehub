@@ -22,7 +22,7 @@ export function MockBadge({ className, compact = false }: { className?: string; 
           Mock
         </Badge>
       </TooltipTrigger>
-      <TooltipContent>Mock data — the gear behind this screen arrives in plan phase 7</TooltipContent>
+      <TooltipContent>Mock data — not from the server</TooltipContent>
     </Tooltip>
   )
 }

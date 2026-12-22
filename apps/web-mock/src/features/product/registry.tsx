@@ -4,6 +4,7 @@
 
 import { Building2, CreditCard, FolderKanban, Users, Vote, Webhook, type LucideIcon } from "lucide-react"
 
+import { isLive } from "@/api/mode"
 import { LIVE_RESOURCES } from "@/api/product"
 import { RESOURCE_TYPE } from "@/mocks/gts"
 import type { ResourceKey } from "@/mocks/product-api"
@@ -41,7 +42,7 @@ export interface ResourceDef {
   search: string[]
   filters: FilterDef[]
   fields: FieldDef[]
-  /** Served by the mock until the Product Admin gear is built. */
+  /** Whether the mock serves it. */
   mock: boolean
 }
 
@@ -185,6 +186,7 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
       { key: "activeElections", label: "Active elections", type: "number" },
       { key: "secretBallots", label: "Secret ballots", type: "bool" },
       { key: "overridden", label: "Overridden limits", type: "tags" },
+      { key: "changedAt", label: "Changed", type: "datetime" },
     ],
   },
   {
@@ -197,27 +199,33 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
     description: "Outbound endpoints of every tenant",
     titleKey: "name",
     subtitleKey: "url",
-    columns: ["tenant", "events", "enabled"],
+    columns: ["tenant", "enabled", "events", "lastDelivery"],
     search: ["name", "url", "tenant"],
     filters: [],
     fields: [
       { key: "id", label: "Webhook id", type: "text" },
-      { key: "name", label: "Name", type: "text", editable: true },
+      { key: "name", label: "Name", type: "text" },
       { key: "url", label: "Endpoint", type: "text" },
       { key: "tenant", label: "Tenant", type: "text" },
       { key: "events", label: "Events", type: "tags" },
-      { key: "enabled", label: "Enabled", type: "bool" },
+      { key: "enabled", label: "Enabled", type: "bool", editable: true, help: "A disabled webhook is sent nothing" },
+      { key: "lastDelivery", label: "Last delivery", type: "enum" },
       { key: "secret", label: "Signing secret", type: "secret" },
       { key: "createdAt", label: "Created", type: "datetime" },
     ],
   },
 ]
 
-/** Fields Account Management returns; the rest is joined by the Product Admin gear. */
-const LIVE_FIELDS: Partial<Record<ResourceKey, string[]>> = {
-  tenants: ["id", "name", "kind", "parent", "status", "createdAt"],
+/** Fields the gears return; what Product Admin may change is only theirs. */
+const LIVE_FIELDS: Record<ResourceKey, string[]> = {
+  tenants: ["id", "name", "kind", "parent", "status", "createdAt", ...(isLive("product-admin") ? ["plan", "elections"] : [])],
   users: ["id", "name", "username", "email", "tenant"],
+  elections: ["id", "title", "description", "tenant", "account", "collection", "status", "secrecy", "opensAt", "closesAt", "eligible", "voted", "voterLimit"],
+  collections: ["id", "name", "tenant", "elections"],
+  licenses: ["id", "account", "planName", "price", "votersPerElection", "activeElections", "secretBallots", "overridden", "changedAt"],
+  webhooks: ["id", "name", "url", "tenant", "events", "enabled", "secret", "lastDelivery", "createdAt"],
 }
+const READ_ONLY: ResourceKey[] = ["tenants", "users", "collections"]
 
 export const REGISTRY: ResourceDef[] = RESOURCES.map((def) => {
   const known = LIVE_RESOURCES.includes(def.key) ? LIVE_FIELDS[def.key] : undefined
@@ -228,7 +236,7 @@ export const REGISTRY: ResourceDef[] = RESOURCES.map((def) => {
     columns: def.columns.filter((c) => known.includes(c)),
     search: def.search.filter((k) => known.includes(k)),
     filters: def.filters.filter((f) => known.includes(f.key)),
-    fields: def.fields.filter((f) => known.includes(f.key)).map((f) => ({ ...f, editable: false })),
+    fields: def.fields.filter((f) => known.includes(f.key)).map((f) => (READ_ONLY.includes(def.key) ? { ...f, editable: false } : f)),
   }
 })
 
