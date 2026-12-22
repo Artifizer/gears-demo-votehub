@@ -50,6 +50,7 @@ pub const ADMIN_ELECTION: AdminType = AdminType {
     display_name: "Elections",
     fields: &[
         "title",
+        "kind",
         "status",
         "secrecy",
         "opens_at",
@@ -67,7 +68,7 @@ pub const ADMIN_ELECTION: AdminType = AdminType {
     ],
     editable: &["title", "description"],
     searchable: &["title"],
-    filterable: &["status", "secrecy", "opens_at", "closes_at"],
+    filterable: &["kind", "status", "secrecy", "opens_at", "closes_at"],
 };
 
 /// GTS namespace of the gear: names its admin provider instance.

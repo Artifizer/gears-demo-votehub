@@ -1,5 +1,5 @@
 // Seed data for the clickable mock, after PRD VH-DEMO-002: two universities
-// (Northbridge, Southgate) with faculties, groups, users in every role and elections in
+// (Northbridge, Southgate) with units (faculties), groups, users in every role and elections in
 // every state. Times are relative to page load so the demo always looks current.
 
 import type {
@@ -18,21 +18,21 @@ const at = (offsetMs: number) => new Date(now + offsetMs).toISOString()
 
 export const tenants: Tenant[] = [
   { id: "root", name: "VoteHub", kind: "root" },
-  { id: "northbridge", name: "Northbridge University", kind: "university", plan: "referendum" },
-  { id: "nb-eng", name: "Faculty of Engineering", kind: "faculty", parentId: "northbridge" },
-  { id: "nb-arts", name: "Faculty of Arts & Humanities", kind: "faculty", parentId: "northbridge" },
-  { id: "nb-sci", name: "Faculty of Science", kind: "faculty", parentId: "northbridge" },
-  { id: "southgate", name: "Southgate University", kind: "university", plan: "show_of_hands" },
-  { id: "sg-law", name: "School of Law", kind: "faculty", parentId: "southgate" },
-  { id: "sg-med", name: "School of Medicine", kind: "faculty", parentId: "southgate" },
+  { id: "northbridge", name: "Northbridge University", kind: "organization", plan: "referendum" },
+  { id: "nb-eng", name: "Faculty of Engineering", kind: "unit", parentId: "northbridge" },
+  { id: "nb-arts", name: "Faculty of Arts & Humanities", kind: "unit", parentId: "northbridge" },
+  { id: "nb-sci", name: "Faculty of Science", kind: "unit", parentId: "northbridge" },
+  { id: "southgate", name: "Southgate University", kind: "organization", plan: "show_of_hands" },
+  { id: "sg-law", name: "School of Law", kind: "unit", parentId: "southgate" },
+  { id: "sg-med", name: "School of Medicine", kind: "unit", parentId: "southgate" },
   // Further accounts, so Product Admin has a realistic list to search.
-  { id: "harbor", name: "Harbor Institute of Technology", kind: "university", plan: "referendum" },
-  { id: "harbor-cs", name: "School of Computing", kind: "faculty", parentId: "harbor" },
-  { id: "eastfield", name: "Eastfield College", kind: "university", plan: "town_hall" },
-  { id: "westmoor", name: "Westmoor University", kind: "university", plan: "town_hall" },
-  { id: "westmoor-bus", name: "Business School", kind: "faculty", parentId: "westmoor" },
-  { id: "lakeside", name: "Lakeside Academy", kind: "university", plan: "show_of_hands" },
-  { id: "pinecrest", name: "Pinecrest Community College", kind: "university", plan: "show_of_hands" },
+  { id: "harbor", name: "Harbor Institute of Technology", kind: "organization", plan: "referendum" },
+  { id: "harbor-cs", name: "School of Computing", kind: "unit", parentId: "harbor" },
+  { id: "eastfield", name: "Eastfield College", kind: "organization", plan: "town_hall" },
+  { id: "westmoor", name: "Westmoor University", kind: "organization", plan: "town_hall" },
+  { id: "westmoor-bus", name: "Business School", kind: "unit", parentId: "westmoor" },
+  { id: "lakeside", name: "Lakeside Academy", kind: "organization", plan: "show_of_hands" },
+  { id: "pinecrest", name: "Pinecrest Community College", kind: "organization", plan: "show_of_hands" },
 ]
 
 export const groups: Group[] = [
@@ -139,6 +139,7 @@ export const elections: Election[] = [
   {
     id: "eng-council-2027",
     title: "Engineering Faculty Council 2027",
+    kind: "election",
     description:
       "Elect three student representatives to the Faculty Council and choose the council's focus for the coming year.",
     tenantId: "nb-eng",
@@ -180,6 +181,7 @@ export const elections: Election[] = [
   {
     id: "library-hours",
     title: "Library opening hours",
+    kind: "poll",
     description: "Rate the proposed library schedules for the spring semester.",
     tenantId: "northbridge",
     collection: "Campus services",
@@ -209,6 +211,7 @@ export const elections: Election[] = [
   {
     id: "sustainability",
     title: "Campus sustainability priorities",
+    kind: "survey",
     description: "Help the Green Office decide where next year's sustainability budget goes.",
     tenantId: "northbridge",
     collection: "Campus services",
@@ -240,6 +243,7 @@ export const elections: Election[] = [
   {
     id: "su-president-2026",
     title: "Student Union President 2026",
+    kind: "election",
     description: "Annual election of the Student Union President.",
     tenantId: "northbridge",
     collection: "Student union",
@@ -268,6 +272,7 @@ export const elections: Election[] = [
   {
     id: "cafeteria-menu",
     title: "Cafeteria menu refresh",
+    kind: "survey",
     description: "Rate the new dishes trialled in the main cafeteria.",
     tenantId: "northbridge",
     collection: "Campus services",
@@ -298,6 +303,7 @@ export const elections: Election[] = [
   {
     id: "night-shuttle",
     title: "Night shuttle routes",
+    kind: "poll",
     description: "Choose the route for the new night shuttle.",
     tenantId: "northbridge",
     collection: "Campus services",
@@ -325,6 +331,7 @@ export const elections: Election[] = [
   {
     id: "sports-hall",
     title: "Sports hall upgrade",
+    kind: "poll",
     description: "Choose the equipment for the renovated sports hall.",
     tenantId: "nb-eng",
     collection: "Faculty councils",
@@ -352,6 +359,7 @@ export const elections: Election[] = [
   {
     id: "staff-pension",
     title: "Staff pension scheme consultation",
+    kind: "survey",
     description: "Consultation for staff on the proposed pension changes.",
     tenantId: "northbridge",
     collection: "Staff",
@@ -379,6 +387,7 @@ export const elections: Election[] = [
   {
     id: "robotics-captain",
     title: "Robotics team captain",
+    kind: "election",
     description: "Choose the captain of the Northbridge robotics team for the 2027 season.",
     tenantId: "nb-eng",
     collection: "Faculty councils",
@@ -407,6 +416,7 @@ export const elections: Election[] = [
   {
     id: "sg-moot-board",
     title: "Moot Court Society board",
+    kind: "election",
     description: "Elect the board of the Southgate Moot Court Society.",
     tenantId: "sg-law",
     collection: "Societies",
@@ -437,6 +447,7 @@ export const drafts: Election[] = [
   {
     id: "grad-rep-2027",
     title: "Graduate school representative",
+    kind: "election",
     description: "Elect the graduate students' representative to the Senate.",
     tenantId: "northbridge",
     collection: "Student union",

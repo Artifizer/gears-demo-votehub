@@ -33,7 +33,7 @@ export function toQuestion(q: AnyQuestion): Question {
   }
 }
 
-type Known = Pick<Schemas["ElectionSummary"], "id" | "title" | "status" | "secrecy" | "opens_at" | "closes_at"> & Partial<Schemas["Election"]>
+type Known = Pick<Schemas["ElectionSummary"], "id" | "title" | "kind" | "status" | "secrecy" | "opens_at" | "closes_at"> & Partial<Schemas["Election"]>
 
 type Collections = Awaited<ReturnType<typeof electionCollections>>
 
@@ -46,6 +46,7 @@ function toElection(e: Known, collections: Collections = []): Election {
     tenantId: e.owner_tenant_id ?? "",
     collection: collections.find((c) => c.id === e.collection_group_id)?.name ?? "",
     collectionId: e.collection_group_id ?? undefined,
+    kind: e.kind,
     status: e.status,
     opensAt: e.opens_at,
     closesAt: e.closes_at,
@@ -75,6 +76,7 @@ function methodConfig(q: Question): unknown {
 function toBody(e: ElectionInput) {
   return {
     title: e.title,
+    kind: e.kind,
     description: e.description,
     secrecy: e.secrecy,
     opens_at: e.opensAt,

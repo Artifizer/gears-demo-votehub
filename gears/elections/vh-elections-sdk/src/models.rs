@@ -24,6 +24,20 @@ pub enum ElectionStatus {
     Released,
 }
 
+/// What the consultation is for. It chooses the wording and the builder's defaults only:
+/// every rule follows the explicit settings (ADR-0019).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ElectionKind {
+    /// A formal decision.
+    #[default]
+    Election,
+    /// A quick question.
+    Poll,
+    /// Feedback on several closed questions.
+    Survey,
+}
+
 /// Whether choices can be linked to voters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -153,6 +167,8 @@ pub struct Election {
     /// Description shown to voters.
     #[serde(default)]
     pub description: String,
+    /// Election, poll or survey.
+    pub kind: ElectionKind,
     /// Lifecycle state.
     pub status: ElectionStatus,
     /// Open or secret ballot.
@@ -203,6 +219,9 @@ pub struct NewElection {
     /// Description shown to voters.
     #[serde(default)]
     pub description: String,
+    /// Election, poll or survey.
+    #[serde(default)]
+    pub kind: ElectionKind,
     /// Open or secret ballot (secret needs a plan that licenses it).
     pub secrecy: Secrecy,
     /// Start of the voting window.
@@ -231,6 +250,9 @@ pub struct ElectionPatch {
     /// New description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// New kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<ElectionKind>,
     /// New ballot secrecy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secrecy: Option<Secrecy>,
@@ -266,6 +288,8 @@ pub struct ElectionSummary {
     pub collection_group_id: Option<Uuid>,
     /// Title.
     pub title: String,
+    /// Election, poll or survey.
+    pub kind: ElectionKind,
     /// Lifecycle state.
     pub status: ElectionStatus,
     /// Open or secret ballot.
@@ -274,6 +298,10 @@ pub struct ElectionSummary {
     pub opens_at: DateTime<Utc>,
     /// End of the voting window.
     pub closes_at: DateTime<Utc>,
+    /// Quorum rule.
+    pub quorum: Quorum,
+    /// When voters see the tallies.
+    pub results_visibility: ResultsVisibility,
     /// Number of eligible voters, once the snapshot is frozen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub eligible_count: Option<u64>,
@@ -347,6 +375,8 @@ pub struct VoterElection {
     /// Description.
     #[serde(default)]
     pub description: String,
+    /// Election, poll or survey.
+    pub kind: ElectionKind,
     /// Lifecycle state (`open`, `closed` or `released` for voters).
     pub status: ElectionStatus,
     /// Open or secret ballot.
@@ -379,6 +409,8 @@ pub struct VotingView {
     /// Description.
     #[serde(default)]
     pub description: String,
+    /// Election, poll or survey.
+    pub kind: ElectionKind,
     /// Lifecycle state.
     pub status: ElectionStatus,
     /// Open or secret ballot.

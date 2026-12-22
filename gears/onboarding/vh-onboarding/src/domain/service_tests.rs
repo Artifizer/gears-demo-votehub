@@ -1,13 +1,17 @@
 //! The sign-up saga and its compensation, invitations, and the switches around them.
 
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
+use serde_json::Value;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_access_sdk::models::{NewRoleAssignment, Role};
-use vh_elections_sdk::models::NewElection;
+use vh_ballot_box_sdk::models::{BallotForm, FormOption, FormQuestion, NewBallot, Participation};
+use vh_elections_sdk::models::{ElectionStatus, NewElection};
 use vh_gear_support::testing::{RecordingPdp, user_context};
 use vh_licensing_sdk::models::PlanId;
 use vh_onboarding_sdk::models::{
@@ -17,7 +21,7 @@ use vh_onboarding_sdk::{SelfSignupIdpV1, SignupResourceError};
 
 use super::{SignupService, split_name};
 use crate::config::OnboardingConfig;
-use crate::demo_data::DemoData;
+use crate::demo_data::{DemoData, DemoStage};
 use crate::domain::demo;
 use crate::domain::platform::{NewGroup, NewTenant, NewUser, Platform};
 
@@ -25,10 +29,102 @@ const ROOT: Uuid = Uuid::from_u128(1);
 const SERVICE: Uuid = Uuid::from_u128(2);
 const NEW_USER: Uuid = Uuid::from_u128(3);
 
+/// An election of the [`Recorder`]: its questions and options have their positions as ids.
+struct FakeElection {
+    definition: NewElection,
+    status: ElectionStatus,
+    voted: Vec<Uuid>,
+}
+
+impl FakeElection {
+    fn form(&self, id: Uuid, voter: Uuid) -> BallotForm {
+        let position = |n: usize| Uuid::from_u128(u128::try_from(n).unwrap());
+        let today = self.definition.opens_at.date_naive();
+        BallotForm {
+            election_id: id,
+            title: self.definition.title.clone(),
+            description: String::new(),
+            owner_tenant_id: ROOT,
+            status: self.status,
+            kind: vh_elections_sdk::models::ElectionKind::Election,
+            secret: false,
+            results_visibility: self.definition.results_visibility,
+            opens_at: self.definition.opens_at,
+            closes_at: self.definition.closes_at,
+            voter_limit_reached: false,
+            participation: self.voted.contains(&voter).then(|| Participation {
+                election_id: id,
+                receipt: String::new(),
+                cast_on: today,
+                cast_at: None,
+            }),
+            own_choices: None,
+            questions: self
+                .definition
+                .questions
+                .iter()
+                .enumerate()
+                .map(|(n, q)| FormQuestion {
+                    id: position(n),
+                    title: q.title.clone(),
+                    method_type: q.method_type.clone(),
+                    method_config: q.method_config.clone(),
+                    ballot_schema: Value::Null,
+                    required: q.required,
+                    options: (0..q.options.len())
+                        .map(|o| FormOption {
+                            id: position(o),
+                            label: q.options[o].label.clone(),
+                        })
+                        .collect(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// What the voting methods ask of a choice.
+fn assert_fits(question: &FormQuestion, value: &Value) {
+    let is_option = |id: &str| question.options.iter().any(|o| o.id.to_string() == id);
+    let limit = |name: &str| question.method_config[name].as_u64().unwrap();
+    if let Some(option) = value.get("option_id") {
+        assert!(is_option(option.as_str().unwrap()));
+    } else if let Some(chosen) = value.get("option_ids") {
+        let mut ids: Vec<&str> = chosen
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|id| id.as_str().unwrap())
+            .collect();
+        assert!(ids.iter().all(|id| is_option(id)));
+        let count = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), count, "an option is chosen once");
+        let count = u64::try_from(count).unwrap();
+        assert!((limit("min_choices")..=limit("max_choices")).contains(&count));
+    } else {
+        let ratings = value["ratings"].as_object().unwrap();
+        assert_eq!(ratings.len(), question.options.len());
+        assert!(ratings.keys().all(|id| is_option(id)));
+        let scale = limit("scale_min")..=limit("scale_max");
+        assert!(
+            ratings
+                .values()
+                .all(|s| scale.contains(&s.as_u64().unwrap()))
+        );
+    }
+}
+
 /// Records every call; fails the one named in `fail`.
 #[derive(Default)]
 struct Recorder {
     calls: Mutex<Vec<String>>,
+    users: Mutex<HashMap<String, Uuid>>,
+    elections: Mutex<HashMap<Uuid, FakeElection>>,
+    /// The first release finds the ballots uncounted.
+    uncounted: AtomicBool,
+    nobody_eligible: bool,
     fail: Option<&'static str>,
     tenant_of_identity: Option<Uuid>,
     unverified: bool,
@@ -42,6 +138,14 @@ impl Recorder {
         } else {
             Ok(())
         }
+    }
+
+    fn set_status(&self, id: Uuid, status: ElectionStatus) {
+        self.elections.lock().unwrap().get_mut(&id).unwrap().status = status;
+    }
+
+    fn count(&self, name: &str) -> usize {
+        self.names().iter().filter(|n| *n == name).count()
     }
 
     fn calls(&self) -> Vec<String> {
@@ -75,7 +179,15 @@ impl Platform for Recorder {
         user: NewUser,
     ) -> Result<Uuid, CanonicalError> {
         self.note("create_user", &format!("{user:?}"))?;
-        Ok(NEW_USER)
+        let mut users = self.users.lock().unwrap();
+        // The first is the one the sign-up tests look for.
+        let id = if users.is_empty() {
+            NEW_USER
+        } else {
+            Uuid::new_v4()
+        };
+        users.insert(user.username, id);
+        Ok(id)
     }
     async fn find_user(
         &self,
@@ -83,9 +195,7 @@ impl Platform for Recorder {
         _: Uuid,
         username: &str,
     ) -> Result<Option<Uuid>, CanonicalError> {
-        let needle = format!("username: {username:?}");
-        let found = self.calls().iter().any(|call| call.contains(&needle));
-        Ok(found.then_some(NEW_USER))
+        Ok(self.users.lock().unwrap().get(username).copied())
     }
     async fn delete_user(
         &self,
@@ -111,14 +221,15 @@ impl Platform for Recorder {
     async fn ensure_group(&self, _: &SecurityContext, _: NewGroup) -> Result<(), CanonicalError> {
         Ok(())
     }
-    async fn has_election(
+    async fn find_election(
         &self,
         _: &SecurityContext,
         _: Uuid,
         title: &str,
-    ) -> Result<bool, CanonicalError> {
-        let created = format!("create_election {title}");
-        Ok(self.calls().contains(&created))
+    ) -> Result<Option<(Uuid, ElectionStatus)>, CanonicalError> {
+        let elections = self.elections.lock().unwrap();
+        let found = elections.iter().find(|(_, e)| e.definition.title == title);
+        Ok(found.map(|(id, e)| (*id, e.status)))
     }
     async fn create_election(
         &self,
@@ -126,15 +237,82 @@ impl Platform for Recorder {
         e: NewElection,
     ) -> Result<Uuid, CanonicalError> {
         self.note("create_election", &e.title)?;
-        Ok(Uuid::from_u128(4))
+        let id = Uuid::new_v4();
+        let election = FakeElection {
+            definition: e,
+            status: ElectionStatus::Draft,
+            voted: Vec::new(),
+        };
+        self.elections.lock().unwrap().insert(id, election);
+        Ok(id)
     }
-    async fn schedule_election(&self, _: &SecurityContext, _: Uuid) -> Result<(), CanonicalError> {
-        self.note("schedule_election", "")
+    async fn schedule_election(&self, _: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
+        self.note("schedule_election", "")?;
+        self.set_status(id, ElectionStatus::Scheduled);
+        Ok(())
     }
-    async fn open_election(&self, _: &SecurityContext, _: Uuid) -> Result<(), CanonicalError> {
-        self.note("open_election", "")
+    async fn open_election(&self, _: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
+        self.note("open_election", "")?;
+        self.set_status(id, ElectionStatus::Open);
+        Ok(())
     }
-    async fn delete_election(&self, _: &SecurityContext, _: Uuid) -> Result<(), CanonicalError> {
+    async fn close_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
+        assert_ne!(ctx.subject_id(), SERVICE, "a manager closes");
+        self.note("close_election", "")?;
+        self.set_status(id, ElectionStatus::Closed);
+        Ok(())
+    }
+    async fn release_election(
+        &self,
+        ctx: &SecurityContext,
+        id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        assert_ne!(ctx.subject_id(), SERVICE, "a manager releases");
+        self.note("release_election", "")?;
+        if self.uncounted.fetch_and(false, Ordering::SeqCst) {
+            return Err(SignupResourceError::failed_precondition()
+                .with_precondition_violation("results", "still counting", "NOT_RECONCILED")
+                .create());
+        }
+        self.set_status(id, ElectionStatus::Released);
+        Ok(())
+    }
+    async fn ballot_form(
+        &self,
+        ctx: &SecurityContext,
+        id: Uuid,
+    ) -> Result<BallotForm, CanonicalError> {
+        if self.nobody_eligible {
+            return Err(SignupResourceError::permission_denied()
+                .with_reason("NOT_ELIGIBLE")
+                .create());
+        }
+        Ok(self.elections.lock().unwrap()[&id].form(id, ctx.subject_id()))
+    }
+    async fn cast_ballot(
+        &self,
+        ctx: &SecurityContext,
+        id: Uuid,
+        ballot: NewBallot,
+    ) -> Result<(), CanonicalError> {
+        self.note("cast_ballot", "")?;
+        let mut elections = self.elections.lock().unwrap();
+        let election = elections.get_mut(&id).unwrap();
+        assert_eq!(election.status, ElectionStatus::Open);
+        let voter = ctx.subject_id();
+        assert!(!election.voted.contains(&voter), "a voter votes once");
+        for question in election.form(id, voter).questions {
+            let choice = ballot.choices.iter().find(|c| c.question_id == question.id);
+            match choice {
+                Some(choice) => assert_fits(&question, &choice.value),
+                None => assert!(!question.required, "{}", question.title),
+            }
+        }
+        election.voted.push(voter);
+        Ok(())
+    }
+    async fn delete_election(&self, _: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
+        self.elections.lock().unwrap().remove(&id);
         self.note("delete_election", "")
     }
     async fn ensure_member(
@@ -445,49 +623,114 @@ fn names_split_at_the_last_space() {
     assert_eq!(split("Plato"), ("Plato".to_owned(), "Plato".to_owned()));
 }
 
-#[tokio::test]
-async fn the_shipped_demo_data_loads_once() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../config/demo-data.json"
-    );
-    let data: DemoData = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let recorder = Arc::<Recorder>::default();
+fn shipped(file: &str) -> DemoData {
+    let path = format!("{}/../../../config/{file}", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+async fn load(data: &DemoData, recorder: &Arc<Recorder>) -> anyhow::Result<()> {
     let platform: Arc<dyn Platform> = recorder.clone();
     let idp: Arc<dyn SelfSignupIdpV1> = recorder.clone();
-    demo::load(&data, &config(), &platform, &idp).await.unwrap();
-    let count = |name: &str| recorder.names().iter().filter(|n| *n == name).count();
-    let users: usize = data.organizations.iter().map(|o| o.users.len()).sum();
-    assert_eq!(count("create_user"), users);
-    assert_eq!(count("mark_verified"), users);
-    let tenants = count("create_tenant");
-    let elections: usize = data.organizations.iter().map(|o| o.elections.len()).sum();
-    assert_eq!(count("create_election"), elections);
-    demo::load(&data, &config(), &platform, &idp).await.unwrap();
-    assert_eq!(
-        (
-            count("create_user"),
-            count("create_tenant"),
-            count("create_election")
-        ),
-        (users, tenants, elections)
-    );
+    demo::load(data, &config(), &platform, &idp).await
+}
+
+#[tokio::test]
+async fn the_shipped_demo_data_loads_once() {
+    for file in ["demo-data.json", "demo-world.json"] {
+        let data = shipped(file);
+        let recorder = Arc::<Recorder>::default();
+        load(&data, &recorder).await.unwrap();
+        let users: usize = data.organizations.iter().map(|o| o.users.len()).sum();
+        assert_eq!(recorder.count("create_user"), users);
+        assert_eq!(recorder.count("mark_verified"), users);
+        let elections: Vec<_> = data
+            .organizations
+            .iter()
+            .flat_map(|o| &o.elections)
+            .collect();
+        assert_eq!(recorder.count("create_election"), elections.len());
+        let ballots: usize = elections.iter().map(|e| e.ballots.len()).sum();
+        assert_eq!(recorder.count("cast_ballot"), ballots);
+        let before = recorder.calls().len();
+        load(&data, &recorder).await.unwrap();
+        assert_eq!(recorder.calls().len(), before + repeated(&data), "{file}");
+    }
+}
+
+/// Role assignments of groups are the only calls that are made again.
+fn repeated(data: &DemoData) -> usize {
+    let groups = data.organizations.iter().flat_map(|o| &o.groups);
+    groups.map(|group| group.roles.len()).sum()
+}
+
+#[tokio::test]
+async fn demo_elections_reach_their_stage() {
+    let data = shipped("demo-world.json");
+    let recorder = Arc::new(Recorder {
+        uncounted: AtomicBool::new(true),
+        ..Recorder::default()
+    });
+    load(&data, &recorder).await.unwrap();
+    let elections = recorder.elections.lock().unwrap();
+    for wanted in data.organizations.iter().flat_map(|o| &o.elections) {
+        let made = elections
+            .values()
+            .find(|e| e.definition.title == wanted.title)
+            .unwrap();
+        let status = match wanted.stage {
+            DemoStage::Draft => ElectionStatus::Draft,
+            DemoStage::Scheduled => ElectionStatus::Scheduled,
+            DemoStage::Open => ElectionStatus::Open,
+            DemoStage::Closed => ElectionStatus::Closed,
+            DemoStage::Released => ElectionStatus::Released,
+        };
+        assert_eq!(
+            (made.status, made.voted.len()),
+            (status, wanted.ballots.len()),
+            "{}",
+            wanted.title
+        );
+    }
+}
+
+#[tokio::test]
+async fn only_the_demo_users_get_a_password() {
+    let data = shipped("demo-world.json");
+    let recorder = Arc::<Recorder>::default();
+    load(&data, &recorder).await.unwrap();
+    let with_password = recorder
+        .calls()
+        .iter()
+        .filter(|call| call.starts_with("create_user") && call.contains("<redacted>"))
+        .count();
+    let small = shipped("demo-data.json");
+    let demo_users: usize = small.organizations.iter().map(|o| o.users.len()).sum();
+    assert_eq!(with_password, demo_users);
+}
+
+#[tokio::test]
+async fn an_election_that_opened_without_the_demo_voters_is_left_alone() {
+    let mut data = shipped("demo-world.json");
+    for organization in &mut data.organizations {
+        organization
+            .elections
+            .retain(|e| e.stage == DemoStage::Open);
+    }
+    let recorder = Arc::new(Recorder {
+        nobody_eligible: true,
+        ..Recorder::default()
+    });
+    load(&data, &recorder).await.unwrap();
+    assert_eq!(recorder.count("cast_ballot"), 0);
 }
 
 #[tokio::test]
 async fn a_demo_election_that_does_not_open_leaves_no_draft() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../config/demo-data.json"
-    );
-    let data: DemoData = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let recorder = Arc::new(Recorder {
         fail: Some("open_election"),
         ..Recorder::default()
     });
-    let platform: Arc<dyn Platform> = recorder.clone();
-    let idp: Arc<dyn SelfSignupIdpV1> = recorder.clone();
-    assert!(demo::load(&data, &config(), &platform, &idp).await.is_err());
+    assert!(load(&shipped("demo-data.json"), &recorder).await.is_err());
     let names = recorder.names();
     assert_eq!(names.last().map(String::as_str), Some("delete_election"));
 }

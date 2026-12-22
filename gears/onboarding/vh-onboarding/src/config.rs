@@ -27,8 +27,9 @@ pub struct OnboardingConfig {
     /// (local development without Docker).
     #[expand_vars]
     pub keycloak: Option<KeycloakConfig>,
-    /// Demo organizations, users, groups and roles created when the server starts
-    /// (`config/demo-data.json`); never set in production.
+    /// Demo organizations with their users, groups, roles, elections and ballots, created
+    /// when the server starts (`config/demo-data.json`, `config/demo-world.json`); never
+    /// set in production.
     pub demo_data: Option<PathBuf>,
 }
 

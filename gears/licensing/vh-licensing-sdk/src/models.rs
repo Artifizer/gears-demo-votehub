@@ -13,9 +13,9 @@ use uuid::Uuid;
 pub enum PlanId {
     /// Free tier, the default of new accounts.
     ShowOfHands,
-    /// For a faculty or association.
+    /// For a unit or association.
     TownHall,
-    /// For a whole university.
+    /// For a whole organization.
     Referendum,
 }
 

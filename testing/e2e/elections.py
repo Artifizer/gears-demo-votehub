@@ -143,6 +143,25 @@ def lists(api: Api) -> None:
         api.call("nb.manager", "DELETE", f"{ELECTIONS}/{election_id}")
 
 
+def kinds(api: Api) -> None:
+    """The kind is stored, filtered by, shown to voters and frozen; no rule depends on it."""
+    tag = uuid.uuid4().hex[:8]
+    plain = api.call("nb.manager", "POST", ELECTIONS, election(f"{tag} plain"))
+    api.expect("the default kind", plain.get("kind"), "election")
+    api.call("nb.manager", "POST", ELECTIONS, election(f"{tag} wrong", kind="quiz"), want=422)
+    path = f"{ELECTIONS}/{api.call('nb.manager', 'POST', ELECTIONS, election(f'{tag} poll', kind='poll')).get('id')}"
+    api.expect("a changed kind", api.call("nb.manager", "PATCH", path, {"kind": "survey"}).get("kind"), "survey")
+    query = f"%24filter=startswith(title%2C%27{tag}%27)%20and%20kind%20eq%20%27survey%27"
+    found = api.call("nb.manager", "GET", f"{ELECTIONS}?{query}").get("items", [])
+    api.expect("only surveys", [(e["title"], e["kind"]) for e in found], [(f"{tag} poll", "survey")])
+    api.call("nb.manager", "POST", f"{path}:open")
+    api.call("nb.manager", "PATCH", path, {"kind": "poll"}, want=400)
+    form = api.call("nb.voter1", "GET", f"/ballot-box/v1/elections/{path.rsplit('/', 1)[1]}/ballot-form")
+    api.expect("the kind on the ballot", form.get("kind"), "survey")
+    api.call("nb.manager", "POST", f"{path}:close")
+    api.call("nb.manager", "DELETE", f"{ELECTIONS}/{plain.get('id')}")
+
+
 def large_group(api: Api) -> None:
     """Every member of a group may vote, however many pages the list of them has."""
     group = api.call("nb.admin", "POST", "/resource-group/v1/groups",
@@ -179,7 +198,7 @@ def voter_list(api: Api) -> None:
 
 def checks(base: str) -> list[str]:
     api = Api(base)
-    for part in (drafts, lifecycle, clock, limits, lists, large_group, voter_list):
+    for part in (drafts, lifecycle, clock, limits, lists, kinds, large_group, voter_list):
         before = len(api.failures)
         part(api)
         api.failures[before:] = [f"{part.__name__}: {text}" for text in api.failures[before:]]

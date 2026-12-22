@@ -21,9 +21,9 @@ export interface Panel {
 }
 
 export const PANELS: Record<PanelId, Panel> = {
-  me: { id: "me", name: "My VoteHub", description: "Your elections, votes and results", path: "/me" },
+  me: { id: "me", name: "My VoteHub", description: "What you can vote in, your votes and results", path: "/me" },
   vote: { id: "vote", name: "Voting", description: "Cast a ballot", path: "/vote" },
-  admin: { id: "admin", name: "Vote Admin", description: "Run your organization's elections", path: "/admin" },
+  admin: { id: "admin", name: "Vote Admin", description: "Run your organization's elections, polls and surveys", path: "/admin" },
   product: { id: "product", name: "Product Admin", description: "Operate VoteHub across tenants", path: "/product" },
 }
 
@@ -33,7 +33,7 @@ const isProductRole = (role: Role) => PRODUCT_ROLES.includes(role)
 
 export const ROLE_LABELS: Record<Role, string> = {
   voter: "Voter",
-  election_manager: "Election manager",
+  election_manager: "Voting manager",
   tenant_admin: "Tenant admin",
   observer: "Observer",
   auditor: "Auditor",

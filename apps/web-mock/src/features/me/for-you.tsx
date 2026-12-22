@@ -40,7 +40,7 @@ export function ForYouPage() {
     <div data-slot="home" className="space-y-8">
       <PageHeader
         title={`${greeting()}, ${user.name.split(" ")[0]}`}
-        description="Elections sent to your groups, newest deadlines first."
+        description="Elections, polls and surveys sent to your groups, newest deadlines first."
         mock={isMock("elections")}
         actions={isMock("elections") && <LiveIndicator />}
       />
@@ -63,7 +63,7 @@ export function ForYouPage() {
           </div>
         ) : open.length === 0 ? (
           <EmptyState icon={<Vote className="size-5" />} title="You're all caught up">
-            When an election is sent to one of your groups, it appears here.
+            When an election, poll or survey is sent to one of your groups, it appears here.
           </EmptyState>
         ) : (
           <div data-slot="elections" className="grid gap-4 md:grid-cols-2">

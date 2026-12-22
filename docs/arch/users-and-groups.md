@@ -173,7 +173,7 @@ keycloak-idp-plugin:
     user_facade: { default_user_required_actions: ["VERIFY_EMAIL"] }
 onboarding:
   config:
-    demo_data: "/etc/votehub/demo-data.json"
+    demo_data: "/etc/votehub/demo-world.json"   # DEMO_DATA; empty in prod
     keycloak:
       client_id: "votehub-onboarding"          # may manage users only
       client_secret: "${VOTEHUB_KEYCLOAK_ONBOARDING_SECRET}"

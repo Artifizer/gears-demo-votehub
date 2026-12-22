@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BookOpen,
   Building2,
   CreditCard,
   FolderKanban,
@@ -8,6 +9,7 @@ import {
   Home,
   Inbox,
   Landmark,
+  Network,
   ScrollText,
   ShieldCheck,
   Trophy,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react"
 
 import type { PanelId } from "@/lib/session"
+import { KIND, KINDS } from "@/features/elections/kind"
 import type { Role } from "@/mocks/types"
 
 export interface NavItem {
@@ -30,7 +33,11 @@ export interface NavItem {
   icon: LucideIcon
   /** Roles that see this item; any role of the panel when omitted (PRD §5.3). */
   roles?: Role[]
+  /** The same page, narrowed by its address (`?type=survey`). */
+  children?: { title: string; to: string }[]
 }
+
+const VOTING = "/admin/elections"
 
 export interface NavSection {
   label?: string
@@ -58,7 +65,12 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
     {
       items: [
         { title: "Overview", to: "/admin", icon: Gauge },
-        { title: "Elections", to: "/admin/elections", icon: Vote },
+        {
+          title: "Voting",
+          to: VOTING,
+          icon: Vote,
+          children: [{ title: "All", to: VOTING }, ...KINDS.map((k) => ({ title: KIND[k].plural, to: `${VOTING}?type=${k}` }))],
+        },
         { roles: ["tenant_admin"], title: "Collections", to: "/admin/collections", icon: FolderKanban },
       ],
     },
@@ -67,7 +79,7 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
       items: [
         { roles: ["tenant_admin"], title: "Users", to: "/admin/users", icon: Users },
         { roles: ["tenant_admin"], title: "Groups", to: "/admin/groups", icon: UsersRound },
-        { roles: ["tenant_admin"], title: "Faculties", to: "/admin/faculties", icon: Landmark },
+        { roles: ["tenant_admin"], title: "Org Units", to: "/admin/units", icon: Network },
         { roles: ["tenant_admin"], title: "Role assignments", to: "/admin/roles", icon: ShieldCheck },
       ],
     },
@@ -79,6 +91,7 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
         { roles: ["tenant_admin", "auditor"], title: "Audit", to: "/admin/audit", icon: History },
       ],
     },
+    { label: "Help", items: [{ title: "Guide", to: "/admin/guide", icon: BookOpen }] },
   ],
   product: [
     { items: [{ title: "Overview", to: "/product", icon: BarChart3 }] },
@@ -87,13 +100,14 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
       items: [
         { title: "Tenants", to: "/product/tenants", icon: Building2 },
         { title: "Users", to: "/product/users", icon: Users },
-        { title: "Elections", to: "/product/elections", icon: Vote },
+        { title: "Voting", to: "/product/elections", icon: Vote },
         { title: "Collections", to: "/product/collections", icon: FolderKanban },
         { title: "Licenses", to: "/product/licenses", icon: CreditCard },
         { title: "Webhooks", to: "/product/webhooks", icon: Webhook },
       ],
     },
     { label: "Operations", items: [{ title: "Audit", to: "/product/audit", icon: ScrollText }] },
+    { label: "Help", items: [{ title: "Guide", to: "/product/guide", icon: BookOpen }] },
   ],
 }
 

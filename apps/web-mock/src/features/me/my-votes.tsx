@@ -18,6 +18,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { SecrecyBadge, StatusBadge } from "@/features/elections/election-meta"
+import { KIND, KindBadge } from "@/features/elections/kind"
 import { dateTime, relativeTime, timeOrDay } from "@/lib/format"
 import { useSession } from "@/lib/session"
 import { tenantById } from "@/mocks/api"
@@ -38,7 +39,7 @@ export function MyVotesPage() {
     <div className="space-y-6">
       <PageHeader
         title="My votes"
-        description="Every election you took part in. For open ballots you can see your answers; for secret ballots only your receipt exists."
+        description="Every election, poll and survey you took part in. For open ballots you can see your answers; for secret ballots only your receipt exists."
         mock={isMock("ballot-box")}
       />
       {participations.isPending || elections.isPending ? (
@@ -52,7 +53,7 @@ export function MyVotesPage() {
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead className="pl-6">Election</TableHead>
+                <TableHead className="pl-6">Title</TableHead>
                 <TableHead className="hidden md:table-cell">Voted</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="pr-6 text-right">Ballot</TableHead>
@@ -63,7 +64,7 @@ export function MyVotesPage() {
                 <TableRow key={p.electionId}>
                   <TableCell className="py-3 pl-6">
                     <p className="font-medium">{e.title}</p>
-                    <p className="text-xs text-muted-foreground">{tenantById(e.tenantId)?.name}</p>
+                    <p className="text-xs text-muted-foreground">{KIND[e.kind].label} · {tenantById(e.tenantId)?.name}</p>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">
                     {p.votedAt.length > 10 ? <span title={dateTime(p.votedAt)}>{relativeTime(p.votedAt)}</span> : timeOrDay(p.votedAt)}
@@ -99,6 +100,7 @@ function BallotDialog({ election: e, participation: p }: { election: Election; p
           <DialogDescription>Voted {timeOrDay(p.votedAt)}</DialogDescription>
         </DialogHeader>
         <div className="flex gap-2">
+          <KindBadge kind={e.kind} />
           <SecrecyBadge secrecy={e.secrecy} />
         </div>
 

@@ -154,7 +154,7 @@ export function useLiveUpdates(user: User): void {
   const hears = [...new Set(user.roles.filter((r) => !r.collectionIds).map((r) => r.role))]
   const isProductOnly = roles.length > 0 && roles.every((r) => PRODUCT.includes(r))
   const enabled = isLive("results") && isShown && !isProductOnly
-  // Everything below the organization, also when the user belongs to one of its faculties.
+  // Everything below the organization, also when the user belongs to one of its units.
   const organization = tenantPath(user.tenantId).find((t) => t.kind !== "root")?.id ?? user.tenantId
   const wanted = JSON.stringify(interestsOf(hears))
   useEffect(() => {

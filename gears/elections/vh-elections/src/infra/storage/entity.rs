@@ -29,6 +29,7 @@ pub mod election {
         pub title: String,
         #[sea_orm(column_type = "Text")]
         pub description: String,
+        pub kind: String,
         pub status: String,
         pub secrecy: String,
         pub opens_at: DateTime<Utc>,

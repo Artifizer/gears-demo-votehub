@@ -2189,6 +2189,8 @@ export interface components {
              * @description Election id.
              */
             election_id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2215,6 +2217,12 @@ export interface components {
             /** @description Whether the plan's voter limit is used up: no more ballots are accepted. */
             voter_limit_reached: boolean;
         };
+        /**
+         * @description What the consultation is for. It chooses the wording and the builder's defaults only:
+         *     every rule follows the explicit settings (ADR-0019).
+         * @enum {string}
+         */
+        ElectionKind: "election" | "poll" | "survey";
         /**
          * @description The voter's choice for one question. Its `Debug` leaves the choice out, so that no
          *     log line can show it (VH-NFR-SEC-007).
@@ -2385,6 +2393,8 @@ export interface components {
              * @description Election id.
              */
             id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2395,6 +2405,10 @@ export interface components {
              * @description Tenant that owns the election.
              */
             owner_tenant_id: string;
+            /** @description Quorum rule. */
+            quorum: components["schemas"]["Quorum"];
+            /** @description When voters see the tallies. */
+            results_visibility: components["schemas"]["ResultsVisibility"];
             /** @description Open or secret ballot. */
             secrecy: components["schemas"]["Secrecy"];
             /** @description Lifecycle state. */
@@ -2402,6 +2416,21 @@ export interface components {
             /** @description Title. */
             title: string;
         };
+        /** @description Quorum rule of an election. */
+        Quorum: {
+            /** @description Kind of rule. */
+            kind: components["schemas"]["QuorumKind"];
+            /**
+             * Format: int32
+             * @description Percent (1–100) or voter count; absent for `none`.
+             */
+            value?: number | null;
+        };
+        /**
+         * @description Kind of quorum rule.
+         * @enum {string}
+         */
+        QuorumKind: "none" | "percent" | "count";
         /**
          * @description Whether choices can be linked to voters.
          * @enum {string}
@@ -2424,6 +2453,8 @@ export interface components {
             description?: string;
             /** @description Groups whose members are eligible ("Send to groups"). */
             eligible_groups?: components["schemas"]["EligibleGroup"][];
+            /** @description Election, poll or survey. */
+            kind?: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2477,21 +2508,6 @@ export interface components {
             /** @description Text shown to voters. */
             label: string;
         };
-        /** @description Quorum rule of an election. */
-        Quorum: {
-            /** @description Kind of rule. */
-            kind: components["schemas"]["QuorumKind"];
-            /**
-             * Format: int32
-             * @description Percent (1–100) or voter count; absent for `none`.
-             */
-            value?: number | null;
-        };
-        /**
-         * @description Kind of quorum rule.
-         * @enum {string}
-         */
-        QuorumKind: "none" | "percent" | "count";
         /** @description An election (DESIGN §7.1 `elections` with its questions and groups). */
         Election: {
             /**
@@ -2524,6 +2540,8 @@ export interface components {
              * @description Election id.
              */
             id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2619,6 +2637,7 @@ export interface components {
             description?: string | null;
             /** @description Replaces the eligible groups. */
             eligible_groups?: components["schemas"]["EligibleGroup"][] | null;
+            kind?: null | components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description New start of the voting window.
@@ -2680,6 +2699,8 @@ export interface components {
              * @description Election id.
              */
             election_id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2727,6 +2748,8 @@ export interface components {
              * @description Election id.
              */
             id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.

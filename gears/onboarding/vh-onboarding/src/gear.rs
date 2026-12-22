@@ -45,6 +45,7 @@ use crate::infra::platform::HubPlatform;
 #[toolkit::consumes(contract = vh_access_sdk::AccessApi, from = "access")]
 #[toolkit::consumes(contract = vh_licensing_sdk::LicensingApi, from = "licensing")]
 #[toolkit::consumes(contract = vh_elections_sdk::ElectionsApi, from = "elections")]
+#[toolkit::consumes(contract = vh_ballot_box_sdk::BallotBoxApi, from = "ballot-box")]
 #[derive(Default)]
 pub struct Onboarding {
     demo: OnceLock<DemoLoader>,

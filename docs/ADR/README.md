@@ -25,3 +25,4 @@ application for [gears-rust#6713](https://github.com/constructorfabric/gears-rus
 | [0016](0016-live-dashboards-via-event-broker.md) | Live dashboards through Event Broker SSE, with GTS-registered topics | proposed |
 | [0017](0017-groups-on-resource-group.md) | User groups, election audiences and collections on Resource Group | proposed |
 | [0018](0018-self-service-sign-up-on-keycloak-and-am.md) | Self-service sign-up, email confirmation, password reset and social login | proposed |
+| [0019](0019-elections-polls-and-surveys-one-model.md) | Elections, polls and surveys are one model with a kind | proposed |

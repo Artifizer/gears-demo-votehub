@@ -31,7 +31,7 @@ export interface DemoAccount {
 /** Users of config/demo-data.json that config/demo.yaml and dev.yaml accept as `dev-<username>`. */
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   { username: "nb.admin", name: "Tara Allen", email: "tara.allen@northbridge.example", about: "Tenant admin · Northbridge University" },
-  { username: "nb.manager", name: "Marcus Okafor", email: "marcus.okafor@northbridge.example", about: "Election manager · Northbridge University" },
+  { username: "nb.manager", name: "Marcus Okafor", email: "marcus.okafor@northbridge.example", about: "Voting manager · Northbridge University" },
   { username: "nb.eng.admin", name: "Tina Archer", email: "tina.archer@northbridge.example", about: "Tenant admin · Faculty of Engineering" },
   { username: "nb.voter1", name: "Vera Chen", email: "vera.chen@northbridge.example", about: "Voter · Faculty of Engineering" },
   { username: "nb.voter2", name: "Victor Patel", email: "victor.patel@northbridge.example", about: "Voter · Faculty of Engineering" },

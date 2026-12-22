@@ -640,6 +640,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ElectionKind",
+            "description": "Election, poll or survey."
+          },
           "opens_at": {
             "description": "Start of the voting window.",
             "format": "date-time",
@@ -703,6 +707,7 @@
           "election_id",
           "title",
           "owner_tenant_id",
+          "kind",
           "status",
           "secret",
           "results_visibility",
@@ -3366,6 +3371,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ElectionKind",
+            "description": "Election, poll or survey."
+          },
           "opens_at": {
             "description": "Start of the voting window.",
             "format": "date-time",
@@ -3438,6 +3447,7 @@
           "id",
           "owner_tenant_id",
           "title",
+          "kind",
           "status",
           "secrecy",
           "opens_at",
@@ -3450,6 +3460,15 @@
           "updated_at"
         ],
         "type": "object"
+      },
+      "ElectionKind": {
+        "description": "What the consultation is for. It chooses the wording and the builder's defaults only:\nevery rule follows the explicit settings (ADR-0019).",
+        "enum": [
+          "election",
+          "poll",
+          "survey"
+        ],
+        "type": "string"
       },
       "ElectionOption": {
         "description": "An option of a question.",
@@ -3526,6 +3545,17 @@
             "type": [
               "array",
               "null"
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ElectionKind",
+                "description": "New kind."
+              }
             ]
           },
           "opens_at": {
@@ -3690,6 +3720,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ElectionKind",
+            "description": "Election, poll or survey."
+          },
           "opens_at": {
             "description": "Start of the voting window.",
             "format": "date-time",
@@ -3699,6 +3733,14 @@
             "description": "Tenant that owns the election.",
             "format": "uuid",
             "type": "string"
+          },
+          "quorum": {
+            "$ref": "#/components/schemas/Quorum",
+            "description": "Quorum rule."
+          },
+          "results_visibility": {
+            "$ref": "#/components/schemas/ResultsVisibility",
+            "description": "When voters see the tallies."
           },
           "secrecy": {
             "$ref": "#/components/schemas/Secrecy",
@@ -3717,10 +3759,13 @@
           "id",
           "owner_tenant_id",
           "title",
+          "kind",
           "status",
           "secrecy",
           "opens_at",
-          "closes_at"
+          "closes_at",
+          "quorum",
+          "results_visibility"
         ],
         "type": "object"
       },
@@ -6428,6 +6473,10 @@
               "$ref": "#/components/schemas/EligibleGroup"
             },
             "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ElectionKind",
+            "description": "Election, poll or survey."
           },
           "opens_at": {
             "description": "Start of the voting window.",
@@ -12670,6 +12719,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ElectionKind",
+            "description": "Election, poll or survey."
+          },
           "opens_at": {
             "description": "Start of the voting window.",
             "format": "date-time",
@@ -12691,6 +12744,7 @@
         "required": [
           "id",
           "title",
+          "kind",
           "status",
           "secrecy",
           "opens_at",
@@ -12737,6 +12791,10 @@
             "description": "Election id.",
             "format": "uuid",
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ElectionKind",
+            "description": "Election, poll or survey."
           },
           "opens_at": {
             "description": "Start of the voting window.",
@@ -12785,6 +12843,7 @@
           "election_id",
           "owner_tenant_id",
           "title",
+          "kind",
           "status",
           "secrecy",
           "results_visibility",

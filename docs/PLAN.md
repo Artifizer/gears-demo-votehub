@@ -21,7 +21,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 
 - [x] 0 — Repository bootstrap: workspace, tooling, CI, desktop launcher skeleton
 - [ ] 1 — Product requirements: [`docs/PRD.md`](PRD.md) (revision 2: body rewritten, questions decided; maintainer review pending)
-- [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0018 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
+- [ ] 2 — Design and decisions: [`docs/DESIGN.md`](DESIGN.md), [`docs/ADR/`](ADR/README.md) 0001–0019 (revision 2 after a consistency review; maintainer approval and ADR acceptance pending)
 - [x] 3 — Architecture guides: [`docs/arch/`](arch/README.md)
 - [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control, CredStore's Vault plugin and the maintainers' review open)
 - [x] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, [`docs/api/openapi.json`](api/openapi.json) (stubs answer `501` after their PEP call)
@@ -42,7 +42,8 @@ Phases (a phase is ticked when every item in its section below is ticked):
 * **Charts are live**: votes flow Ballot Box → Event Broker → Results Engine → Event
   Broker → browser (SSE); all topics and event types are GTS types in Types Registry.
 * **Two deployment shapes**: desktop (one command, offline) and cloud (Kubernetes, Helm).
-* **Elections** have questions (single choice, multiple choice, rating), a voting window,
+* **Elections, polls and surveys** are one model with a kind, which chooses words and
+  defaults ([ADR-0019](ADR/0019-elections-polls-and-surveys-one-model.md)). They have questions (single choice, multiple choice, rating), a voting window,
   eligible groups (frozen at opening), a quorum rule, and open or secret ballots.
 * **Voters** vote once; turnout is live; after close the totals are reconciled and a
   manager releases the results, which also go to webhooks.
@@ -142,7 +143,7 @@ Tasks:
       self-registration and social login, groups, data model, flows (cast,
       reconcile/release, recovery, webhooks, live dashboards), secret ballots, licensing,
       events with GTS topics, API, frontend, deployment, testing
-- [x] ADRs 0001–0018 written (`proposed`) with an index
+- [x] ADRs 0001–0019 written (`proposed`) with an index
 - [x] All GTS identifiers valid (`make gts-check` passes)
 - [x] Consistency review of DESIGN and ADRs against PRD revision 2 and the gears-rust
       sources (DESIGN revision 2; notes in ADR-0004, ADR-0007, ADR-0016)
@@ -283,6 +284,9 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
   - [x] election collections and managers scoped to them
         ([authorization.md](arch/authorization.md#6-interim-state-vs-target))
   - [x] demo elections in `config/demo-data.json`
+  - [x] kinds: election, poll and survey (VH-ELE-010, VH-ELE-011, ADR-0019), from the
+        builder to the ballot, Product Admin, webhooks and the demo data. On screen the three
+        share the *Voting* menu, with an entry and columns for each kind
 - [x] **Ballot Box** — acceptance, uniqueness, the plan's voter limit, open and sealed
       ballots, outbox; the voting panel and *My votes* are live
   - [x] optional questions (VH-QST-010): voters may skip them, and tallies expect fewer
@@ -354,3 +358,5 @@ design questions, with owners, are tracked in
 | 7 | AM self-service onboarding and invitation emails | DESIGN §17 (5), ADR-0018 | open |
 | 8 | Event Broker consumers: JOIN filters, named groups, personal events in sub-tenants | DESIGN §17 (6), (12), ADR-0016 | open |
 | 9 | Context tenant wire format; barrier crossing for product roles | DESIGN §17 (10), (11) | open |
+| 10 | One name on screen for elections, polls and surveys together | ADR-0019 | decided: *Voting* for the area, *activities* where they are counted together; code, API and GTS ids keep *election* |
+| 11 | A fourth kind for committee decisions (approve, reject or abstain on a proposal, with a pass threshold) | ADR-0019 | proposed; needs a new rule, the pass threshold |

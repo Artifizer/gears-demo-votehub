@@ -1,7 +1,7 @@
 // Shapes used by the mock. They follow DESIGN §7. Live calls use
 // the types generated from the OpenAPI document (src/api/schema.d.ts).
 
-export type TenantKind = "root" | "university" | "faculty"
+export type TenantKind = "root" | "organization" | "unit"
 export type PlanId = "show_of_hands" | "town_hall" | "referendum"
 
 export interface Tenant {
@@ -52,6 +52,8 @@ export interface User {
 }
 
 export type ElectionStatus = "draft" | "scheduled" | "open" | "closed" | "released"
+/** It chooses the words and the defaults of a draft, never a rule (ADR-0019). */
+export type ElectionKind = "election" | "poll" | "survey"
 export type Secrecy = "open" | "secret"
 export type VotingMethod = "single" | "multiple" | "rating"
 
@@ -84,6 +86,7 @@ export interface Election {
   /** The name of its collection; empty when the reader may not see collections. */
   collection: string
   collectionId?: string
+  kind: ElectionKind
   status: ElectionStatus
   opensAt: string
   closesAt: string

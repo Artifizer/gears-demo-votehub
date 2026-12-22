@@ -17,7 +17,7 @@ use uuid::Uuid;
 use vh_elections_sdk::ElectionResourceError;
 use vh_elections_sdk::gts::actions;
 use vh_elections_sdk::models::{
-    Election, EligibleGroup, NewElection, NewOption, NewQuestion, Quorum, QuorumKind,
+    Election, ElectionKind, EligibleGroup, NewElection, NewOption, NewQuestion, Quorum, QuorumKind,
     ResultsVisibility, Secrecy,
 };
 use vh_gear_support::testing::{RecordingPdp, user_context};
@@ -305,6 +305,7 @@ pub fn council() -> NewElection {
         collection_group_id: None,
         title: " Student council ".to_owned(),
         description: "Choose".to_owned(),
+        kind: ElectionKind::Election,
         secrecy: Secrecy::Open,
         opens_at,
         closes_at: opens_at + Duration::days(1),

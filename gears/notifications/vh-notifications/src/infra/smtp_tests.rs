@@ -11,7 +11,7 @@ use crate::domain::ports::Mailer;
 fn mail() -> Mail {
     Mail {
         to: "maya@example.org".to_owned(),
-        subject: "Vote now: B\u{fc}cherei\r\nBcc: all@example.org".to_owned(),
+        subject: "Open now: B\u{fc}cherei\r\nBcc: all@example.org".to_owned(),
         text: "Hello,\n.\nVote!\n".to_owned(),
     }
 }

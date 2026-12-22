@@ -52,7 +52,7 @@ export function WebhooksPage() {
     <div className="space-y-8">
       <PageHeader
         title="Webhooks"
-        description="Send election events to your systems. Secrets are stored in CredStore and never shown again."
+        description="Send voting events to your systems. Secrets are stored in CredStore and never shown again."
         mock={isMock("notifications")}
         actions={isAdmin && <NewWebhook />}
       />

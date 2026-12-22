@@ -1,4 +1,4 @@
-// What the Vote Admin screens call: the real APIs for users, groups, faculties, roles,
+// What the Vote Admin screens call: the real APIs for users, groups, units, roles,
 // elections and the licence, the in-memory mock for the audit and for gears in mock mode (see mode.ts).
 
 import { accountOf, adminApi as mock, subtree, type AdminApi, type AssignmentRow, type CollectionRow, type GroupMember } from "@/mocks/admin-api"
@@ -55,8 +55,8 @@ const invitations: Partial<AdminApi> = {
   },
 }
 
-const faculties: Partial<AdminApi> = {
-  faculties: async (accountId) => {
+const units: Partial<AdminApi> = {
+  units: async (accountId) => {
     const root = tenantById(accountId)
     const [below, own, elections] = await Promise.all([descendants(accountId), userGroups(), electionsOf(accountId)])
     const list = [...(root ? [root] : []), ...below.map(toTenant)]
@@ -69,7 +69,7 @@ const faculties: Partial<AdminApi> = {
       })),
     )
   },
-  createFaculty: async (_actorId, parentId, name) => {
+  createUnit: async (_actorId, parentId, name) => {
     await call(
       client.POST("/account-management/v1/tenants", {
         body: { name: name.trim(), parent_id: parentId, tenant_type: DEPARTMENT_TYPE, self_managed: false },
@@ -240,7 +240,7 @@ const live: AdminApi = { ...mock, ...groups, ...roles }
 
 export const adminApi: AdminApi = {
   ...mock,
-  ...(isLive("account-management") && { ...users, ...faculties }),
+  ...(isLive("account-management") && { ...users, ...units }),
   ...(isLive("onboarding") && invitations),
   ...(isLive("resource-group") && groups),
   ...(isLive("access") && roles),

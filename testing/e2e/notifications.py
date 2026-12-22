@@ -166,9 +166,9 @@ def webhooks(api: Api, endpoint: Endpoint) -> None:
     api.expect("signed just now", all(r["age"] < 30 for r in received), True)
     data = received[-1]["body"]["data"]
     questions = data.get("results", {}).get("questions", [])
-    api.expect("the results", (data.get("title"), data.get("accepted_total"),
+    api.expect("the results", (data.get("title"), data.get("kind"), data.get("accepted_total"),
                                [(o["label"], o["count"]) for o in questions[0]["options"]] if questions else None),
-               ("Told to a webhook", 3, [("Ada", 2), ("Grace", 1)]))
+               ("Told to a webhook", "election", 3, [("Ada", 2), ("Grace", 1)]))
     api.expect("nobody is named", "nb.voter" in json.dumps(received) or "voter_id" in json.dumps(received), False)
     api.expect("webhooks elsewhere", endpoint.of("/beside") + endpoint.of("/south"), [])
 
@@ -212,14 +212,14 @@ def mails(api: Api, relay: Relay) -> None:
     election_id = opened(api, title)
     vera = "vera.chen@northbridge.example"
     subjects = lambda: [subject for subject, _ in relay.to(vera, title)]  # noqa: E731
-    eventually(api, "the invitation", subjects, [f"Vote now: {title}"], timeout=40)
+    eventually(api, "the invitation", subjects, [f"Open now: {title}"], timeout=40)
     of_election = f"{MESSAGES}?$filter=election_id%20eq%20{election_id}"
     planned = api.call("nb.admin", "GET", f"{of_election}%20and%20template%20eq%20'reminder'").get("items", [])
     api.expect("reminders wait", ({m["status"] for m in planned}, len(planned) >= 2), ({"pending"}, True))
     close(api, election_id)
     eventually(api, "the comparison", lambda: stage(api, election_id), "reconciled matched")
     api.call("nb.manager", "POST", f"{ELECTIONS}/{election_id}:release")
-    eventually(api, "the results mail", subjects, [f"Vote now: {title}", f"Results: {title}"], timeout=40)
+    eventually(api, "the results mail", subjects, [f"Open now: {title}", f"Results: {title}"], timeout=40)
     text = "".join(text for _, text in relay.to(vera, title))
     api.expect("the links", [f"/vote/{election_id}" in text, f"/me/results#{election_id}" in text], [True, True])
     sent = api.call(AUDITOR, "GET", of_election).get("items", [])

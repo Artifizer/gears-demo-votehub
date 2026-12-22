@@ -17,8 +17,8 @@ use uuid::Uuid;
 use vh_ballot_box_sdk::models::{Choice, NewBallot};
 use vh_elections_sdk::ElectionResourceError;
 use vh_elections_sdk::models::{
-    Election, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind, ResultsVisibility,
-    Secrecy, VotingView,
+    Election, ElectionKind, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind,
+    ResultsVisibility, Secrecy, VotingView,
 };
 use vh_gear_support::testing::RecordingPdp;
 use vh_method_multiple::method::MultipleChoice;
@@ -89,6 +89,7 @@ impl Elections for FakeElections {
             owner_tenant_id: election.owner_tenant_id,
             title: election.title,
             description: election.description,
+            kind: election.kind,
             status: election.status,
             secrecy: election.secrecy,
             results_visibility: election.results_visibility,
@@ -225,6 +226,7 @@ pub fn election(secrecy: Secrecy) -> Election {
         title: "Council".to_owned(),
         description: "Choose".to_owned(),
         status: ElectionStatus::Open,
+        kind: ElectionKind::Survey,
         secrecy,
         opens_at: now - Duration::hours(1),
         closes_at: now + Duration::hours(1),

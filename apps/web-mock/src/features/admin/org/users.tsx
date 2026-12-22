@@ -61,7 +61,7 @@ export function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Users"
-        description="People in your organization and its faculties. Invitations send a set-password email from the identity provider."
+        description="People in your organization and its units. Invitations send a set-password email from the identity provider."
         mock={!LIVE}
         actions={<InviteUser />}
       />

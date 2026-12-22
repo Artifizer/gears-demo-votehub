@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatCard, personName } from "@/features/admin/common"
+import { GuideLink } from "@/features/guide/guide-page"
 import { number, relativeTime } from "@/lib/format"
 
 import { useProductAudit, useProductOverview } from "./queries"
@@ -28,13 +29,13 @@ export function ProductOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Overview" description="VoteHub across every tenant, last 30 days." mock={isMock("product-admin")} />
+      <PageHeader title="Overview" description="VoteHub across every tenant, last 30 days." mock={isMock("product-admin")} actions={<GuideLink panel="product" />} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Accounts" icon={<Building2 />} value={data && number(data.tenants)} hint={data && `${data.faculties} faculties below them`} />
+        <StatCard label="Accounts" icon={<Building2 />} value={data && number(data.tenants)} hint={data && `${data.units} units below them`} />
         <StatCard label="Users" icon={<Users />} value={data && number(data.users)} hint="Across all tenants" />
         <StatCard
-          label="Elections"
+          label="Activities"
           icon={<Vote />}
           value={data && `${data.electionsActive} / ${data.electionsTotal}`}
           hint="Active (scheduled or open) / total"
@@ -51,7 +52,7 @@ export function ProductOverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Accounts per plan</CardTitle>
-            <CardDescription>Universities on each licence plan</CardDescription>
+            <CardDescription>Organizations on each licence plan</CardDescription>
           </CardHeader>
           <CardContent>
             {data ? (

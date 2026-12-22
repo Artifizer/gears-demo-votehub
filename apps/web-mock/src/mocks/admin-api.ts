@@ -1,5 +1,5 @@
 // In-memory mock of the APIs behind the Vote Admin panel: Election Manager, Results
-// Engine and Notification Manager in mock mode. Users, groups, faculties, roles and the
+// Engine and Notification Manager in mock mode. Users, groups, units, roles and the
 // plan come from the server unless their gear is mocked (src/api/admin.ts).
 
 import {
@@ -29,18 +29,17 @@ async function respond<T>(value: T): Promise<T> {
   return structuredClone(value)
 }
 
-/** The tenant and all its descendants. */
+/** The tenant and all its descendants, in whatever order the tenants are listed. */
 export function subtree(tenantId: string): string[] {
   const out = [tenantId]
-  for (const t of tenants) if (t.parentId && out.includes(t.parentId) && !out.includes(t.id)) out.push(t.id)
+  for (const id of out) for (const t of tenants) if (t.parentId === id && !out.includes(t.id)) out.push(t.id)
   return out
 }
 
-/** The account (university) a tenant belongs to. */
-/** The university of a tenant, or the highest tenant above it that the user can see. */
+/** The account (top-level organization) of a tenant, or the highest tenant above it that the user can see. */
 export function accountOf(tenantId: string): Tenant | undefined {
   const path = tenantPath(tenantId)
-  return path.find((t) => t.kind === "university") ?? path.find((t) => t.kind === "faculty")
+  return path.find((t) => t.kind === "organization") ?? path.find((t) => t.kind === "unit")
 }
 
 export function planOf(tenantId: string): Plan {
@@ -95,7 +94,7 @@ export type ElectionAction = "open" | "close" | "release" | "duplicate" | "sched
 
 export type ElectionInput = Pick<
   Election,
-  "title" | "description" | "tenantId" | "collectionId" | "opensAt" | "closesAt" | "secrecy" | "resultsVisibility" | "questions" | "groupIds" | "quorumPercent"
+  "title" | "kind" | "description" | "tenantId" | "collectionId" | "opensAt" | "closesAt" | "secrecy" | "resultsVisibility" | "questions" | "groupIds" | "quorumPercent"
 >
 
 /** A group member; `direct` is false when the membership comes from a nested group. */
@@ -153,7 +152,7 @@ export const adminApi = {
     const eligibleCount = memberCount(input.groupIds)
     const plan = planOf(input.tenantId)
     if (eligibleCount > plan.votersPerElection) {
-      throw new ApiError(402, `${plan.name} allows ${plan.votersPerElection} voters per election`)
+      throw new ApiError(402, `${plan.name} allows ${plan.votersPerElection} voters per activity`)
     }
     if (input.secrecy === "secret" && !plan.secretBallots) throw new ApiError(402, `Secret ballots need a paid plan`)
     const existing = id ? elections.find((e) => e.id === id) : undefined
@@ -179,7 +178,7 @@ export const adminApi = {
   transition: async (userId: string, id: string, action: ElectionAction) => {
     await latency()
     const e = elections.find((x) => x.id === id)
-    if (!e) throw new ApiError(404, "Election not found")
+    if (!e) throw new ApiError(404, "Activity not found")
     const account = accountOf(e.tenantId)
     const plan = planOf(e.tenantId)
     const ev = (n: ElectionEventName) => ELECTION_EVENT[n]
@@ -193,9 +192,9 @@ export const adminApi = {
       case "schedule":
       case "open": {
         if (account && !ACTIVE.has(e.status) && activeCount(account.id) >= plan.activeElections) {
-          throw new ApiError(402, `${plan.name} allows ${plan.activeElections} active election${plan.activeElections > 1 ? "s" : ""}`)
+          throw new ApiError(402, `${plan.name} allows ${plan.activeElections} active ${plan.activeElections > 1 ? "activities" : "activity"}`)
         }
-        if (e.groupIds.length === 0) throw new ApiError(422, "Send the election to at least one group first")
+        if (e.groupIds.length === 0) throw new ApiError(422, "Send the activity to at least one group first")
         if (action === "open") {
           e.status = "open"
           e.opensAt = new Date().toISOString()
@@ -309,7 +308,7 @@ export const adminApi = {
     record(userId, g.tenantId, "Created group", g.name)
   },
 
-  faculties: (accountId: string) =>
+  units: (accountId: string) =>
     respond(
       tenants
         .filter((t) => subtree(accountId).includes(t.id))
@@ -320,10 +319,10 @@ export const adminApi = {
           groups: groups.filter((g) => g.tenantId === t.id).length,
         })),
     ),
-  createFaculty: async (userId: string, parentId: string, name: string) => {
+  createUnit: async (userId: string, parentId: string, name: string) => {
     await latency()
-    tenants.push({ id: `t-${Date.now()}`, name, kind: "faculty", parentId })
-    record(userId, parentId, "Created faculty", name)
+    tenants.push({ id: `t-${Date.now()}`, name, kind: "unit", parentId })
+    record(userId, parentId, "Created unit", name)
   },
 
   roleAssignments: (orgId: string): Promise<AssignmentRow[]> => {

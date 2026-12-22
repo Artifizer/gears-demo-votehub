@@ -39,6 +39,27 @@ VoteHub reaches the webhook receiver as `http://receiver:8074` in both demos.
   `VOTEHUB_WEB_PORT=9058 make demo-switch`. The addresses that `make` prints stay the
   default ones.
 
+## Demo data
+
+Both demos load `config/demo-world.json` (`DEMO_DATA`) when the server starts: the demo users
+of `config/demo-data.json` and an invented population around them. What exists is kept, so
+your changes survive a restart.
+
+The population comes from
+[`tools/scripts/generate_demo_data.py`](../../tools/scripts/generate_demo_data.py). To change
+names, organizations, elections or turnout, edit the script and run `make demo-data`;
+`make ci` checks that the file is up to date. To load the new data, start over with
+`make <demo>-clean`, which **deletes the demo's data**, then `make <demo>`.
+
+* The invented users have no password. In `demo-accounts` all mail is in Mailpit, so somebody
+  could still give one of them a password with *Forgot password?*.
+* The ballots are cast through Ballot Box in the name of each voter, and the results released
+  by the organization's election manager, so events and mails are the real ones.
+  Mailpit therefore holds invitations to all of them; it keeps the newest 500 mails.
+* A demo started before this data existed gets the new people and elections at its next start.
+  Its elections that were already open keep the voters they opened with.
+* `DEMO_DATA=/etc/votehub/demo-data.json make demo-switch` starts with the demo users alone.
+
 ## The platform administrator
 
 VoteHub gives the role *product admin* to one fixed account, `platform.admin`. In prod its

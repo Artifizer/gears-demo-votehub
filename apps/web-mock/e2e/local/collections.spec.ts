@@ -32,12 +32,12 @@ test("a manager runs the elections of one collection, and a voter skips a questi
 
   const manager = await (await browser.newContext()).newPage()
   await signInAs(manager, "Vincent Garcia", "/admin/elections")
-  // Vincent belongs to a faculty; the collection is the university's.
+  // Vincent belongs to a unit; the collection is the organization's.
   await manager.getByRole("button", { name: "Faculty of Engineering" }).click()
   await manager.getByRole("menuitem", { name: "Northbridge University" }).click()
-  await expect(manager.getByText("Elections in the collections assigned to you.")).toBeVisible()
+  await expect(manager.getByText("Activities in the collections assigned to you.")).toBeVisible()
   await expect(manager.getByText("Library opening hours")).toHaveCount(0)
-  await manager.getByRole("link", { name: "New election" }).first().click()
+  await manager.getByRole("link", { name: "New", exact: true }).first().click()
   await manager.getByLabel("Title").fill(title)
   await manager.getByRole("button", { name: "Save draft" }).click()
   await expect(manager.locator("p", { hasText: "Choose a collection" })).toBeVisible()

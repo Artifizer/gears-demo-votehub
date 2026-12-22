@@ -95,6 +95,7 @@ fn fields() -> FieldMap<election::Entity> {
     FieldMap::<election::Entity>::new()
         .insert_with_extractor("id", C::Id, FieldKind::Uuid, |m| m.id.to_string())
         .insert_with_extractor("title", C::Title, FieldKind::String, |m| m.title.clone())
+        .insert_with_extractor("kind", C::Kind, FieldKind::String, |m| m.kind.clone())
         .insert_with_extractor("status", C::Status, FieldKind::String, |m| m.status.clone())
         .insert_with_extractor("secrecy", C::Secrecy, FieldKind::String, |m| {
             m.secrecy.clone()

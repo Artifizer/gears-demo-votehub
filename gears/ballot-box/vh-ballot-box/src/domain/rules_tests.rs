@@ -77,6 +77,7 @@ fn an_election_is_open_until_its_end_even_before_the_clock_closes_it() {
         owner_tenant_id: election.owner_tenant_id,
         title: election.title,
         description: election.description,
+        kind: election.kind,
         status: election.status,
         secrecy: election.secrecy,
         results_visibility: election.results_visibility,

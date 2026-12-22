@@ -1,16 +1,17 @@
-//! The demo data file (`onboarding.demo_data`, `config/demo-data.json`).
+//! The demo data file (`onboarding.demo_data`): `config/demo-data.json`, or
+//! `config/demo-world.json` with a population around the demo users.
 
 use serde::Deserialize;
 use uuid::Uuid;
 use vh_access_sdk::models::Role;
-use vh_elections_sdk::models::{NewQuestion, ResultsVisibility, Secrecy};
+use vh_elections_sdk::models::{ElectionKind, NewQuestion, ResultsVisibility, Secrecy};
 use vh_licensing_sdk::models::PlanId;
 
 /// The demo data file.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DemoData {
-    /// Password of every demo user.
+    /// Password of the demo users who can sign in.
     pub password: String,
     /// Organizations.
     pub organizations: Vec<DemoOrganization>,
@@ -32,6 +33,10 @@ pub struct DemoOrganization {
     pub groups: Vec<DemoGroup>,
     /// Users.
     pub users: Vec<DemoUser>,
+    /// Username of the election manager who closes and releases the elections: the
+    /// service identity may not.
+    #[serde(default)]
+    pub manager: Option<String>,
     /// Election collections of the organization's tenant.
     #[serde(default)]
     pub collections: Vec<DemoCollection>,
@@ -64,6 +69,9 @@ pub struct DemoElection {
     pub description: String,
     /// How far it is taken.
     pub stage: DemoStage,
+    /// Election, poll or survey.
+    #[serde(default)]
+    pub kind: ElectionKind,
     /// Open or secret ballot.
     pub secrecy: Secrecy,
     /// When voters see the tallies.
@@ -80,10 +88,37 @@ pub struct DemoElection {
     pub groups: Vec<Uuid>,
     /// Questions.
     pub questions: Vec<NewQuestion>,
+    /// Ballots cast once it is open, in this order.
+    #[serde(default)]
+    pub ballots: Vec<DemoBallot>,
+}
+
+/// The ballot of a user of the same organization. Its `Debug` leaves the answers out, as
+/// for every ballot.
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DemoBallot {
+    /// Username.
+    pub voter: String,
+    /// For each question the positions of the chosen options, or for a rating the score of
+    /// every option; empty when an optional question is left out.
+    pub answers: Vec<Vec<u32>>,
+}
+
+impl std::fmt::Debug for DemoBallot {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DemoBallot")
+            .field("voter", &self.voter)
+            .finish_non_exhaustive()
+    }
 }
 
 const fn one() -> u32 {
     1
+}
+
+const fn yes() -> bool {
+    true
 }
 
 /// How far a demo election is taken.
@@ -96,6 +131,10 @@ pub enum DemoStage {
     Scheduled,
     /// Ballots are accepted.
     Open,
+    /// The voting has ended, the results wait for their release.
+    Closed,
+    /// Voters see the results.
+    Released,
 }
 
 /// A faculty.
@@ -148,6 +187,10 @@ pub struct DemoUser {
     pub last_name: String,
     /// Tenant the user belongs to.
     pub tenant_id: Uuid,
+    /// Whether the user gets the password of the file; without one nobody can sign in as
+    /// them.
+    #[serde(default = "yes")]
+    pub sign_in: bool,
     /// Roles.
     #[serde(default)]
     pub roles: Vec<DemoRole>,

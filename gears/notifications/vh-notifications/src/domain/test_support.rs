@@ -16,8 +16,8 @@ use toolkit_security::{AccessScope, SecurityContext};
 use uuid::Uuid;
 use vh_elections_sdk::gts::events;
 use vh_elections_sdk::models::{
-    Election, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind, ResultsVisibility,
-    Secrecy,
+    Election, ElectionKind, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind,
+    ResultsVisibility, Secrecy,
 };
 use vh_gear_support::testing::RecordingPdp;
 use vh_notifications_sdk::models::{Delivery, ListQuery, Message, Webhook};
@@ -75,6 +75,7 @@ pub fn election() -> Election {
         owner_tenant_id: DEPARTMENT,
         title: "Library board".to_owned(),
         description: String::new(),
+        kind: ElectionKind::Poll,
         status: ElectionStatus::Released,
         secrecy: Secrecy::Open,
         results_visibility: ResultsVisibility::AfterRelease,

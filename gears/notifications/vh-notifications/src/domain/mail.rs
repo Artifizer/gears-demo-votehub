@@ -63,7 +63,7 @@ pub struct Mail {
     pub text: String,
 }
 
-/// Writes the mail to `name` at `to`; `web_url` is the address of the web UI.
+/// Writes the mail, in words that fit an election, a poll and a survey, to `name` at `to`; `web_url` is the address of the web UI.
 #[must_use]
 pub fn compose(about: &Subject, to: &str, name: &str, web_url: &str) -> Mail {
     let Subject {
@@ -76,18 +76,18 @@ pub fn compose(about: &Subject, to: &str, name: &str, web_url: &str) -> Mail {
     let until = closes_at.format("%-d %B %Y, %H:%M UTC");
     let (subject, body) = match template {
         Template::Invitation => (
-            format!("Vote now: {title}"),
+            format!("Open now: {title}"),
             format!(
-                "you are invited to vote in \"{title}\". The voting ends on {until}.\n\n\
-                 Open your ballot: {web}/vote/{election_id}"
+                "you are invited to take part in \"{title}\". It closes on {until}.\n\n\
+                 Take part: {web}/vote/{election_id}"
             ),
         ),
         Template::Reminder => (
-            format!("Voting ends soon: {title}"),
+            format!("Closes soon: {title}"),
             format!(
-                "the voting in \"{title}\" ends on {until}.\n\n\
-                 Open your ballot: {web}/vote/{election_id}\n\n\
-                 If you have voted already, there is nothing left to do."
+                "\"{title}\" closes on {until}.\n\n\
+                 Take part: {web}/vote/{election_id}\n\n\
+                 If you have taken part already, there is nothing left to do."
             ),
         ),
         Template::Released => (
@@ -100,7 +100,7 @@ pub fn compose(about: &Subject, to: &str, name: &str, web_url: &str) -> Mail {
     };
     let text = format!(
         "Hello {name},\n\n{body}\n\n\
-         VoteHub sends you this because you are on the voter list of this election.\n"
+         VoteHub sends you this because you are on its voter list.\n"
     );
     Mail {
         to: to.to_owned(),

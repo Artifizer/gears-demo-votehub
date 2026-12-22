@@ -151,6 +151,7 @@ impl Dispatcher {
         let mut data = data.clone();
         if let Some(election) = self.platform.election(happened.election_id).await? {
             data.insert("title".to_owned(), json!(election.title));
+            data.insert("kind".to_owned(), json!(election.kind));
             if event_type == vh_elections_sdk::gts::events::RELEASED {
                 let results = self.platform.results(happened.election_id).await?;
                 data.insert("results".to_owned(), summary(&election, &results));

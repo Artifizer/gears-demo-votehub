@@ -7755,6 +7755,7 @@ dependencies = [
  "uuid",
  "vh-access-sdk",
  "vh-elections-sdk",
+ "vh-ballot-box-sdk",
  "vh-gear-support",
  "vh-licensing-sdk",
  "vh-onboarding-sdk",

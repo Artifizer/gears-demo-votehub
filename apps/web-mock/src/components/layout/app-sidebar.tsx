@@ -1,5 +1,5 @@
 import { Building2, ChevronsUpDown } from "lucide-react"
-import { NavLink, useLocation } from "react-router"
+import { Link, NavLink, useLocation } from "react-router"
 
 import { NAV, PANEL_ICONS } from "@/app/nav"
 import { LogoMark } from "@/components/brand/logo"
@@ -17,6 +17,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
@@ -25,7 +28,7 @@ import { PANELS, useSession, type PanelId } from "@/lib/session"
 import { tenantPath } from "@/mocks/api"
 
 export function AppSidebar({ panel }: { panel: Exclude<PanelId, "vote"> }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { roles } = useSession()
   const root = PANELS[panel].path
   const sections = NAV[panel]
@@ -54,6 +57,22 @@ export function AppSidebar({ panel }: { panel: Exclude<PanelId, "vote"> }) {
                           <span>{item.title}</span>
                         </NavLink>
                       </SidebarMenuButton>
+                      {item.children && (
+                        <SidebarMenuSub>
+                          {item.children.map((child) => {
+                            const isCurrent = pathname + search === child.to
+                            return (
+                              <SidebarMenuSubItem key={child.to}>
+                                <SidebarMenuSubButton asChild isActive={isCurrent}>
+                                  <Link to={child.to} aria-current={isCurrent ? "page" : undefined}>
+                                    {child.title}
+                                  </Link>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            )
+                          })}
+                        </SidebarMenuSub>
+                      )}
                     </SidebarMenuItem>
                   )
                 })}

@@ -47,8 +47,9 @@ attribution. CI runs the same check on every commit of a pull request
 * `make setup` installs the tools (cargo-gears, nextest, deny, dylint, llvm-cov,
   gts-validator) and the git hooks.
 * `make ci` runs the checks: `fmt`, `clippy` (`-D warnings`), `test`, `deny`, `dylint`
-  (cargo-gears architecture lints), `manifest`, `gears-sync`, `gts-check`. `make all`
-  adds `coverage`, `web-check`, `build` and `e2e`: run it before asking for review.
+  (cargo-gears architecture lints), `manifest`, `gears-sync`, `gts-check`,
+  `demo-data-check`. `make all` adds `coverage`, `web-check`, `build` and `e2e`: run it
+  before asking for review.
   `make help` lists every target; `make test GEAR=elections` scopes to one gear.
 * `cargo gears` is the gear tool: `make manifest` validates `Gears.toml`, `make dylint`
   runs `cargo gears lint --dylint` (library pinned in `[workspace.metadata.dylint]`;
@@ -59,7 +60,8 @@ attribution. CI runs the same check on every commit of a pull request
   the desktop launcher (`deploy/compose`) has three setups that run side by side:
   `make demo-switch` (demo users without passwords, `config/demo.yaml`, ports 8053-8058),
   `make demo-accounts` (demo users with Keycloak sign-in, 8063-8068) and `make prod` (no
-  users, generated passwords, 8073-8078; both `config/docker.yaml`). `deploy/README.md`
+  users, generated passwords, 8073-8078; both `config/docker.yaml`). The demos load
+  `config/demo-world.json`, which `make demo-data` generates: never edit it by hand. `deploy/README.md`
   describes all deployments. Never give a secret a default in `deploy/compose/compose.yaml`.
 * Platform gears come from crates.io (`cf-gears-*`), pinned in `[workspace.dependencies]`.
   Never point a dependency at the local `.gears-rust` checkout in a commit.

@@ -137,6 +137,7 @@ impl BallotService {
             title: election.title,
             description: election.description,
             owner_tenant_id: election.owner_tenant_id,
+            kind: election.kind,
             status: election.status,
             secret,
             results_visibility: election.results_visibility,

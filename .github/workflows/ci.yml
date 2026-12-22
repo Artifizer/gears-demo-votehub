@@ -39,7 +39,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-gears@${{ env.CARGO_GEARS_VERSION }},protoc@${{ env.PROTOC_VERSION }}
-      - run: make fmt clippy manifest gears-sync
+      - run: make fmt clippy manifest gears-sync demo-data-check
 
   deny:
     name: cargo-deny (advisories, licenses, sources)

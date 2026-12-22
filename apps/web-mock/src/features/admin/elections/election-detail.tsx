@@ -29,6 +29,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LiveIndicator, SecrecyBadge, StatusBadge } from "@/features/elections/election-meta"
+import { KIND, KindBadge } from "@/features/elections/kind"
 import { ResultCard } from "@/features/me/results"
 import { dateTime, number, relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -57,7 +58,7 @@ export function ElectionDetailPage() {
   const e = query.data
 
   if (query.isPending) return <Skeleton className="h-96 rounded-xl" />
-  if (!e) return <EmptyState icon={<CircleAlert className="size-5" />} title="Election not found" />
+  if (!e) return <EmptyState icon={<CircleAlert className="size-5" />} title="Not found" />
 
   const defaultTab = e.status === "closed" || e.status === "released" ? "release" : e.status === "open" ? "dashboard" : "ballot"
 
@@ -66,13 +67,14 @@ export function ElectionDetailPage() {
       <div className="space-y-4">
         <Button variant="ghost" size="sm" asChild className="-ml-2 text-muted-foreground">
           <Link to="/admin/elections">
-            <ArrowLeft /> Elections
+            <ArrowLeft /> Voting
           </Link>
         </Button>
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={e.status} />
+              <KindBadge kind={e.kind} />
               <SecrecyBadge secrecy={e.secrecy} />
               {e.collection && (
                 <Badge variant="outline" className="font-normal text-muted-foreground">
@@ -180,12 +182,12 @@ function Dashboard({ election: e }: { election: Election }) {
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Ballots cast" value={number(voted)} icon={<Users />} hint={`of ${number(e.eligibleCount)} in the snapshot`} />
-        <Kpi label="Turnout" value={`${pct.toFixed(1)}%`} icon={<Scale />} hint="of the eligibility snapshot" />
+        <Kpi label={KIND[e.kind].turnout} value={`${pct.toFixed(1)}%`} icon={<Scale />} hint="of the eligibility snapshot" />
         <Kpi
-          label={`Quorum (${e.quorumPercent}%)`}
-          value={needed === 0 ? "Reached" : `${number(needed)} to go`}
+          label={e.quorumPercent ? `Quorum (${e.quorumPercent}%)` : "Quorum"}
+          value={!e.quorumPercent ? "None" : needed === 0 ? "Reached" : `${number(needed)} to go`}
           icon={needed === 0 ? <BadgeCheck className="text-success-strong" /> : <Clock />}
-          hint={<QuorumBar pct={pct} quorum={e.quorumPercent} />}
+          hint={e.quorumPercent ? <QuorumBar pct={pct} quorum={e.quorumPercent} /> : "Any turnout counts"}
         />
         <EndKpi election={e} />
       </div>
@@ -422,7 +424,7 @@ function CloseOnly({ election: el }: { election: Election }) {
   return (
     <div className="space-y-4">
       <CloseStep election={el} />
-      <NotBuilt>The Results Engine, which counts the ballots, is mocked here: an election ends with its closing.</NotBuilt>
+      <NotBuilt>The Results Engine, which counts the ballots, is mocked here: an activity ends with its closing.</NotBuilt>
     </div>
   )
 }
@@ -576,6 +578,7 @@ function BallotPreview({ election: e }: { election: Election }) {
 function SettingsList({ election: e }: { election: Election }) {
   const groups = useGroups()
   const rows: [string, ReactNode][] = [
+    ["Type", KIND[e.kind].label],
     ["Organization", tenantById(e.tenantId)?.name],
     ...(e.collection ? ([["Collection", e.collection]] as [string, ReactNode][]) : []),
     ["Voting window", `${dateTime(e.opensAt)} – ${dateTime(e.closesAt)}`],
@@ -594,7 +597,7 @@ function SettingsList({ election: e }: { election: Election }) {
       ),
     ],
     ["Eligibility snapshot", e.status === "draft" || e.status === "scheduled" ? `${number(e.eligibleCount)} members now; frozen at opening` : `${number(e.eligibleCount)} voters, frozen at opening`],
-    ["Quorum", `${e.quorumPercent}% turnout`],
+    ["Quorum", e.quorumPercent ? `${e.quorumPercent}% turnout` : "None"],
     ["Ballot", e.secrecy === "secret" ? "Secret — choices stored apart from participation" : "Open — voters can see their own answers"],
     ["Results", e.resultsVisibility === "live" ? "Live while voting runs" : "After release by a manager"],
   ]

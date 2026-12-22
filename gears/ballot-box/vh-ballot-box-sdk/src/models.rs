@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
 use uuid::Uuid;
-use vh_elections_sdk::models::{ElectionStatus, ResultsVisibility};
+use vh_elections_sdk::models::{ElectionKind, ElectionStatus, ResultsVisibility};
 
 /// One question of a ballot form.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
@@ -52,6 +52,8 @@ pub struct BallotForm {
     pub description: String,
     /// Tenant that owns the election.
     pub owner_tenant_id: Uuid,
+    /// Election, poll or survey.
+    pub kind: ElectionKind,
     /// Lifecycle state; ballots are accepted only while `open`.
     pub status: ElectionStatus,
     /// Whether the ballot is secret.

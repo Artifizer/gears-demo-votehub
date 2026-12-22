@@ -179,7 +179,7 @@ function Summary({ def, row }: { def: ResourceDef; row: Row }) {
         </CardHeader>
         <CardContent className="space-y-1.5 text-sm">
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Active elections</span>
+            <span className="text-muted-foreground">Active activities</span>
             <span className="tabular font-medium">
               {String(row.activeUsed)} / {String(row.activeElections)}
             </span>
@@ -189,7 +189,7 @@ function Summary({ def, row }: { def: ResourceDef; row: Row }) {
       </Card>
     )
   }
-  if (def.key === "tenants" && row.kind === "university" && row.plan) {
+  if (def.key === "tenants" && row.kind === "organization" && row.plan) {
     return (
       <Card>
         <CardHeader>
@@ -216,12 +216,12 @@ function Related({ row }: { row: Row }) {
   const own = (elections.data ?? []).filter((e) => subtree(row.id).includes(String(e.tenantId)))
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <RelatedCard title="Sub-tenants" icon={<Building2 />} empty="No faculties">
+      <RelatedCard title="Org units" icon={<Building2 />} empty="No org units">
         {children.map((t) => (
           <RelatedLink key={t.id} to={`/product/tenants/${t.id}`} title={t.name} sub={t.id} />
         ))}
       </RelatedCard>
-      <RelatedCard title="Elections" icon={<Vote />} empty={elections.isPending ? "Loading…" : "No elections"}>
+      <RelatedCard title="Activities" icon={<Vote />} empty={elections.isPending ? "Loading…" : "No activities"}>
         {own.slice(0, 6).map((e) => (
           <RelatedLink
             key={e.id}

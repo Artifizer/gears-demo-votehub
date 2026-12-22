@@ -19,7 +19,7 @@ CARGO_GEARS_VERSION := 0.0.10
 GEAR_PKG_DIRS := gears,libs
 
 # What `make ci` runs: the gears.mk checks, then VoteHub's repository checks.
-GEARS_CI_TARGETS := fmt clippy test deny dylint manifest gears-sync gts-check
+GEARS_CI_TARGETS := fmt clippy test deny dylint manifest gears-sync gts-check demo-data-check
 
 # -------- VoteHub settings --------
 
@@ -87,7 +87,7 @@ hooks:
 
 # -------- Repository checks --------
 
-.PHONY: manifest gears-sync gts-docs gts-ids gts-check commit-check
+.PHONY: manifest gears-sync gts-docs gts-ids gts-check commit-check demo-data demo-data-check
 
 # Validate Gears.toml and the config files it names (cargo gears manifest validate)
 manifest:
@@ -113,6 +113,15 @@ gts-ids:
 
 # All GTS checks
 gts-check: gts-docs gts-ids
+
+## Generate the people, elections and ballots of the demos (config/demo-world.json)
+demo-data:
+	python3 tools/scripts/generate_demo_data.py
+
+## Fail when config/demo-world.json is not what `make demo-data` writes
+demo-data-check:
+	$(call print_target_banner)
+	python3 tools/scripts/generate_demo_data.py --check
 
 # Check the commits of this branch against AGENTS.md (BASE=origin/main)
 commit-check:

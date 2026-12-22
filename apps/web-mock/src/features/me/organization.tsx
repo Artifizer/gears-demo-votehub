@@ -12,10 +12,10 @@ import { groupById, tenantById, tenantPath } from "@/mocks/api"
 import { useMyGroups } from "./queries"
 
 const ROLE_HINTS: Record<string, string> = {
-  voter: "Vote in elections sent to your groups",
-  election_manager: "Build, open, close and release elections",
-  tenant_admin: "Manage faculties, users, groups, roles and the plan",
-  observer: "Follow elections and live turnout",
+  voter: "Vote in what is sent to your groups",
+  election_manager: "Build, open, close and release activities",
+  tenant_admin: "Manage units, users, groups, roles and the plan",
+  observer: "Follow activities and live turnout",
   auditor: "Read audit records and webhook deliveries",
   product_admin: "Operate every tenant from Product Admin",
   product_support: "Read-only access to Product Admin",
@@ -33,7 +33,7 @@ export function OrganizationPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">My organization</CardTitle>
-          <CardDescription>Roles granted at a university also apply in its faculties.</CardDescription>
+          <CardDescription>Roles granted at an organization also apply in its units.</CardDescription>
         </CardHeader>
         <CardContent>
           <ol className="flex flex-wrap items-center gap-2">
@@ -46,7 +46,7 @@ export function OrganizationPage() {
                       : "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground"
                   }
                 >
-                  {t.kind === "faculty" ? <GitBranch className="size-4" /> : <Building2 className="size-4" />}
+                  {t.kind === "unit" ? <GitBranch className="size-4" /> : <Building2 className="size-4" />}
                   {t.name}
                   <Badge variant="secondary" className="ml-1 capitalize">
                     {t.kind}
@@ -114,7 +114,7 @@ export function OrganizationPage() {
             <UsersRound className="size-4 text-primary" />
             My groups
           </CardTitle>
-          <CardDescription>Elections are sent to groups; membership decides what you can vote in.</CardDescription>
+          <CardDescription>Elections, polls and surveys are sent to groups; membership decides what you can vote in.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           {groups.data?.map((g) => (

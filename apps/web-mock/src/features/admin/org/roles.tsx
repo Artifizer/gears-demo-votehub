@@ -37,7 +37,7 @@ export function RolesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Role assignments"
-        description="Roles granted at a tenant are inherited by its faculties. Assigning a role to a group gives it to every member."
+        description="Roles granted at an organization or unit also apply in the units below it. Assigning a role to a group gives it to every member."
         mock={isMock("access")}
         actions={<AssignRole />}
       />
@@ -81,7 +81,7 @@ export function RolesPage() {
                   </TableCell>
                   <TableCell className="text-sm">{tenantById(a.tenantId)?.name}</TableCell>
                   <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
-                    {a.collections?.length ? a.collections.join(", ") : a.role === "election_manager" ? "All collections" : "Tenant and faculties"}
+                    {a.collections?.length ? a.collections.join(", ") : a.role === "election_manager" ? "All collections" : "Here and in units below"}
                   </TableCell>
                   {isLive("access") && (
                     <TableCell className="pr-4">
@@ -137,7 +137,7 @@ function AssignRole() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Assign a role</DialogTitle>
-          <DialogDescription>An administrative role alone never grants a vote; voting needs the voter role and the election's groups.</DialogDescription>
+          <DialogDescription>An administrative role alone never grants a vote; voting needs the voter role and the activity's groups.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           <ToggleGroup
@@ -210,9 +210,9 @@ function AssignRole() {
           </div>
           {role === "election_manager" && choices.length > 0 && (
             <div className="grid gap-2">
-              <Label>Elections</Label>
+              <Label>Activities</Label>
               <Select value={limit ?? ALL} onValueChange={setCollectionId}>
-                <SelectTrigger className="w-full" aria-label="Elections">
+                <SelectTrigger className="w-full" aria-label="Activities">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

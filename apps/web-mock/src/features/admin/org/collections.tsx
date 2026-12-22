@@ -23,7 +23,7 @@ export function CollectionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Collections"
-        description="Group elections and decide who manages them. A manager assigned to a collection sees and runs only the elections in it."
+        description="Group activities and decide who manages them. A manager assigned to a collection sees and runs only the activities in it."
         mock={isMock("elections")}
         actions={<NameDialog />}
       />
@@ -32,7 +32,7 @@ export function CollectionsPage() {
       ) : collections.isError ? (
         <p className="text-sm text-destructive">{collections.error.message}</p>
       ) : collections.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No collections yet. An election that names none goes to General, which is created with it.</p>
+        <p className="text-sm text-muted-foreground">No collections yet. An activity that names none goes to General, which is created with it.</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {collections.data.map((c) => (
@@ -56,7 +56,7 @@ function CollectionCard({ collection: c }: { collection: CollectionRow }) {
         <div className="flex-1 space-y-1">
           <CardTitle className="text-base">{c.name}</CardTitle>
           <CardDescription className="tabular">
-            {c.electionCount} election{c.electionCount === 1 ? "" : "s"}
+            {c.electionCount} {c.electionCount === 1 ? "activity" : "activities"}
           </CardDescription>
         </div>
         <NameDialog collection={c} />
@@ -76,7 +76,7 @@ function CollectionCard({ collection: c }: { collection: CollectionRow }) {
         {c.managers.length === 0 && <p className="text-sm text-muted-foreground">Only administrators and managers of all collections</p>}
         {c.managers.map((m) => (
           <div key={m.assignmentId ?? m.id} className="flex items-center justify-between gap-2">
-            <PersonChip name={m.name} sub={m.kind === "group" ? "Group" : "Election manager"} />
+            <PersonChip name={m.name} sub={m.kind === "group" ? "Group" : "Voting manager"} />
             {m.assignmentId && (
               <Button
                 variant="ghost"
@@ -125,7 +125,7 @@ function AssignManager({ collection: c }: { collection: CollectionRow }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Assign a manager to {c.name}</DialogTitle>
-          <DialogDescription>They get the election manager role for the elections of this collection only.</DialogDescription>
+          <DialogDescription>They get the voting manager role for the activities of this collection only.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
           <Label>User or group</Label>
@@ -193,7 +193,7 @@ function NameDialog({ collection: c }: { collection?: CollectionRow }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{c ? `Rename ${c.name}` : "New collection"}</DialogTitle>
-          <DialogDescription>An election is put in a collection when it is created and stays there.</DialogDescription>
+          <DialogDescription>An activity is put in a collection when it is created and stays there.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
           <Label htmlFor="c-name">Name</Label>

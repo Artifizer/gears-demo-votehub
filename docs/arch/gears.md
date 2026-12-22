@@ -265,7 +265,7 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | Crates | `vh-onboarding`, `vh-onboarding-sdk` (gear `onboarding`) |
 | Contract | `OnboardingApi`: `create_signup`, `complete_social_signup`, `get_signup_config` (all `#[anonymous]`), `invite_user`; `SelfSignupIdpV1` implemented for Keycloak (ADR-0018, PG-03). Passwords and tokens are write-only (`Debug` redacted) |
 | REST (`/cf/onboarding/v1`) | `POST /signups`, `POST /signups/social`, `POST /invitations`, `GET /config` |
-| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data (with collections and elections) at start when `demo_data` is set |
+| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data (with collections and elections) at start when `demo_data` is set: ballots are cast in the name of their voters, elections closed and released in that of the organization's manager, so `platform_operator` needs no right to either |
 | GTS types owned | `gts.vh.votehub.onboarding.signup.v1~`, `gts.vh.votehub.onboarding.invitation.v1~` |
 | PEP | invitation `create`; the anonymous routes are rate-limited per address and email, in memory. Acts on other gears as the configured `platform_operator` |
 | Tables | none |

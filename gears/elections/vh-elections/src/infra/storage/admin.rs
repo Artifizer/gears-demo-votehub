@@ -38,6 +38,7 @@ fn item(row: &Model) -> AdminItem {
     let data = json!({
         "title": row.title,
         "description": row.description,
+        "kind": row.kind,
         "status": row.status,
         "secrecy": row.secrecy,
         "opens_at": row.opens_at,
