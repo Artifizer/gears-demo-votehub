@@ -35,8 +35,15 @@ SERVER_BIN := target/debug/votehub-server
 # Line coverage gate (DESIGN §15, #5448 C7). Raised to 90 with the first business gear.
 COVERAGE_MIN ?= 60
 WEB_DIRS := $(wildcard apps/web-mock apps/web)
-COMPOSE := docker compose -f deploy/compose/compose.yaml
+# The two flavours of the launcher. Each has its own server config, sign-in and data:
+#   prod   compose.yaml                config/docker.yaml, Keycloak
+#   demo   compose.yaml + demo.yaml    config/demo.yaml, switch between the demo users
+PROD_COMPOSE := docker compose -f deploy/compose/compose.yaml
+DEMO_COMPOSE := $(PROD_COMPOSE) -f deploy/compose/demo.yaml
 ENVS := $(shell sed -n 's/^\[apps\.$(APP)\.\([a-z0-9_-]*\)\]$$/\1/p' Gears.toml)
+
+# `make help` lists targets only; `make help-<target>` shows the parameters of one.
+help: HELP_PARAMS :=
 
 HELP_PARAMS += ENV COVERAGE_MIN
 help.ENV.usage := ENV=<env>
@@ -46,6 +53,16 @@ help.ENV.values = $(ENVS)
 help.COVERAGE_MIN.usage := COVERAGE_MIN=<percent>
 help.COVERAGE_MIN.targets := coverage
 help.COVERAGE_MIN.text = Fail coverage under this line coverage. Default: $(COVERAGE_MIN).
+
+# `make help` reads gears.mk with two sections renamed, so that fuzzing is listed with the
+# security checks and ci with the tests. gears.mk itself is a copy nobody edits.
+GEARS_HELP_MK := target/make/gears.mk
+$(GEARS_HELP_MK): .gears-dna/gears.mk votehub.mk
+	@mkdir -p $(@D)
+	@sed -e 's/^# -* Fuzzing -*$$/# -------- Code security checks --------/' \
+		-e 's/^# -* CI -*$$/# -------- Tests --------/' $< > $@
+help: $(GEARS_HELP_MK)
+help: gears_help_files = $(GEARS_HELP_MK) $(filter-out $(GEARS_MK_FILE),$(MAKEFILE_LIST))
 
 # -------- Setup --------
 
@@ -116,7 +133,7 @@ gears-build:
 
 # -------- Build, run and end-to-end --------
 
-.PHONY: coverage web-check build run web e2e web-e2e demo-e2e openapi openapi-check all
+.PHONY: coverage web-check build run web e2e web-e2e openapi openapi-check all
 
 # Tests with line coverage (cargo-llvm-cov), fails under COVERAGE_MIN %
 coverage:
@@ -153,11 +170,6 @@ web-e2e: build
 	$(call print_target_banner)
 	cd apps/web-mock && npm ci && npm run e2e
 
-## Browser tests of real sign-in, sign-up and mails against a running `make demo`
-demo-e2e:
-	$(call print_target_banner)
-	cd apps/web-mock && npm ci && npm run e2e:launcher
-
 # End-to-end tests against a freshly started server (config/e2e.yaml)
 e2e: build
 	$(call print_target_banner)
@@ -179,13 +191,44 @@ openapi-check: build
 all: ci coverage web-check build e2e web-e2e
 	$(call print_target_banner)
 
-# -------- Desktop launcher (Docker Compose) --------
+# -------- Demo: one UI, switch between users (Docker Compose) --------
 
 .PHONY: demo demo-down demo-logs demo-clean
 
-# Start the desktop launcher: web UI, server, Postgres, Keycloak, OpenBao, Mailpit, receiver
+# Start VoteHub with a user switcher: act as any demo user, no passwords (config/demo.yaml)
+# Stops `make prod` first, because both use the same ports; its data stays.
 demo:
-	$(COMPOSE) up -d --build --wait
+	$(PROD_COMPOSE) down
+	$(DEMO_COMPOSE) up -d --build --wait
+	@echo ""
+	@echo "  VoteHub web UI      http://localhost:8078  (choose a user; switch in the menu with your name)"
+	@echo "  VoteHub API docs    http://localhost:8077/cf/docs"
+	@echo "  Mailpit             http://localhost:8075"
+	@echo "  Webhook receiver    http://localhost:8074"
+	@echo "  OpenBao             http://localhost:8073"
+	@echo ""
+
+## Stop the demo (keeps data)
+demo-down:
+	$(DEMO_COMPOSE) down
+
+## Follow the demo's logs
+demo-logs:
+	$(DEMO_COMPOSE) logs -f
+
+## Stop the demo and delete its data
+demo-clean:
+	$(DEMO_COMPOSE) down -v
+
+# -------- Prod: real sign-in, isolated tenants (Docker Compose) --------
+
+.PHONY: prod prod-down prod-logs prod-clean prod-e2e
+
+# Start VoteHub with real sign-in: Keycloak, each user in their own tenant (config/docker.yaml)
+# Stops `make demo` first, because both use the same ports; its data stays.
+prod:
+	$(DEMO_COMPOSE) down
+	$(PROD_COMPOSE) up -d --build --wait
 	@echo ""
 	@echo "  VoteHub web UI      http://localhost:8078  (nb.admin / votehub-demo; more in deploy/compose/README.md)"
 	@echo "  VoteHub API docs    http://localhost:8077/cf/docs"
@@ -196,14 +239,19 @@ demo:
 	@echo "  OpenBao             http://localhost:8073"
 	@echo ""
 
-## Stop the desktop launcher (keeps data)
-demo-down:
-	$(COMPOSE) down
+## Stop prod (keeps data)
+prod-down:
+	$(PROD_COMPOSE) down
 
-## Follow the launcher's logs
-demo-logs:
-	$(COMPOSE) logs -f
+## Follow prod's logs
+prod-logs:
+	$(PROD_COMPOSE) logs -f
 
-## Stop the launcher and delete its data
-demo-clean:
-	$(COMPOSE) down -v
+## Stop prod and delete its data
+prod-clean:
+	$(PROD_COMPOSE) down -v
+
+## Browser tests of sign-in, sign-up and mails against a running `make prod`
+prod-e2e:
+	$(call print_target_banner)
+	cd apps/web-mock && npm ci && npm run e2e:launcher

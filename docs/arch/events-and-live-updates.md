@@ -292,7 +292,7 @@ configuration; nothing else changes. DESIGN §12 does not list this endpoint yet
 | Shape | Event Broker topology | Storage backend plugin | Notes |
 |-------|-----------------------|------------------------|-------|
 | `dev`, `e2e` (`make run`, CI) | standalone, in-process | `cf-gears-sqlite-event-broker-plugin` | SQLite, matching `config/dev.yaml` |
-| Desktop (`make demo`, `docker`) | standalone, in-process | `cf-gears-postgres-event-broker-plugin` | in-process cluster provider (`cf-gears-standalone-cluster-plugin`) |
+| Desktop (`make demo`, `make prod`) | standalone, in-process | `cf-gears-postgres-event-broker-plugin` | in-process cluster provider (`cf-gears-standalone-cluster-plugin`) |
 | Kubernetes | cluster: ≥ 2 ingest, ≥ 2 delivery, dispatcher | Postgres (shared durable backend) | Cluster provider (Postgres or Kubernetes plugin); dispatcher affinity routing not built yet (constructorfabric/gears-rust#5552, constructorfabric/gears-rust#5701) |
 
 VoteHub-side settings (per gear `config`): outbox queue partitions; consumer parallelism;

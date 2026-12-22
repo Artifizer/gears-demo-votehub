@@ -34,11 +34,11 @@ while wiring are in [PLATFORM-GAPS.md](../PLATFORM-GAPS.md).
 | Gear / crate | crates.io package | Latest | Server | Wired in |
 |--------------|-------------------|--------|---------|----------|
 | AuthN Resolver | `cf-gears-authn-resolver` | 0.3.6 | linked (0.3.6) | 0 |
-| Static AuthN plugin (`dev`/`e2e` tokens) | `cf-gears-static-authn-plugin` | 0.4.5 | linked (0.4.5) | 0; the launcher uses OIDC since 6 |
+| Static AuthN plugin (`dev`/`e2e` tokens) | `cf-gears-static-authn-plugin` | 0.4.5 | linked (0.4.5) | 0; `make prod` uses OIDC since 6 |
 | OIDC AuthN plugin (Keycloak JWTs) | `cf-gears-oidc-authn-plugin` | 0.6.3 | linked (0.6.3) | 6 |
 | Account Management | `cf-gears-account-management` | 0.16.1 | linked (0.16.1) | 6 |
 | Account Management SDK (`vh-onboarding`) | `cf-gears-account-management-sdk` | 0.10.3 | pinned (0.10.3) | 6 |
-| Keycloak IdP plugin (AM) | `cf-gears-keycloak-idp-plugin` | 0.2.10 | linked (0.2.10), enabled in the launcher | 6 |
+| Keycloak IdP plugin (AM) | `cf-gears-keycloak-idp-plugin` | 0.2.10 | linked (0.2.10), enabled in `make prod` | 6 |
 | Static IdP plugin (echo; AM root bootstrap in `dev`/`e2e`) | `cf-gears-static-idp-plugin` | 0.1.28 | linked (0.1.28) | 4 — [PG-14](../PLATFORM-GAPS.md#pg-14) |
 | Tenant Resolver | `cf-gears-tenant-resolver` | 0.2.7 | linked (0.2.7) | 0 |
 | Static TR plugin (phase-0 stand-in) | `cf-gears-static-tr-plugin` | 0.2.5 | no: replaced in phase 6 | 0–5 |

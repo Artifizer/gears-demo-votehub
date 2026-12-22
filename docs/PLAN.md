@@ -82,7 +82,7 @@ apps/
 gears/                   VoteHub gears: access, elections, ballot-box, results, notifications,
                          methods, onboarding, licensing, product-admin
 libs/                    vh-gear-support: what the gears share
-config/                  dev.yaml, e2e.yaml, docker.yaml, demo-data.json
+config/                  dev.yaml, e2e.yaml, demo.yaml, docker.yaml, demo-data.json
 deploy/
   compose/               desktop launcher: postgres, keycloak (realm import), openbao,
                          mailpit + http receiver, server, web
@@ -106,11 +106,13 @@ Tasks:
 - [x] `AGENTS.md`: gear conventions (toolkit-contract `Api` + REST projection, canonical
       errors, secure ORM, ClientHub, outbox) and crate naming (`vh-*`)
 - [x] Cargo workspace (edition 2024, pinned toolchain, strict clippy, `unsafe_code = forbid`)
-- [x] `Gears.toml` with `dev`, `e2e`, `docker` environments; `apps/votehub-server` in sync
+- [x] `Gears.toml` with `dev`, `e2e`, `demo`, `docker` environments; `apps/votehub-server` in sync
       (`make gears-sync`)
 - [x] `make demo` brings up the desktop launcher: Postgres, Keycloak realm with demo
       users, OpenBao in dev mode, Mailpit, a small HTTP receiver that displays webhooks
-      (`deploy/compose`; the CI `demo` job starts it for every pull request)
+      (`deploy/compose`; the CI `launcher` job starts it for every pull request). Since then
+      it has two flavours: `make demo` (switch between the demo users) and `make prod`
+      (Keycloak)
 - [x] Makefile targets and CI: `lint`, `test`, `coverage`, `web-check`, `build`, `e2e`, `all`
       (`.github/workflows/ci.yml`)
 - [x] Make files as in gears-rust: driver `Makefile`, `votehub.mk`, `.gears-dna/gears.mk`
@@ -118,7 +120,7 @@ Tasks:
       (`cargo gears lint --dylint`), manifest, gears-sync, GTS; `deny.toml`,
       `.config/nextest.toml`
 
-**Done when** `make all` is green on a server with platform gears only, and `make demo`
+**Done when** `make all` is green on a server with platform gears only, and `make prod`
 serves the OpenAPI UI at `/cf/docs` and a Keycloak sign-in page.
 
 ## Phase 1 — `docs/PRD.md`
@@ -169,10 +171,10 @@ and what changes in later phases.
 ## Phase 4 — Platform gears (crates.io `cf-gears-*`)
 
 "Done" means pinned in `Cargo.toml`, linked into `votehub-server`, listed in every
-environment of `Gears.toml`, configured in `config/{dev,e2e,docker}.yaml`, and started
+environment of `Gears.toml`, configured in `config/{dev,e2e,demo,docker}.yaml`, and started
 by `make e2e` (which checks each gear's REST paths). End-to-end use (Keycloak sign-in,
 events between VoteHub gears) is the phase named in [`gears.md`](arch/gears.md) §1.
-Phase 6 took the static stand-ins out of the desktop launcher (`dev` and `e2e` keep them).
+`make prod` signs in with Keycloak since phase 6; `dev`, `e2e` and `demo` use static stand-ins.
 Gaps are in [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md).
 
 | Done | Gear | Use | When |
@@ -321,7 +323,7 @@ order above and their screens connected one by one.
 - [ ] Live-update e2e: a vote reaches the manager's chart within 2 s with no polling;
       audience rules per event type; secret elections stream turnout only.
 - [x] Sign-up e2e: self-registration, confirmation, reset, social (mock provider):
-      `apps/web-mock/e2e/launcher`, run by the CI `demo` job.
+      `apps/web-mock/e2e/launcher`, run by the CI `launcher` job.
 - [ ] Scenario e2e green on **both** shapes (desktop on every PR, Kubernetes nightly).
 - [ ] Helm umbrella chart; nightly run on kind with gears out of process; Event Broker and
       Flight Control replica failover.

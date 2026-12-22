@@ -1,7 +1,9 @@
-# VoteHub desktop launcher (ADR-0015, DESIGN §14): `make demo` from the repository root.
+# VoteHub desktop launcher (ADR-0015, DESIGN §14), from the repository root:
+#   make prod   this file: Keycloak signs users in
+#   make demo   with demo.yaml on top: one UI that switches between the demo users
 #
 # Everything binds to 127.0.0.1 and uses local-only default secrets; override them in
-# deploy/compose/.env (see .env.example). After the first `make demo` (images pulled,
+# deploy/compose/.env (see .env.example). After the first start (images pulled,
 # server built) it runs without internet access.
 name: votehub
 
@@ -58,7 +60,9 @@ services:
       KC_BOOTSTRAP_ADMIN_CLIENT_SECRET: ${KEYCLOAK_BOOTSTRAP_SECRET:-bootstrap-local}
       # Placeholders of the realm files.
       KEYCLOAK_PORT: ${KEYCLOAK_PORT:-8076}
-      VOTEHUB_WEB_PORT: ${VOTEHUB_WEB_PORT:-8078}
+      VOTEHUB_WEB_ORIGIN: http://localhost:${VOTEHUB_WEB_PORT:-8078}
+      VOTEHUB_DEV_ORIGIN: http://localhost:5173
+      PLATFORM_ADMIN_PASSWORD: votehub-demo
       REALM_ADMIN_CLIENT_SECRET: ${KEYCLOAK_REALM_ADMIN_SECRET:-realm-admin-local}
       ONBOARDING_CLIENT_SECRET: ${KEYCLOAK_ONBOARDING_SECRET:-onboarding-local}
       GITHUB_ENABLED: ${GITHUB_ENABLED:-false}

@@ -10,8 +10,9 @@ COPY apps/web-mock ./
 RUN npm run build
 
 FROM nginx:1.30.9-alpine
-ENV NGINX_ENVSUBST_FILTER="^(VOTEHUB_API_URL|OIDC_AUTHORITY|MAIL_URL)$" \
+ENV NGINX_ENVSUBST_FILTER="^(VOTEHUB_API_URL|SIGN_IN|OIDC_AUTHORITY|MAIL_URL)$" \
     VOTEHUB_API_URL=http://server:8077 \
+    SIGN_IN=keycloak \
     OIDC_AUTHORITY=http://localhost:8076/realms/votehub \
     MAIL_URL=
 COPY deploy/docker/web-nginx.conf.template /etc/nginx/templates/default.conf.template

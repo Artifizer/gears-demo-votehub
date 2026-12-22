@@ -1,12 +1,14 @@
 // Contents of the shell's three menus. Every shell renders them behind its own triggers.
 
+import { useQueryClient } from "@tanstack/react-query"
 import { Building2, Check, GitBranch, LogOut, Palette, UserCog } from "lucide-react"
 import type { ComponentProps } from "react"
 import { useNavigate } from "react-router"
 
 import { isMock } from "@/api/mode"
 import { PANEL_ICONS } from "@/app/nav"
-import { signOut } from "@/auth/auth"
+import { signInDemo, signOut, useAuth } from "@/auth/auth"
+import { DEMO_ACCOUNTS, webConfig } from "@/auth/config"
 import { MockBadge } from "@/components/common/mock-badge"
 import {
   DropdownMenuContent,
@@ -78,6 +80,43 @@ export function OrgMenu(placement: Placement) {
   )
 }
 
+/** Acts as another demo user, where the deployment signs users in without a password (`make demo`). */
+function SwitchUser() {
+  const auth = useAuth()
+  const queries = useQueryClient()
+  const navigate = useNavigate()
+  if (isMock("access") || webConfig().sign_in !== "demo" || auth.status !== "signed-in") return null
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger className="gap-2">
+        <UserCog className="size-4" />
+        Switch user
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="min-w-64">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Act as</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={auth.account.username}
+          onValueChange={(username) => {
+            // Nothing the previous user has read may show for the next one.
+            queries.clear()
+            signInDemo(username)
+            void navigate("/")
+          }}
+        >
+          {DEMO_ACCOUNTS.map((a) => (
+            <DropdownMenuRadioItem key={a.username} value={a.username}>
+              <span className="grid leading-tight">
+                <span>{a.name}</span>
+                <span className="text-xs text-muted-foreground">{a.about}</span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  )
+}
+
 export function UserMenu(placement: Placement) {
   const { user, roles, switchUser } = useSession()
   const { theme, setTheme } = useTheme()
@@ -93,6 +132,7 @@ export function UserMenu(placement: Placement) {
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
+        <SwitchUser />
         {PERSONAS.length > 0 && (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="gap-2">

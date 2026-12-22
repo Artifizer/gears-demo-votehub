@@ -158,11 +158,11 @@ serve the server: `keycloak-idp-plugin-realm-admin` for Account Management's plu
 
 | Configuration | AuthN plugin | Sign-in |
 |---------------|--------------|---------|
-| `config/docker.yaml` (launcher) | `oidc-authn-plugin` | Keycloak |
-| `config/dev.yaml`, `config/e2e.yaml` | `static-authn-plugin`, `mode: static_tokens` | one fixed token per demo user (`dev-<username>`); local addresses only |
+| `config/docker.yaml` (`make prod`) | `oidc-authn-plugin` | Keycloak |
+| `config/dev.yaml`, `config/e2e.yaml`, `config/demo.yaml` (`make demo`) | `static-authn-plugin`, `mode: static_tokens` | one fixed token per demo user (`dev-<username>`); local addresses only |
 
-Both plugins are linked; the lower `priority` wins. The launcher's static plugin has an
-empty token table, so it refuses everyone. The launcher's OIDC configuration:
+Both plugins are linked; the lower `priority` wins. In `make prod` the static plugin
+has an empty token table, so it refuses everyone. Its OIDC configuration:
 
 ```yaml
 oidc-authn-plugin:
@@ -193,7 +193,7 @@ generates the CA ([PG-12](../PLATFORM-GAPS.md#pg-12)).
   `/cf/openapi.json` and `/cf/docs` (no tokens involved); `every_shipped_config_parses` covers the gateway config.
 * API e2e (`testing/e2e/identity.py`, static tokens): no token and an unknown token are
   `401`; every demo user gets their own tenant, roles and groups.
-* UI e2e against the launcher (`make demo-e2e`): sign-in and sign-out with PKCE, sign-up
+* UI e2e against the launcher (`make prod-e2e`): sign-in and sign-out with PKCE, sign-up
   with the confirmation mail, an invitation, forgotten password, and a first social sign-in
   through the `social-demo` realm.
 * Not tested automatically: the lockout after 5 failures, expired tokens, GitHub and Google.

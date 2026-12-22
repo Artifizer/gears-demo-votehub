@@ -1,0 +1,25 @@
+# The demo flavour (`make demo`): what differs from the prod flavour (`make prod`).
+#
+# Never used alone: votehub.mk puts it on top of compose.yaml. The server reads
+# config/demo.yaml, which knows the demo users by fixed tokens, and the web UI offers a
+# list of them instead of a sign-in page. Anybody who reaches it can act as anybody, so it
+# stays on 127.0.0.1. Its data is its own: user ids differ from the ones Keycloak gives.
+name: votehub-demo
+
+services:
+  server:
+    environment:
+      VOTEHUB_CONFIG: /etc/votehub/demo.yaml
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+
+  web:
+    environment:
+      SIGN_IN: demo
+
+  # Nobody signs in with a password here.
+  keycloak:
+    profiles: [prod]
+  certs:
+    profiles: [prod]

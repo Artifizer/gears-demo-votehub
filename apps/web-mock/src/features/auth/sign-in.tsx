@@ -35,7 +35,7 @@ export function SignInPage() {
     return (
       <AuthLayout
         title="Choose a demo user"
-        description="This development server has no identity provider. make demo starts one with real sign-in."
+        description="No password needed. Switch to another user at any time in the menu with your name."
         footer={footer}
       >
         <ul className="-mx-2">

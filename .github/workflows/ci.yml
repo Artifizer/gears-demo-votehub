@@ -1,7 +1,7 @@
 name: CI
 
 # Same targets as `make all` (`make ci` from .gears-dna/gears.mk plus votehub.mk; GTS
-# checks run in gts-validation.yml), plus the desktop launcher brought up with `make demo`.
+# checks run in gts-validation.yml), plus the desktop launcher brought up with `make prod` and `make demo`.
 
 on:
   pull_request:
@@ -116,14 +116,14 @@ jobs:
           node-version: 22
       - run: make web-check
 
-  demo:
-    name: desktop launcher (make demo)
+  launcher:
+    name: desktop launcher (make prod, make demo)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start the launcher
-        run: make demo
+        run: make prod
       - name: Web UI (index and a client-side route)
         run: |
           curl -fsS http://localhost:8078/ | grep -q '<div id="root"'
@@ -150,10 +150,17 @@ jobs:
       - name: Sign-in, sign-up, mails and social login in a browser
         run: |
           npx --yes "playwright@$(node -p 'require("./apps/web-mock/package-lock.json").packages["node_modules/@playwright/test"].version')" install --with-deps chromium
-          make demo-e2e
+          make prod-e2e
+      - name: The demo flavour (no Keycloak, the demo users are known by fixed tokens)
+        run: |
+          make demo
+          curl -fsS http://localhost:8078/config.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["sign_in"] == "demo"'
+          curl -fsS -H 'Authorization: Bearer dev-nb.voter1' http://localhost:8078/cf/access/v1/me -o /dev/null
       - name: Logs
         if: failure()
-        run: docker compose -f deploy/compose/compose.yaml logs --no-color
+        run: |
+          docker compose -f deploy/compose/compose.yaml logs --no-color
+          docker compose -f deploy/compose/compose.yaml -f deploy/compose/demo.yaml logs --no-color
       - name: Stop
         if: always()
-        run: make demo-clean
+        run: make demo-clean prod-clean

@@ -28,7 +28,7 @@ export interface DemoAccount {
   about: string
 }
 
-/** Users of config/demo-data.json that the development server accepts as `dev-<username>`. */
+/** Users of config/demo-data.json that config/demo.yaml and dev.yaml accept as `dev-<username>`. */
 export const DEMO_ACCOUNTS: DemoAccount[] = [
   { username: "nb.admin", name: "Tara Allen", email: "tara.allen@northbridge.example", about: "Tenant admin · Northbridge University" },
   { username: "nb.manager", name: "Marcus Okafor", email: "marcus.okafor@northbridge.example", about: "Election manager · Northbridge University" },

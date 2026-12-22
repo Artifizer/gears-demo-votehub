@@ -1,4 +1,4 @@
-// Real sign-in in the desktop launcher (`make demo`): Keycloak, its emails in Mailpit,
+// Real sign-in in the desktop launcher (`make prod`): Keycloak, its emails in Mailpit,
 // self-registration, an invitation, a password reset and a social account.
 
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"

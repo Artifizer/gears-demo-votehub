@@ -56,7 +56,9 @@ attribution. CI runs the same check on every commit of a pull request
   `make gears-run`/`gears-build ENV=<env>` generate a server from `Gears.toml`, and new
   gears start from `cargo gears generate gear`.
 * `make run` starts `votehub-server` with `config/dev.yaml` (SQLite, no Docker);
-  `make demo` starts the desktop launcher (`deploy/compose`).
+  the desktop launcher (`deploy/compose`) has two flavours: `make demo` (one UI that
+  switches between the demo users, `config/demo.yaml`) and `make prod` (Keycloak sign-in,
+  isolated tenants, `config/docker.yaml`).
 * Platform gears come from crates.io (`cf-gears-*`), pinned in `[workspace.dependencies]`.
   Never point a dependency at the local `.gears-rust` checkout in a commit.
 

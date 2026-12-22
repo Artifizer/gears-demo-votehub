@@ -114,7 +114,7 @@ gears:
 
   # ---- Platform gears wired in phase 4 (docs/arch/gears.md §1) ----
   # Identity and access. Without Keycloak the static tokens win (lowest priority); the
-  # OIDC AuthN plugin decides in the launcher (config/docker.yaml).
+  # OIDC AuthN plugin decides in `make prod` (config/docker.yaml).
   oidc-authn-plugin:
     config:
       vendor: "constructorfabric"
