@@ -80,7 +80,7 @@ export function OrgMenu(placement: Placement) {
   )
 }
 
-/** Acts as another demo user, where the deployment signs users in without a password (`make demo`). */
+/** Acts as another demo user, where the deployment signs users in without a password (`make demo-switch`). */
 function SwitchUser() {
   const auth = useAuth()
   const queries = useQueryClient()

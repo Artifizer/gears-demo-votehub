@@ -1,5 +1,5 @@
 // Who is signed in: Keycloak through OIDC with PKCE (oidc-client-ts), or one of the
-// demo users (`make demo`, development). Tokens stay in this tab (session storage).
+// demo users (`make demo-switch`, development). Tokens stay in this tab (session storage).
 
 import { ErrorResponse, User, UserManager, WebStorageStateStore } from "oidc-client-ts"
 import { useSyncExternalStore } from "react"

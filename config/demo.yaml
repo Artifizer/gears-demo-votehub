@@ -1,4 +1,4 @@
-# Demo flavour of the desktop launcher (`make demo`, deploy/compose/demo.yaml): one UI that
+# `make demo-switch` (deploy/compose/demo-switch.yaml): one UI that
 # switches between the demo users. It is config/docker.yaml with the identity of
 # config/dev.yaml: fixed tokens instead of Keycloak. Never use it on a reachable address.
 # Secrets come from the environment, never from this file:

@@ -108,11 +108,11 @@ Tasks:
 - [x] Cargo workspace (edition 2024, pinned toolchain, strict clippy, `unsafe_code = forbid`)
 - [x] `Gears.toml` with `dev`, `e2e`, `demo`, `docker` environments; `apps/votehub-server` in sync
       (`make gears-sync`)
-- [x] `make demo` brings up the desktop launcher: Postgres, Keycloak realm with demo
+- [x] `make demo-accounts` brings up the desktop launcher: Postgres, Keycloak realm with demo
       users, OpenBao in dev mode, Mailpit, a small HTTP receiver that displays webhooks
       (`deploy/compose`; the CI `launcher` job starts it for every pull request). Since then
-      it has two flavours: `make demo` (switch between the demo users) and `make prod`
-      (Keycloak)
+      it has three setups: `make demo-switch` (switch between the demo users),
+      `make demo-accounts` (Keycloak) and `make prod` (Keycloak, no users)
 - [x] Makefile targets and CI: `lint`, `test`, `coverage`, `web-check`, `build`, `e2e`, `all`
       (`.github/workflows/ci.yml`)
 - [x] Make files as in gears-rust: driver `Makefile`, `votehub.mk`, `.gears-dna/gears.mk`
@@ -120,8 +120,8 @@ Tasks:
       (`cargo gears lint --dylint`), manifest, gears-sync, GTS; `deny.toml`,
       `.config/nextest.toml`
 
-**Done when** `make all` is green on a server with platform gears only, and `make prod`
-serves the OpenAPI UI at `/cf/docs` and a Keycloak sign-in page.
+**Done when** `make all` is green on a server with platform gears only, and
+`make demo-accounts` serves the OpenAPI UI at `/cf/docs` and a Keycloak sign-in page.
 
 ## Phase 1 — `docs/PRD.md`
 
@@ -174,7 +174,7 @@ and what changes in later phases.
 environment of `Gears.toml`, configured in `config/{dev,e2e,demo,docker}.yaml`, and started
 by `make e2e` (which checks each gear's REST paths). End-to-end use (Keycloak sign-in,
 events between VoteHub gears) is the phase named in [`gears.md`](arch/gears.md) §1.
-`make prod` signs in with Keycloak since phase 6; `dev`, `e2e` and `demo` use static stand-ins.
+`make demo-accounts` and `make prod` sign in with Keycloak since phase 6; `dev`, `e2e` and `demo` use static stand-ins.
 Gaps are in [`PLATFORM-GAPS.md`](PLATFORM-GAPS.md).
 
 | Done | Gear | Use | When |

@@ -29,7 +29,8 @@ same ToolKit contracts.
 
 Chosen option 1, following gears-rust's deployment profiles (toolkit-oop ADR-0001):
 
-* **Desktop**: `make prod` (Docker Compose; `make demo` is the same without Keycloak, with
+* **Desktop**: `make prod` (Docker Compose; `make demo-accounts` adds demo users, and
+  `make demo-switch` replaces Keycloak with
   a switch between the demo users): Postgres, Keycloak (realm import + seed),
   OpenBao, Mailpit + HTTP receiver, `votehub-server` (all gears in-process), web (nginx).
 * **Kubernetes**: umbrella Helm chart `votehub` → platform charts (Flight Control, IAM,

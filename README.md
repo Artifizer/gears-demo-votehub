@@ -4,46 +4,142 @@ VoteHub is the demo application for
 [Gears Platform 1.0](https://github.com/constructorfabric/gears-rust/issues/6713): online
 voting for organizations, built from gears.
 
-## Run the demo
+## Choose a setup
 
-You need Docker with Compose, running, and `make`. From the repository root:
+| Setup | Users | Sign-in | Web UI |
+|-------|-------|---------|--------|
+| [`make demo-switch`](#demo-switch-one-window-any-user) | demo users | none: switch between users in the menu | <http://localhost:8058> |
+| [`make demo-accounts`](#demo-accounts-every-user-signs-in) | demo users | each user has an account and a password | <http://localhost:8068> |
+| [`make prod`](#prod-an-empty-votehub) | only the ones you create | accounts, with passwords nobody knows in advance | <http://localhost:8078> |
+| [DigitalOcean](deploy/digitalocean/README.md) | as `make prod` | as `make prod`, on the internet at your domain | `https://<your-domain>` |
 
-```bash
-make demo
-```
+The first three run on your computer, need Docker with Compose and `make`, and can be
+reached from this computer only. Each has its own data and its own ports, so they can run at
+the same time. The first start compiles the server, so it takes much longer than later ones.
 
-`make demo` is the quick way to look around: one UI in which you act as any demo user,
-without passwords. `make prod` runs the same VoteHub with real sign-in instead (see below).
-
-This builds the server and the web UI, starts them with everything they depend on, and
-returns when all services are healthy. The first build compiles the server, so it takes
-much longer than later ones. Then open <http://localhost:8068>.
+Every setup has the same commands:
 
 | Command | What it does |
 |---------|--------------|
-| `make demo` | Starts the demo; run it again to rebuild after a change |
-| `make demo-logs` | Follows the logs |
-| `make demo-down` | Stops the demo and keeps its data |
-| `make demo-clean` | Stops the demo and **deletes its data** |
-
-To act as someone else, open the menu with your name and select **Switch user**. The server
-applies the roles and the organization of that user, as if they had signed in. Users you
-invite and organizations you create are saved, but only the demo users can be switched to.
+| `make <setup>` | Starts it and waits until it is healthy; run it again after a code change |
+| `make <setup>-logs` | Follows the logs |
+| `make <setup>-down` | Stops it and keeps its data |
+| `make <setup>-clean` | Stops it and **deletes its data** |
 
 Screens with a `MOCK` badge show sample data; the rest use the real server.
 
-## Run with real sign-in
+## Demo-switch: one window, any user
 
-```bash
-make prod
-```
+For looking around: act as any demo user, without passwords.
 
-Users sign in through Keycloak and see only their own organization. It has the same
-commands (`make prod-logs`, `prod-down`, `prod-clean`), its own data and its own ports:
-8073–8078, where the demo has 8063–8068. Both can run at the same time.
+### Set up
 
-1. Open <http://localhost:8078> and select **Sign in**.
-2. On the Keycloak page, enter a username from the table and the password `votehub-demo`.
+1. Run `make demo-switch`.
+2. Open <http://localhost:8058> and choose a user from the [list](#demo-users).
+3. To act as someone else, open the menu with your name and select **Switch user**.
+
+The server applies the roles and the organization of that user, as if they had signed in.
+Users you invite and organizations you create are saved, but only the demo users can be
+switched to.
+
+### Troubleshoot
+
+* **Reset a password**: there are none, also not for the administrator, `platform.admin`.
+* **Start over with fresh demo data**: `make demo-switch-clean`, then `make demo-switch`.
+* Anything else: see [every setup](#every-setup).
+
+## Demo-accounts: every user signs in
+
+For trying sign-in, invitations and separate organizations: the same demo users, but each
+signs in through Keycloak and sees only their own organization.
+
+### Set up
+
+1. Run `make demo-accounts`.
+2. Open <http://localhost:8068> and select **Sign in**.
+3. Enter a username from the [list](#demo-users) and the password `votehub-demo`.
+
+To change users, open the menu with your name, select **Sign out**, and sign in again. To use
+two users at once, open the second one in a private window or another browser profile.
+
+You can also use an account of your own:
+
+* **New organization**: select **Create an organization** on the sign-in page, then open
+  the confirmation mail in Mailpit (<http://localhost:8065>), which catches all mail.
+* **Social account**: select **Continue with Demo social account** and sign in as
+  `olive.octo` / `votehub-demo`.
+
+### Troubleshoot
+
+* **`platform.admin` cannot sign in**: `make demo-accounts-reset-password` prints a new
+  one-time password. It also lifts the lock after too many wrong passwords.
+* **Another user forgot the password**: select **Forgot password?** on the sign-in page; the
+  mail is in Mailpit.
+* **Start over with fresh demo data**: `make demo-accounts-clean`, then `make demo-accounts`.
+* Anything else: see [every setup](#every-setup).
+
+## Prod: an empty VoteHub
+
+VoteHub as you would run it for real: no demo users or organizations, and no password that
+is written down in this repository. It listens on `localhost`; to put it on the internet,
+follow the [DigitalOcean guide](deploy/digitalocean/README.md), which adds HTTPS, backups
+and updates to the same setup.
+
+### Set up
+
+1. Run `make prod`. The first start creates `deploy/compose/.env.prod` with generated
+   passwords for the databases and Keycloak. **Keep a copy of this file**: the data cannot be
+   opened without it.
+2. Register the platform administrator:
+
+   ```bash
+   make prod-admin
+   ```
+
+   It asks for an email address and a name, and prints a one-time password. Until you do
+   this, nobody can sign in as the administrator.
+3. Open <http://localhost:8078>, sign in as `platform.admin` or with the email address, and
+   choose your own password.
+4. Create the first organization: sign out and select **Create an organization** on the
+   sign-in page. Its administrator then invites the users.
+
+Mail (confirmations, invitations) waits in Mailpit, <http://localhost:8075>, until you set a
+mail provider: fill in the `SMTP_` settings in `.env.prod` and run `make prod` again. The
+file also holds the settings for GitHub and Google sign-in, which must be there before the
+first start; `make prod-env` creates the file without starting VoteHub.
+
+### Troubleshoot
+
+* **The administrator forgot the password or is locked out**: run
+
+  ```bash
+  make prod-reset-password
+  ```
+
+  It prints a new one-time password and ends the open sessions. It needs no old password,
+  only access to Docker on this computer.
+* **The administrator changes**: run `make prod-admin` again and enter the new person. The
+  old password and sessions stop working. There is one platform administrator at a time.
+* **Another user forgot the password**: select **Forgot password?** on the sign-in page.
+  Without a mail provider, the mail is in Mailpit.
+* **`.env.prod` is missing**: restore your copy. Without one the data is lost to VoteHub, and
+  `make prod` explains how to delete it and start over.
+* **`password authentication failed` in the log**: a generated password in `.env.prod` was
+  changed after the first start. Set it back.
+* Anything else: see [every setup](#every-setup).
+
+## Every setup
+
+* **`port is already allocated`**: another program uses the port. Stop it, or choose another
+  port as the [launcher guide](deploy/compose/README.md#settings) describes.
+* **The start fails or a service is `unhealthy`**: `make <setup>-logs` shows why.
+* **`incompatible_with_baseline` in the server's log**: the saved data was written by an
+  older version that this one cannot read. If you do not need it, run `make <setup>-clean`,
+  which **deletes it**, and start again.
+* **Webhooks fail after a restart**: their secrets are kept in memory only. Rotate the
+  secret of each webhook.
+
+## Demo users
 
 | Username | Name | Organization | Roles |
 |----------|------|--------------|-------|
@@ -63,38 +159,12 @@ What each role is for:
 * **tenant admin**: manages an organization's users, groups, faculties, roles and license.
 * **product admin**: administers the platform across organizations.
 
-**To switch users**, open the menu with your name, select **Sign out**, and sign in again.
-**To use two users at once**, open the second one in a private window or another browser
-profile.
-
-You can also use an account of your own:
-
-* **New organization**: select **Create an organization** on the sign-in page, then open
-  the confirmation mail in Mailpit (<http://localhost:8075>), which catches the demo's
-  mail locally.
-* **Social account**: select **Continue with Demo social account** and sign in as
-  `olive.octo` / `votehub-demo`.
-
-These accounts and passwords are for the local demo only.
-
-### If sign-in fails
-
-If VoteHub was first started before phase 6, its saved Keycloak data is out of date. Reset
-it with `make prod-clean`, which **deletes all its local data**, then run `make prod`.
-
-## Deploy it
-
-| Where | What you get | Guide |
-|-------|--------------|-------|
-| Your computer | `make demo` and `make prod`, as above | [deploy/compose](deploy/compose/README.md) |
-| DigitalOcean | One Droplet with your domain, HTTPS and no demo users | [deploy/digitalocean](deploy/digitalocean/README.md) |
-
-[deploy/README.md](deploy/README.md) compares them and explains what they share.
-
 ## More
 
-* [Launcher guide](deploy/compose/README.md): all services of `make demo` and `make prod`,
-  administrator logins, ports and passwords
+* [Deployments](deploy/README.md): how the setups are built, and the images they share
+* [Launcher guide](deploy/compose/README.md): the services, ports and settings of the setups
+  on your computer
+* [DigitalOcean guide](deploy/digitalocean/README.md)
 * [Plan](docs/PLAN.md), [requirements](docs/PRD.md), [design](docs/DESIGN.md) and
   [decisions](docs/ADR/README.md)
 * [Rules for contributors](AGENTS.md)

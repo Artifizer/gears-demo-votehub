@@ -1,9 +1,9 @@
-// Real sign-in in the desktop launcher (`make prod`): Keycloak, its emails in Mailpit,
+// Real sign-in in the desktop launcher (`make demo-accounts`): Keycloak, its emails in Mailpit,
 // self-registration, an invitation, a password reset and a social account.
 
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
 
-const MAIL = process.env.MAIL_URL ?? "http://localhost:8075"
+const MAIL = process.env.MAIL_URL ?? "http://localhost:8065"
 const stamp = Date.now().toString(36)
 const PASSWORD = "votehub-demo"
 const NEW_PASSWORD = "a-long-demo-password"

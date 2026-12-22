@@ -1,4 +1,4 @@
-// The demo flavour (`make demo`): one UI that switches between the demo users.
+// The demo flavour (`make demo-switch`): one UI that switches between the demo users.
 
 import { expect, test } from "@playwright/test"
 

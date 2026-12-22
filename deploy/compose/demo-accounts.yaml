@@ -1,0 +1,11 @@
+# `make demo-accounts`: what differs from compose.yaml, on top of which it runs.
+#
+# The same sign-in as prod, with the demo users of config/demo-data.json. Their password is
+# public in this repository, so it stays on 127.0.0.1.
+name: votehub-demo-accounts
+
+services:
+  keycloak:
+    volumes:
+      # A second realm that plays the provider of the social sign-in.
+      - ./keycloak/social-demo-realm.json:/opt/keycloak/data/import/social-demo-realm.json:ro

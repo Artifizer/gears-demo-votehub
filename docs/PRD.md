@@ -555,7 +555,7 @@ For the demo (gears-rust#6713):
 | Results after a Results Engine restart | equal to Ballot Box's count, every run |
 | Secret-ballot and tenant-isolation leak tests | 0 findings |
 | Platform gaps found | each filed upstream and linked from `docs/arch/gears.md` |
-| Time for a new developer from clone to `make demo` | ≤ 30 minutes |
+| Time for a new developer from clone to `make demo-switch` | ≤ 30 minutes |
 
 For the product, were it run as a service: activation (new accounts that open an
 election within 24 h) ≥ 40%; median time from sign-up to first open election ≤ 5 min;

@@ -1,7 +1,8 @@
 # VoteHub on DigitalOcean
 
 One Droplet runs everything: the web UI, the server, Keycloak and PostgreSQL, behind HTTPS.
-Unlike [`make prod`](../compose/README.md) it has no demo users and every password is generated.
+It is [`make prod`](../compose/README.md) with a domain, HTTPS, backups and updates: no demo
+users, and every password is generated.
 
 You need a DigitalOcean account, a domain whose DNS you can edit, and an account with a
 mail provider. DigitalOcean [blocks SMTP ports 25, 465 and 587](https://docs.digitalocean.com/support/why-is-smtp-blocked/)
@@ -62,8 +63,16 @@ It asks for an email address and a name, then prints a one-time password. Sign i
 `https://<your-domain>` as `platform.admin` or with the email address; VoteHub asks for a new
 password.
 
-There is one platform administrator. Run the command again to reset a lost password or to
-hand the account to someone else: the old password stops working and its sessions end.
+Until you do this, nobody can sign in as the administrator. There is one platform
+administrator at a time: to hand the account to someone else, run the command again. The old
+password stops working and its sessions end.
+
+If the administrator loses the password or is locked out, this prints a new one-time password:
+
+```bash
+deploy/digitalocean/votehub.sh reset-password
+```
+
 Everybody else needs no command: an organization signs up with **Create an organization**,
 and its administrator invites the users.
 
@@ -97,7 +106,7 @@ deploy/digitalocean/votehub.sh restore /var/backups/votehub/<file>.sql.gz
 
 Run `git checkout main` before the next update.
 
-## Look after it
+## Look after it and troubleshoot
 
 | Command | What it does |
 |---------|--------------|
@@ -125,6 +134,5 @@ Run `git checkout main` before the next update.
 |------|---------|
 | `votehub.sh` | Every command of this guide; without arguments it lists them |
 | `.env.example` | The settings; `votehub.sh setup` copies it to `.env` and fills in the passwords |
-| `compose.yaml` | What differs from the launcher's [`compose.yaml`](../compose/compose.yaml), on top of which it runs |
+| `compose.yaml` | What differs from `make prod`'s [`compose.yaml`](../compose/compose.yaml), on top of which it runs |
 | `Caddyfile` | The public entrance: HTTPS, and which paths reach the web UI and Keycloak |
-| `no-demo-data.json` | Replaces the demo organizations with none |

@@ -28,7 +28,7 @@ Platform 1.0). Start with [docs/PLAN.md](docs/PLAN.md), then
 4. Never commit to `main` directly: work on a branch. Do not push or open a pull
    request unless the maintainer asks for it.
 5. Never commit the local reference checkouts (`.des`, `.gears-rust`), secrets, or
-   `.env` files.
+   `.env` files (`deploy/compose/demo-*.env` hold public demo values only).
 
 Enforcement: `make hooks` installs [`tools/git-hooks/commit-msg`](tools/git-hooks/commit-msg),
 which rejects a commit without a sign-off, with a malformed message, or with AI-tool
@@ -56,10 +56,11 @@ attribution. CI runs the same check on every commit of a pull request
   `make gears-run`/`gears-build ENV=<env>` generate a server from `Gears.toml`, and new
   gears start from `cargo gears generate gear`.
 * `make run` starts `votehub-server` with `config/dev.yaml` (SQLite, no Docker);
-  the desktop launcher (`deploy/compose`) has two flavours: `make demo` (one UI that
-  switches between the demo users, `config/demo.yaml`, ports 8063-8068) and `make prod`
-  (Keycloak sign-in, isolated tenants, `config/docker.yaml`, ports 8073-8078). They run
-  side by side. Deployments are described in `deploy/README.md`.
+  the desktop launcher (`deploy/compose`) has three setups that run side by side:
+  `make demo-switch` (demo users without passwords, `config/demo.yaml`, ports 8053-8058),
+  `make demo-accounts` (demo users with Keycloak sign-in, 8063-8068) and `make prod` (no
+  users, generated passwords, 8073-8078; both `config/docker.yaml`). `deploy/README.md`
+  describes all deployments. Never give a secret a default in `deploy/compose/compose.yaml`.
 * Platform gears come from crates.io (`cf-gears-*`), pinned in `[workspace.dependencies]`.
   Never point a dependency at the local `.gears-rust` checkout in a commit.
 

@@ -110,7 +110,7 @@ context-tenant field ([PG-17](../PLATFORM-GAPS.md#pg-17)).
 
 `deploy/compose/keycloak/votehub-realm.json`, imported by the launcher
 (`deploy/compose/compose.yaml`: `quay.io/keycloak/keycloak:26.8.4`,
-`start-dev --import-realm`, port 8076, SMTP to Mailpit):
+`start --import-realm`, port 8076, SMTP to Mailpit):
 
 ```json
 {
@@ -148,7 +148,7 @@ A second mapper adds the audience `votehub-api`, which the server requires. The 
 user profile adds `tenant_id` and `user_type`, both viewable and editable by admins only.
 The login theme is `themes/votehub`. The realm file contains one person,
 `platform.admin`; the other demo users are created through Account Management
-([compose README](../../deploy/compose/README.md#demo-users)). Two confidential clients
+([README](../../README.md#demo-users)). Two confidential clients
 serve the server: `keycloak-idp-plugin-realm-admin` for Account Management's plugin and
 `votehub-onboarding`, which may manage users only. Their secrets come from the environment.
 
@@ -158,10 +158,10 @@ serve the server: `keycloak-idp-plugin-realm-admin` for Account Management's plu
 
 | Configuration | AuthN plugin | Sign-in |
 |---------------|--------------|---------|
-| `config/docker.yaml` (`make prod`) | `oidc-authn-plugin` | Keycloak |
-| `config/dev.yaml`, `config/e2e.yaml`, `config/demo.yaml` (`make demo`) | `static-authn-plugin`, `mode: static_tokens` | one fixed token per demo user (`dev-<username>`); local addresses only |
+| `config/docker.yaml` (`make prod`, `make demo-accounts`) | `oidc-authn-plugin` | Keycloak |
+| `config/dev.yaml`, `config/e2e.yaml`, `config/demo.yaml` (`make demo-switch`) | `static-authn-plugin`, `mode: static_tokens` | one fixed token per demo user (`dev-<username>`); local addresses only |
 
-Both plugins are linked; the lower `priority` wins. In `make prod` the static plugin
+Both plugins are linked; the lower `priority` wins. With `config/docker.yaml` the static plugin
 has an empty token table, so it refuses everyone. Its OIDC configuration:
 
 ```yaml
@@ -193,7 +193,7 @@ generates the CA ([PG-12](../PLATFORM-GAPS.md#pg-12)).
   `/cf/openapi.json` and `/cf/docs` (no tokens involved); `every_shipped_config_parses` covers the gateway config.
 * API e2e (`testing/e2e/identity.py`, static tokens): no token and an unknown token are
   `401`; every demo user gets their own tenant, roles and groups.
-* UI e2e against the launcher (`make prod-e2e`): sign-in and sign-out with PKCE, sign-up
+* UI e2e against the launcher (`make demo-accounts-e2e`): sign-in and sign-out with PKCE, sign-up
   with the confirmation mail, an invitation, forgotten password, and a first social sign-in
   through the `social-demo` realm.
 * Not tested automatically: the lockout after 5 failures, expired tokens, GitHub and Google.

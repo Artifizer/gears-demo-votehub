@@ -121,7 +121,7 @@
       "email": "platform.admin@votehub.example",
       "firstName": "Paul",
       "lastName": "Adams",
-      "enabled": true,
+      "enabled": "${PLATFORM_ADMIN_ENABLED}",
       "emailVerified": true,
       "attributes": {
         "tenant_id": [

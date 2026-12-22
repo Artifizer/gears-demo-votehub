@@ -1,7 +1,7 @@
 name: CI
 
 # Same targets as `make all` (`make ci` from .gears-dna/gears.mk plus votehub.mk; GTS
-# checks run in gts-validation.yml), plus the desktop launcher brought up with `make prod` and `make demo`.
+# checks run in gts-validation.yml), plus the three setups of the desktop launcher.
 
 on:
   pull_request:
@@ -117,50 +117,55 @@ jobs:
       - run: make web-check
 
   launcher:
-    name: desktop launcher (make prod, make demo)
+    name: desktop launcher (demo-accounts, demo-switch, prod)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start the launcher
-        run: make prod
+        run: make demo-accounts
       - name: Web UI (index and a client-side route)
         run: |
-          curl -fsS http://localhost:8078/ | grep -q '<div id="root"'
-          curl -fsS http://localhost:8078/some/client/route | grep -q '<div id="root"'
+          curl -fsS http://localhost:8068/ | grep -q '<div id="root"'
+          curl -fsS http://localhost:8068/some/client/route | grep -q '<div id="root"'
       - name: OpenAPI UI and spec through the server
         run: |
-          curl -fsS http://localhost:8077/cf/docs -o /dev/null
-          curl -fsS http://localhost:8077/cf/openapi.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["info"]["title"] == "VoteHub API"'
-          python3 testing/e2e/smoke.py --url http://localhost:8077 --public-only
+          curl -fsS http://localhost:8067/cf/docs -o /dev/null
+          curl -fsS http://localhost:8067/cf/openapi.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["info"]["title"] == "VoteHub API"'
+          python3 testing/e2e/smoke.py --url http://localhost:8067 --public-only
       - name: Keycloak realm and sign-in page
         run: |
-          for i in $(seq 1 60); do curl -fsS http://localhost:8076/realms/votehub/.well-known/openid-configuration -o /dev/null && break; sleep 2; done
-          curl -fsS http://localhost:8076/realms/votehub/.well-known/openid-configuration | python3 -c 'import json,sys; assert json.load(sys.stdin)["issuer"].endswith("/realms/votehub")'
-          curl -fsS -o /dev/null "http://localhost:8076/realms/votehub/protocol/openid-connect/auth?client_id=votehub-web&response_type=code&scope=openid&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fcallback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+          for i in $(seq 1 60); do curl -fsS http://localhost:8066/realms/votehub/.well-known/openid-configuration -o /dev/null && break; sleep 2; done
+          curl -fsS http://localhost:8066/realms/votehub/.well-known/openid-configuration | python3 -c 'import json,sys; assert json.load(sys.stdin)["issuer"].endswith("/realms/votehub")'
+          curl -fsS -o /dev/null "http://localhost:8066/realms/votehub/protocol/openid-connect/auth?client_id=votehub-web&response_type=code&scope=openid&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fcallback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
       - name: Mailpit, receiver, OpenBao
         run: |
-          curl -fsS http://localhost:8075/api/v1/info -o /dev/null
-          curl -fsS -X POST -d '{"ping":true}' http://localhost:8074/ci -o /dev/null
-          curl -fsS http://localhost:8074/requests | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["path"] == "/ci"'
-          curl -fsS http://localhost:8073/v1/sys/health -o /dev/null
+          curl -fsS http://localhost:8065/api/v1/info -o /dev/null
+          curl -fsS -X POST -d '{"ping":true}' http://localhost:8064/ci -o /dev/null
+          curl -fsS http://localhost:8064/requests | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["path"] == "/ci"'
+          curl -fsS http://localhost:8063/v1/sys/health -o /dev/null
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Sign-in, sign-up, mails and social login in a browser
         run: |
           npx --yes "playwright@$(node -p 'require("./apps/web-mock/package-lock.json").packages["node_modules/@playwright/test"].version')" install --with-deps chromium
-          make prod-e2e
-      - name: The demo flavour next to prod (no Keycloak, the demo users are known by fixed tokens)
+          make demo-accounts-e2e
+      - name: demo-switch (no Keycloak, the demo users are known by fixed tokens)
         run: |
-          make demo
-          curl -fsS http://localhost:8068/config.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["sign_in"] == "demo"'
-          curl -fsS -H 'Authorization: Bearer dev-nb.voter1' http://localhost:8068/cf/access/v1/me -o /dev/null
+          make demo-switch
+          curl -fsS http://localhost:8058/config.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["sign_in"] == "demo"'
+          curl -fsS -H 'Authorization: Bearer dev-nb.voter1' http://localhost:8058/cf/access/v1/me -o /dev/null
+          make demo-switch-down
+      - name: prod (no users until the administrator is registered)
+        run: |
+          make prod
+          if make prod-reset-password; then echo "::error::an administrator exists before prod-admin"; exit 1; fi
+          printf 'admin@example.com\nAda\nAdmin\n' | make prod-admin
+          make prod-reset-password
       - name: Logs
         if: failure()
-        run: |
-          docker compose -f deploy/compose/compose.yaml logs --no-color
-          docker compose -f deploy/compose/compose.yaml -f deploy/compose/demo.yaml logs --no-color
+        run: for p in votehub-demo-accounts votehub-demo-switch votehub-prod; do docker compose -p "$p" logs --no-color; done
       - name: Stop
         if: always()
-        run: make demo-clean prod-clean
+        run: make demo-accounts-clean demo-switch-clean prod-clean

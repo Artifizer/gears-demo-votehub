@@ -6,8 +6,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 here=deploy/digitalocean
 env_file=$here/.env
 backups=${VOTEHUB_BACKUPS:-/var/backups/votehub}
-# Fixed by the realm file and by config/docker.yaml, which gives this user product_admin.
-admin_id=00000000-7668-5b42-9538-61646d696e00
 
 usage() {
   cat <<TEXT
@@ -16,6 +14,7 @@ Usage: $here/votehub.sh <command>
   setup             Install Docker, add swap and create $env_file
   start             Start VoteHub, or apply changed settings
   platform-admin    Register the platform administrator, or replace them
+  reset-password    Give the platform administrator a new one-time password
   update            Get the new version, back up and restart
   backup            Save the databases to $backups
   restore <file>    Replace the databases with a backup
@@ -95,33 +94,8 @@ start() {
 }
 
 platform_admin() {
-  local email first last password
-  read -rp "Email: " email
-  read -rp "First name: " first
-  read -rp "Last name: " last
-  [[ $email == ?*@?*.?* ]] || die "'$email' is not an email address"
-  if [ -z "$first" ] || [ -z "$last" ]; then die "the name is missing"; fi
-  password=$(openssl rand -hex 12)
-  # The password must be changed at the first sign-in; open sessions of a predecessor end.
-  compose exec -T keycloak bash -s -- "$admin_id" "$email" "$first" "$last" "$password" <<'KEYCLOAK'
-set -euo pipefail
-export KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD
-config=$(mktemp)
-trap 'rm -f "$config"' EXIT
-kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config "$config" </dev/null; }
-kcadm config credentials --server http://localhost:8076 --realm master --user admin
-kcadm update "users/$1" -r votehub -s "email=$2" -s emailVerified=true \
-  -s "firstName=$3" -s "lastName=$4" -s enabled=true
-kcadm set-password -r votehub --userid "$1" --new-password "$5" --temporary
-kcadm create "users/$1/logout" -r votehub
-KEYCLOAK
-  cat <<TEXT
-
-Platform administrator registered.
-  Sign in at   https://$(domain)
-  Username     platform.admin (or $email)
-  Password     $password   (asks for a new one at the first sign-in)
-TEXT
+  VOTEHUB_VERSION=$(git rev-parse HEAD) deploy/compose/platform-admin.sh "$1" "https://$(domain)" \
+    docker compose --env-file "$env_file" -f deploy/compose/compose.yaml -f "$here/compose.yaml"
 }
 
 backup() {
@@ -163,7 +137,8 @@ main() {
   case $command in
     setup) setup ;;
     start) need_env && pull && start ;;
-    platform-admin) need_env && platform_admin ;;
+    platform-admin) need_env && platform_admin register ;;
+    reset-password) need_env && platform_admin reset-password ;;
     update) need_env && update ;;
     apply-update) need_env && pull && backup && start ;;
     backup) need_env && backup ;;

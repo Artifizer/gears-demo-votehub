@@ -1,0 +1,24 @@
+# `make demo-switch`: what differs from compose.yaml, on top of which it runs.
+#
+# The server reads config/demo.yaml, which knows the demo users by fixed tokens, and the web
+# UI offers a list of them instead of a sign-in page. Anybody who reaches it can act as
+# anybody, so it stays on 127.0.0.1.
+name: votehub-demo-switch
+
+services:
+  server:
+    environment:
+      VOTEHUB_CONFIG: /etc/votehub/demo.yaml
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+
+  web:
+    environment:
+      SIGN_IN: demo
+
+  # Nobody signs in with a password here.
+  keycloak:
+    profiles: [accounts]
+  certs:
+    profiles: [accounts]

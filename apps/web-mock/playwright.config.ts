@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test"
 
 // `local`: the built UI against a server that knows the demo users by fixed tokens
-// (testing/e2e/web_server.py), no Docker. `launcher`: the running desktop launcher (`make prod`)
+// (testing/e2e/web_server.py), no Docker. `launcher`: the running desktop launcher (`make demo-accounts`)
 // with Keycloak and Mailpit. Both use the installed Chrome when PW_CHANNEL=chrome.
 const LOCAL = "http://localhost:4173"
-const launcher = process.env.WEB_URL ?? "http://localhost:8078"
+const launcher = process.env.WEB_URL ?? "http://localhost:8068"
 const desktop = { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL }
 
 export default defineConfig({

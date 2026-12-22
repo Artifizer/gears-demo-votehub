@@ -1,80 +1,66 @@
-# Desktop launcher
+# VoteHub on your computer
 
-Two flavours, started from the repository root. Each is a set of Compose files with its own
-server configuration and its own data:
+`make demo-switch`, `make demo-accounts` and `make prod` are Docker Compose projects in this
+folder. The [main README](../../README.md) explains how to use each one and what to do when
+something fails; this page is the reference.
 
-| | `make demo` | `make prod` |
-|---|---|---|
-| Sign-in | none: choose a demo user, switch in the menu with the user's name | Keycloak: password, sign-up, invitations, social login |
-| Tenants | one UI acts as users of every tenant | each user sees only their own |
-| Compose files | `compose.yaml` + `demo.yaml` | `compose.yaml` |
-| Server configuration | `config/demo.yaml` | `config/docker.yaml` |
-| Compose project (data) | `votehub-demo` | `votehub` |
-| Host ports | 8063–8068 (8066 is unused) | 8073–8078 |
+| | `make demo-switch` | `make demo-accounts` | `make prod` |
+|---|---|---|---|
+| Sign-in | none: switch in the menu with the user's name | Keycloak, one public password | Keycloak |
+| Users at the first start | [demo users](../../README.md#demo-users) | demo users | none; `make prod-admin` registers the administrator |
+| Compose files | `compose.yaml` + `demo-switch.yaml` | `compose.yaml` + `demo-accounts.yaml` | `compose.yaml` |
+| Settings | `demo-switch.env` | `demo-accounts.env` | `.env.prod`, generated |
+| Server configuration | `config/demo.yaml` | `config/docker.yaml` | `config/docker.yaml` |
+| Compose project (data) | `votehub-demo-switch` | `votehub-demo-accounts` | `votehub-prod` |
 
-They can run at the same time. In `demo` anybody who reaches the server can act as anybody:
-never make it reachable from outside.
+## Services
 
-Both build `votehub-server` and the web UI and start these services, all bound to
-`127.0.0.1`:
+All bind to `127.0.0.1`. Never make a demo reachable from outside: in `demo-switch` anybody
+can act as anybody, and the passwords of `demo-accounts` are public.
 
-| Service | `make demo` | `make prod` | Notes |
-|---------|-------------|-------------|-------|
-| **VoteHub web UI** | <http://localhost:8068> | <http://localhost:8078> | `apps/web-mock`, served by nginx, which passes `/cf/` to the server; screens on mock data carry a `MOCK` badge |
-| VoteHub API (OpenAPI UI) | <http://localhost:8067/cf/docs> | <http://localhost:8077/cf/docs> | `votehub-server` |
-| Keycloak | none | <http://localhost:8076/realms/votehub/account> | realm `votehub`, imported from `keycloak/votehub-realm.json` |
-| Keycloak admin console | none | <http://localhost:8076/admin> | `admin` / `KEYCLOAK_ADMIN_PASSWORD` |
-| Mailpit | <http://localhost:8065> | <http://localhost:8075> | every mail Keycloak and VoteHub send |
-| Webhook receiver | <http://localhost:8064> | <http://localhost:8074> | `receiver/receiver.py`; paths ending in `/fail` answer 500 |
-| OpenBao (dev mode) | <http://localhost:8063> | <http://localhost:8073> | root token `OPENBAO_DEV_ROOT_TOKEN` |
-| PostgreSQL | internal | internal | inside the compose network only; databases `votehub`, `keycloak` |
+| Service | demo-switch | demo-accounts | prod |
+|---------|-------------|---------------|------|
+| **Web UI** (nginx, passes `/cf/` to the server) | <http://localhost:8058> | <http://localhost:8068> | <http://localhost:8078> |
+| Server, [API docs](http://localhost:8057/cf/docs) at `/cf/docs` | 8057 | 8067 | 8077 |
+| Keycloak, admin console at `/admin` (user `admin`, `KEYCLOAK_ADMIN_PASSWORD`) | none | <http://localhost:8066> | <http://localhost:8076> |
+| Mailpit: mail of Keycloak and VoteHub | <http://localhost:8055> | <http://localhost:8065> | <http://localhost:8075> |
+| Webhook receiver; paths ending in `/fail` answer 500 | <http://localhost:8054> | <http://localhost:8064> | none |
+| OpenBao, dev mode (`OPENBAO_DEV_ROOT_TOKEN`) | <http://localhost:8053> | <http://localhost:8063> | none |
+| PostgreSQL, databases `votehub` and `keycloak` | internal | internal | internal |
 
-Inside the compose network the ports are the same in both: a webhook to the receiver goes to
-`http://receiver:8074` in either flavour.
+VoteHub reaches the webhook receiver as `http://receiver:8074` in both demos.
 
-`make demo-down` and `make prod-down` stop a flavour and keep its data; `demo-clean` and
-`prod-clean` delete the data too; `demo-logs` and `prod-logs` follow the logs. Override
-passwords and host ports in `deploy/compose/.env` (copy `.env.example`; never commit it);
-the ports of `make demo` are the `DEMO_` settings.
+## Settings
 
-## Demo users
+* **prod**: edit `.env.prod` and run `make prod`. [`prod.env.example`](prod.env.example)
+  describes every setting. The generated passwords and the GitHub and Google settings are
+  fixed at the first start.
+* **demos**: a variable of your shell wins over the `.env` file, for example
+  `VOTEHUB_WEB_PORT=9058 make demo-switch`. The addresses that `make` prints stay the
+  default ones.
 
-The same accounts in both flavours. In `prod` all have the password `votehub-demo` (local launcher only; the
-realm is never used outside it). The realm file contains only `platform.admin`. Onboarding
-creates the rest at the first start from [`config/demo-data.json`](../../config/demo-data.json),
-through Account Management, Resource Group, Access and Licensing.
+## The platform administrator
 
-| User | Name | Tenant | Role |
-|------|------|--------|------|
-| `platform.admin` | Paul Adams | VoteHub Platform (root) | `product_admin` |
-| `nb.admin` | Tara Allen | Northbridge University | `tenant_admin`, `voter` |
-| `nb.manager` | Marcus Okafor | Northbridge University | `election_manager`, `voter` |
-| `nb.eng.admin` | Tina Archer | Faculty of Engineering (Northbridge) | `tenant_admin`, `voter` |
-| `nb.voter1`, `nb.voter2`, `nb.voter3` | Vera Chen, Victor Patel, Vincent Garcia | Faculty of Engineering (Northbridge) | `voter` |
-| `sg.admin` | Tom Abbott | Southgate University | `tenant_admin`, `election_manager` |
+VoteHub gives the role *product admin* to one fixed account, `platform.admin`. In prod its
+account is disabled until [`platform-admin.sh`](platform-admin.sh) registers its owner. The
+script works through Keycloak's own command line inside the container, so it needs access to
+Docker and nothing else; the one-time password it prints must be changed at the first
+sign-in. `make prod-admin`, `make prod-reset-password` and `make demo-accounts-reset-password`
+call it, and so does the DigitalOcean deployment.
 
-## Things to try with `make prod`
+It signs in to Keycloak as `admin` with `KEYCLOAK_ADMIN_PASSWORD`, so do not change that
+user's password in the Keycloak admin console.
+
+## Things to try with `make demo-accounts`
 
 * **Sign up**: *Create an organization* on the sign-in page, open the confirmation mail in
   Mailpit, then sign in as the administrator of the new organization.
 * **Invite**: Vote Admin → Users → *Invite user*; the mail in Mailpit sets the password.
 * **Forgotten password**: the link on Keycloak's sign-in page.
 * **Social login**: *Continue with Demo social account* (`olive.octo` / `votehub-demo`), a
-  second local realm that plays the social provider. For GitHub and Google set the client
-  ids in `.env` and add `"github"` / `"google"` to `SOCIAL_PROVIDERS`.
+  second local realm that plays the social provider.
 
-`make prod-e2e` runs these flows in a browser.
-
-## Upgrading from a launcher older than phase 6
-
-Run `make prod-clean` once. Keycloak imports a realm only when it does not exist, so an
-old volume keeps the old realm, and sign-in fails. This deletes the launcher's data.
-
-## If the server does not start after an update
-
-When its log (`make demo-logs` or `make prod-logs`) says `incompatible_with_baseline`, the
-saved data has an older form of a type that has changed since. `make demo-clean` or
-`make prod-clean` **deletes that flavour's data**; then start it again.
+`make demo-accounts-e2e` runs these flows in a browser.
 
 ## Limits
 
