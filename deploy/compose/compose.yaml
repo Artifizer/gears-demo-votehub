@@ -168,7 +168,7 @@ services:
         condition: service_healthy
 
   web:
-    # VoteHub web UI (apps/web-mock), the demo's entry point.
+    # VoteHub web UI (apps/web), the demo's entry point.
     build:
       context: ../..
       dockerfile: deploy/docker/web.Dockerfile

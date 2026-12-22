@@ -27,14 +27,13 @@ GTS_VALIDATOR_MIN_VERSION ?= 0.16.1
 GTS_VENDORS ?= cf,vh
 GTS_PATHS ?= docs gears apps config
 # Generated files that quote platform text (gts-ids only; gts-docs still scans them)
-GTS_IDS_EXCLUDE ?= docs/api apps/web-mock/src/api/schema.d.ts
+GTS_IDS_EXCLUDE ?= docs/api apps/web/src/api/schema.d.ts
 
 APP ?= votehub
 ENV ?= dev
 SERVER_BIN := target/debug/votehub-server
 # Line coverage gate (DESIGN §15, #5448 C7). Raised to 90 with the first business gear.
 COVERAGE_MIN ?= 60
-WEB_DIRS := $(wildcard apps/web-mock apps/web)
 # The three setups of deploy/compose. Each has its own users, sign-in, data and ports:
 #   demo-switch     demo users, switch between them without passwords    8053-8058
 #   demo-accounts   demo users who sign in through Keycloak              8063-8068
@@ -157,14 +156,10 @@ coverage:
 		--lcov --output-path target/lcov.info
 	cargo llvm-cov report --summary-only
 
-## Type-check and lint the frontends, and check their API types against docs/api/openapi.json
+## Type-check and lint the web UI, and check its API types against docs/api/openapi.json
 web-check:
 	$(call print_target_banner)
-ifeq ($(WEB_DIRS),)
-	@echo "web-check: no frontend, nothing to check"
-else
-	@for d in $(WEB_DIRS); do (cd $$d && npm ci && npm run check) || exit 1; done
-endif
+	cd apps/web && npm ci && npm run check
 
 # Build the server (debug)
 build:
@@ -177,12 +172,12 @@ run: build
 
 ## Run the web UI for development against `make run` (http://localhost:5173, demo sign-in)
 web:
-	cd apps/web-mock && npm ci && npm run dev
+	cd apps/web && npm ci && npm run dev
 
 ## Browser tests against a freshly started server, without Docker (PW_CHANNEL=chrome uses the installed Chrome)
 web-e2e: build
 	$(call print_target_banner)
-	cd apps/web-mock && npm ci && npm run e2e
+	cd apps/web && npm ci && npm run e2e
 
 # End-to-end tests against a freshly started server (config/e2e.yaml)
 e2e: build
@@ -293,7 +288,7 @@ demo-accounts-reset-password:
 ## Browser tests of sign-in, sign-up and mails against a running `make demo-accounts`
 demo-accounts-e2e:
 	$(call print_target_banner)
-	cd apps/web-mock && npm ci && npm run e2e:launcher
+	cd apps/web && npm ci && npm run e2e:launcher
 
 ## Stop the Results Engine of a running `make demo-accounts`; voting goes on (docs/DEMO.md)
 demo-accounts-engine-stop:

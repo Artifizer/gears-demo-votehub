@@ -313,7 +313,7 @@ fake MSW stream with the real shapes; phase 7 links `cf-gears-event-broker` and
 and switches the SPA to Event Broker SSE.
 
 Built: the producers of three gears, the consumers of the Results Engine and Notification
-Manager, and the SPA's subscription (`apps/web-mock/src/api/live.ts`,
+Manager, and the SPA's subscription (`apps/web/src/api/live.ts`,
 `testing/e2e/live.py`). Open: `plan_changed` of Licensing is neither produced nor consumed
 ([licensing.md](licensing.md)).
 

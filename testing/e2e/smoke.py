@@ -20,7 +20,7 @@ with --url), then checks that
 * product administrators search, edit with an audit, and see the platform's figures
   (product_admin.py).
 
-The browser suite (apps/web-mock/e2e) covers the same through the web UI.
+The browser suite (apps/web/e2e) covers the same through the web UI.
 
 Usage: smoke.py [--binary target/debug/votehub-server] [--config config/e2e.yaml]
                 [--url http://127.0.0.1:8187] [--timeout 60] [--only results]
