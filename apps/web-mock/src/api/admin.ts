@@ -1,5 +1,5 @@
 // What the Vote Admin screens call: the real APIs for users, groups, faculties, roles,
-// elections and the licence, the in-memory mock for the gears of plan phase 7 (see mode.ts).
+// elections and the licence, the in-memory mock for the audit and for gears in mock mode (see mode.ts).
 
 import { accountOf, adminApi as mock, subtree, type AdminApi, type AssignmentRow, type CollectionRow, type GroupMember } from "@/mocks/admin-api"
 import { directory } from "@/mocks/admin-data"

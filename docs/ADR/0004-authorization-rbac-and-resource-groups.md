@@ -54,7 +54,9 @@ option 2 (no own role tables in a database) and is tracked as DESIGN §17 item 1
 phase-3 note in one point: assignments are rows, not configuration, because tenant admins
 assign roles in Vote Admin and sign-up assigns them to new organizations. Only the product
 roles and Onboarding's identity stay in configuration. Role screens are therefore live.
-Collection-scoped assignments wait for RBAC or phase 7.
+
+*Phase-7 note:* an `election_manager` assignment may name a collection. The PDP then answers
+with a constraint on the property `collection_id`, which the gears map to a column.
 
 ### Consequences
 

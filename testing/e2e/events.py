@@ -23,7 +23,7 @@ from results import eventually, stage, turnout
 from smoke import wait_demo_data, wait_ready
 from web_server import directory, start
 
-ADDRESS = "127.0.0.1:8189"
+ADDRESS = "127.0.0.1:8186"
 VOTERS = 3
 # For each of the two elections: scheduled, opened, closed, an invitation for each voter
 # of the demo group and one ballot.

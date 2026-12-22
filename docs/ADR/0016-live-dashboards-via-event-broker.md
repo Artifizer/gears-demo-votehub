@@ -53,6 +53,10 @@ JOIN filters (gears-rust#5978, #5702) are not ready for 1.0, the Results Engine 
 `GET /cf/results/v1/elections/{id}/live` as SSE, fed by its own Event Broker
 subscription. The SPA switches by configuration.
 
+*Phase-7 note:* built on Event Broker, without the relay. `only_mine` is not used (PG-18):
+the PDP limits personal events to their `owner_id`. JOIN filters are missing, so the SPA
+filters by election, and managers limited to collections poll `live-state` instead.
+
 ### Consequences
 
 * Good: the demo shows producer → broker → consumer → broker → browser, live; no

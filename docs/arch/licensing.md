@@ -219,13 +219,13 @@ gears:
 
 | Aspect | Now | Target |
 |--------|-----|------------------|
-| `vh-licensing` | catalog in the gear's configuration (`gears.licensing.config.catalog`; the three tiers are the default), plan per account in `vh_licensing_account_plans`, License API | overrides, `plan_changed` event |
+| `vh-licensing` | catalog in the gear's configuration (`gears.licensing.config.catalog`; the three tiers are the default), plan per account in `vh_licensing_account_plans`, License API; product administrators set plans and overrides, audited | `plan_changed` event |
 | License / Quota gears | linked, no grants and no caps, so every check is denied | plans projected onto them |
 | Active elections | `vh-licensing` counts them itself: `POST /active-elections` adds the election if the plan has room, in one conditional update (`429` otherwise); `DELETE` gives it back. Both are idempotent by election id | Quota Enforcement (§3.2) |
 | Secret ballots | read from the account's plan; scheduling answers `400` with `SECRET_BALLOTS_NOT_LICENSED` | License Resolver, `403` |
 | Upgrade | Election Manager reads the licence of its scheduled and open elections every minute and raises `voter_limit`; it never lowers it | consumer of `plan_changed` (§3.4) |
 | `voter_limit` on cast | enforced by Ballot Box in the transaction of the ballot; every ballot brings the counter's limit up to the election's | same |
-| License page | plan, catalog, plan change, active elections and largest electorate are live; ballots cast is `MOCK` | live |
+| License page | plan, catalog, plan change, active elections, largest electorate and ballots cast are live | same |
 
 Election Manager notes in its row that it is about to take a unit before it asks for one. If
 a server stops between the two steps, the scheduler finds the note and returns the unit.

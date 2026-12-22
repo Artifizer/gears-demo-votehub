@@ -216,7 +216,7 @@ broker's PDP calls (DESIGN §8.5):
 | `vh.votehub.results.turnout_updated.v1~` | election_manager, observer, tenant_admin | `entire_tenant` | every election |
 | `vh.votehub.results.tally_updated.v1~` | election_manager, observer, tenant_admin | `entire_tenant` | non-secret elections only |
 | `vh.votehub.results.public_tally_updated.v1~` | voters of the tenant | `entire_tenant` | non-secret elections with `live` visibility |
-| `vh.votehub.elections.invited.v1~`, `vh.votehub.results.released_to_voter.v1~` | the addressed user | `only_mine` | per eligible voter |
+| `vh.votehub.elections.invited.v1~`, `vh.votehub.results.released_to_voter.v1~` | the addressed user | `entire_tenant`, constrained by the PDP to `owner_id` = subject | per eligible voter |
 
 The broker does not ask the PDP per event: it asks at JOIN, again at stream open, and on
 a refresh before each scope window expires (`streaming.authz_scope_ttl_secs`), then
@@ -246,8 +246,11 @@ sequenceDiagram
 
 * **Interest**: `topic` = `gts.cf.core.events.topic.v1~vh.votehub.results.live.v1`,
   `types` = the types the role may read, `ownership_filter: entire_tenant`,
-  `subject_tenant` = the election's tenant. The user panel keeps one more subscription:
-  topics `elections.invitations` and `results.outcomes`, `ownership_filter: only_mine`.
+  for the caller's organization and those below it. One subscription per tab carries all
+  topics the caller's roles may hear, the personal ones included. `only_mine` is not used:
+  it misses the events of faculties (PG-18). The PDP answers with one constraint per event
+  type instead, and personal types carry `owner_id`.
+* **Hidden tabs** leave their subscription after a while and join again when shown.
 * **SEEK before streaming**: a stream on a partition without a group cursor answers
   `409 PositionsNotSet`, so the SPA seeks `latest`; earlier figures come from
   `live-state`.
@@ -268,7 +271,11 @@ Updates are absolute, so the SPA keeps the highest `seq` seen, ignores updates w
 lower or equal `seq`, and needs no gap detection: a jump is harmless. After a stream
 error, a `404 SubscriptionNotFound`, a terminal frame or a long heartbeat gap, the SPA
 refetches `live-state`, re-JOINs, SEEKs and reopens, with exponential backoff
-(VH-LIVE-002). The "live" indicator shows the stream state.
+(VH-LIVE-002). While the stream is down, the page asks `live-state` every five seconds. The
+"live" indicator shows the stream state.
+
+A manager limited to collections hears no turnout or tally events, because the broker cannot
+tell collections apart; their pages ask `live-state` instead, which checks the collection.
 
 ### 5.5 Fallback: Results Engine SSE relay
 
@@ -302,8 +309,10 @@ fake MSW stream with the real shapes; phase 7 links `cf-gears-event-broker` and
 `cf-gears-event-broker-sdk`, the outbox producers, the consumers with `processed_events`,
 and switches the SPA to Event Broker SSE.
 
-Built: the producers of three gears and the Results Engine's consumer. The SPA does not
-subscribe yet; it asks `live-state` every two seconds.
+Built: the producers of three gears, the consumers of the Results Engine and Notification
+Manager, and the SPA's subscription (`apps/web-mock/src/api/live.ts`,
+`testing/e2e/live.py`). Open: `plan_changed` of Licensing is neither produced nor consumed
+([licensing.md](licensing.md)).
 
 ## 8. Testing
 
@@ -326,11 +335,8 @@ subscribe yet; it asks `live-state` every two seconds.
   DESIGN §17 #6.
 * Retention "until reconciled + 30 d" cannot be expressed: topic `retention` is one fixed
   ISO 8601 duration. A fixed value for the ballots topic is to be chosen in phase 5.
-* `only_mine` matches only events whose `subject_tenant` is the caller's own tenant. An
-  `invited` event for an election in a sub-tenant would not reach a voter whose home
-  tenant is the university; the personal events may need the recipient's tenant as
-  `subject_tenant` (*to confirm* in phase 5).
+* `only_mine` matches only events whose `subject_tenant` is the caller's own tenant.
+  VoteHub avoids it (§5.3); the fix belongs to the broker (PG-18).
 * Event Broker scopes consumption by tenant and event type, not by election: until JOIN
-  filters land, collection-scoped managers receive turnout of other collections in the
-  same tenant, and `public_tally_updated` reaches every voter of the tenant, not only the
-  election's snapshot. The relay (§5.5) enforces both; decide before phase 8.
+  filters land, collection-scoped managers poll (§5.4), and `public_tally_updated` reaches every voter of the tenant, not only the
+  election's snapshot. The relay (§5.5) would enforce both; decide before phase 8.

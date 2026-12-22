@@ -31,6 +31,10 @@ CredStore (OpenBao/Vault backend) under the tenant's scope, signs/authenticates 
 and applies per-tenant limits. Deliveries are retried with backoff and recorded for
 auditors. Emails in the demo go to the bundled mail receiver (Keycloak's own emails too).
 
+*Phase-7 note:* OAGW cannot be linked next to License Enforcement (PG-01), so Notification
+Manager sends the requests itself behind a port, with the secret from CredStore, a signature,
+retries and a limit per organization. The decision stands; OAGW replaces that port.
+
 ### Consequences
 
 * Good: demonstrates CredStore rotation and OAGW limits live.

@@ -54,8 +54,11 @@ Rules (PRD §2):
 Every election belongs to exactly one collection (VH-COL-002), a Resource Group group of
 type `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` whose members are
 elections (`gts.vh.votehub.elections.election.v1~`). The election row stores the
-collection as `collection_group_id` (DESIGN §7.1). An `election_manager` assignment
-names one or more collections; the PDP turns it into a group constraint (§3.2). A
+collection as `collection_group_id` (DESIGN §7.1). An `election_manager` assignment names
+one collection or none, which means all; for several collections there are several
+assignments. The PDP turns it into a constraint on the collection (§3.2). An election
+created without a collection goes to the account's collection *General*, which Election
+Manager creates on demand. A
 `tenant_admin` is not collection-scoped (VH-ROLE-003).
 
 ### 2.3 Permissions as GTS instances
@@ -120,10 +123,11 @@ SDK (`constraints.rs`): `Eq`, `In`, `InGroup`, `InGroupSubtree`, `InTenantSubtre
 | collection-scoped manager | the tenant predicate **and** `In(collection_id, [collection ids])` on the custom property mapped by `#[secure(pep_prop(collection_id = "collection_group_id"))]`, or `InGroup(id, [collection ids])` when the PEP advertises `Capability::GroupMembership` |
 | own rows (participations) | `Eq(owner_id, <subject>)` |
 
-Which group form RBAC emits is **to confirm** (DESIGN §17 #1). The native `InGroup` form
+The Access gear emits the custom-property form; which one RBAC will emit is **to confirm**
+(DESIGN §17 #1). The native `InGroup` form
 needs Resource Group's membership table to be reachable from the gear's queries; the
-custom-property form needs nothing but the column VoteHub already stores. The PEP
-declares both and lets the PDP choose.
+custom-property form needs nothing but the column VoteHub already stores. Election
+Manager and the Results Engine declare the property `collection_id`.
 
 Fail-closed behaviour comes from the SDK: deny → `403`; PDP unreachable →
 `EvaluationFailed` → `503` (`is_pdp_unavailable()`), otherwise `500`; constraints that
@@ -198,7 +202,10 @@ Notes:
   (DESIGN §12). Their role mapping is part of the RBAC configuration (§5).
 * Event Broker publish and consume rights per event type are RBAC rules too
   (DESIGN §11): a dashboard subscription to `results.live` needs the turnout `get`
-  permission; `only_mine` subscriptions need only `voter`.
+  permission; personal events need only `voter` and are limited to `owner_id`. The Access
+  gear answers a subscription with one constraint per event type.
+* `product_admin` and `product_support` also read Resource Group groups and role
+  assignments, for the collections and users of the panel.
 
 ## 5. Configuration
 
@@ -242,6 +249,12 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-726573756c74"   # Results Engine itself
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: results_service
+        - subject_id: "00000000-7668-5b42-9538-6e6f74696679"   # Notification Manager itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: notification_service
+        - subject_id: "00000000-7668-5b42-9538-7061646d696e"   # Product Admin itself
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: product_admin_service
 ```
 
 ## 6. Interim state vs. target
@@ -251,7 +264,7 @@ gears:
 | PDP | `vh-access`, an AuthZ Resolver plugin | RBAC plugin |
 | Role matrix | `gears/access/vh-access/src/domain/policy.rs` | RBAC built-in roles |
 | Assignments | table `vh_access_role_assignments`: role × (user or group) × tenant; product roles in configuration only | RBAC assignments |
-| Collections | none: `election_manager` covers all collections of its tenant | Resource Group + RBAC scope |
+| Collections | an optional `collection_id` on an `election_manager` assignment; collections are Resource Group groups | Resource Group + RBAC scope |
 
 **The Access gear** (`gears/access`) answers every PEP call:
 
@@ -272,7 +285,11 @@ same way, is Election Manager's own identity: it reads groups, memberships, role
 the licence of every organization, takes active-election units and publishes election events,
 and nothing else. `ballot_service` is Ballot Box's: it publishes accepted ballots. `results_service` is the
 Results Engine's: it reads elections, their voters and stored ballots, consumes the events of
-both gears and publishes its own; no other role may read stored ballots. For an event type the PDP takes the event's tenant from `owner_tenant_id`,
+both gears and publishes its own; no other role may read stored ballots. `notification_service`
+is Notification Manager's: it reads elections, results and addresses, keeps webhook secrets
+and consumes events. `product_admin_service` finishes interrupted edits of admin resources.
+`platform_operator` also creates the demo elections.
+ For an event type the PDP takes the event's tenant from `owner_tenant_id`,
 which must be within the publisher's reach: the broker sends the publisher's own tenant as
 the context. The PEP code of other gears does
 not change when RBAC replaces the plugin; the role screens then move to RBAC's API.
@@ -293,6 +310,6 @@ not change when RBAC replaces the plugin; the role screens then move to RBAC's A
 ## 8. Open points
 
 * RBAC and AM-owned groups timing and switch-over criteria: DESIGN §17 #1.
-* Group constraint form for collections (custom property vs. `InGroup`): §17 #1.
+* Which constraint form RBAC emits for collections: §17 #1.
 * Restricting `barrier_mode: ignore` to product roles in the PDP: §17 #1.
 * RBAC configuration format and permission registration: follows gears-rust#4320, #6334.

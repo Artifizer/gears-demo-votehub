@@ -146,9 +146,8 @@ Enforcement cannot share a process, so OAGW is not linked yet),
 ## 2. VoteHub gears
 
 Every gear below compiles, is linked into `votehub-server` and is listed
-in every environment of `Gears.toml` and `config/*.yaml`. Onboarding, Licensing, Access,
-Election Manager, Ballot Box and the voting methods are implemented; a method of the other gears makes
-its PEP call and then answers `501 Unimplemented` (RFC 9457 problem). The merged OpenAPI document is exported to
+in every environment of `Gears.toml` and `config/*.yaml`. All of them are implemented; only
+the export of results answers `501 Unimplemented` (after the MVP). The merged OpenAPI document is exported to
 [`docs/api/openapi.json`](../api/openapi.json) (`make openapi`, `make openapi-check`).
 
 Conventions for every gear (AGENTS.md "Gear conventions"): `gears/<name>/vh-<name>-sdk`
@@ -244,8 +243,9 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | REST (`/cf/notifications/v1`) | `GET/POST /webhooks`, `GET/PATCH/DELETE /webhooks/{id}`, `POST /webhooks/{id}:test` (manual route), `GET /deliveries`, `GET /messages` |
 | GTS types owned | `gts.vh.votehub.notifications.webhook.v1~`, `gts.vh.votehub.notifications.delivery.v1~`, `gts.vh.votehub.notifications.message.v1~`; admin types `gts.vh.votehub.admin.webhook_endpoint.v1~`, `gts.vh.votehub.admin.delivery.v1~` |
 | PEP | webhook `list`, `get`, `configure`; delivery `list`; message `list` |
-| Consumes (phase 7) | `elections.lifecycle`, `elections.invitations`, `results.outcomes`; consumer group `gts.cf.core.events.consumer_group.v1~vh.votehub.notifications.dispatcher.v1` |
-| Tables (`vh_notifications`, phase 7) | `webhooks` (`credential_ref`, never the secret), `deliveries` (unique `webhook_id, event_id`), `messages`, `processed_events` |
+| Behaviour | an event of an organization reaches its webhooks and those of the organizations above it. Requests carry an HMAC-SHA-256 signature, are repeated with growing pauses and limited per organization; only public HTTPS addresses and the configured `trusted_origins` are called. Mails go to voters when invited, before the end and at the release. The gear works as its own identity (`notification_service`) and sends requests itself behind the `Outbound` port until OAGW can be linked ([PG-01](../PLATFORM-GAPS.md#pg-01)) |
+| Consumes | `elections.lifecycle`, `elections.invitations`, `results.outcomes`, through an anonymous group whose id it stores; later the consumer group `gts.cf.core.events.consumer_group.v1~vh.votehub.notifications.dispatcher.v1` |
+| Tables | `vh_notifications_webhooks` (`credential_ref`, never the secret), `vh_notifications_deliveries`, `vh_notifications_messages`, `vh_notifications_processed_events`, `vh_notifications_consumer_groups`, `evbk_consumer_offsets` |
 
 ### 2.5 Voting methods
 
@@ -265,7 +265,7 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | Crates | `vh-onboarding`, `vh-onboarding-sdk` (gear `onboarding`) |
 | Contract | `OnboardingApi`: `create_signup`, `complete_social_signup`, `get_signup_config` (all `#[anonymous]`), `invite_user`; `SelfSignupIdpV1` implemented for Keycloak (ADR-0018, PG-03). Passwords and tokens are write-only (`Debug` redacted) |
 | REST (`/cf/onboarding/v1`) | `POST /signups`, `POST /signups/social`, `POST /invitations`, `GET /config` |
-| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data at start when `demo_data` is set |
+| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data (with collections and elections) at start when `demo_data` is set |
 | GTS types owned | `gts.vh.votehub.onboarding.signup.v1~`, `gts.vh.votehub.onboarding.invitation.v1~` |
 | PEP | invitation `create`; the anonymous routes are rate-limited per address and email, in memory. Acts on other gears as the configured `platform_operator` |
 | Tables | none |
@@ -290,7 +290,8 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | REST (`/cf/product-admin/v1`) | `GET /resources`, `GET /resources/{type_id}?q=`, `GET/PATCH /resources/{type_id}/{id}`, `GET /overview`, `GET /audit` |
 | GTS types owned | `gts.vh.votehub.admin.registry.v1~`, `gts.vh.votehub.admin.overview.v1~`, `gts.vh.votehub.admin.audit_record.v1~`, `gts.vh.votehub.audit.record.v1~` (tenant audit); provider plugin type `gts.cf.toolkit.plugins.plugin.v1~vh.votehub.admin.resource_provider.v1~` (file in the SDK) |
 | PEP | registry `describe`; the requested admin type `list`, `get`, `update` (a type outside `gts.vh.votehub.admin.*` is `400` before the PDP); overview `get`; audit record `list` |
-| Tables (`vh_product_admin`, phase 7) | `admin_audit` (append-only), `overview_daily`, `processed_events` |
+| Behaviour | the overview adds up what the gears and Account Management report; an edit is recorded as `pending` before it is sent, and settled with the answer ([product-administration.md](product-administration.md#34-audit)) |
+| Tables | `vh_product_admin_audit` |
 
 ### 2.9 Access
 
@@ -307,9 +308,8 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 * Per gear: unit tests that every method asks the PDP for the documented resource type
   and action, that a refusal is `403`, that every schema file is listed, and that the
   documents are admitted and valid against their types.
-* `testing/e2e/smoke.py`: every VoteHub API publishes paths, a stub answers a `501`
-  problem, Onboarding's config answers anonymously; `identity.py` and `elections.py` check the
-  implemented gears through it.
+* `testing/e2e/smoke.py`: every VoteHub API publishes paths, Onboarding's config answers anonymously; the modules next to it check
+  each gear through it.
 * `testing/e2e/events.py`: the events of an election are stored by the Event Broker and none
   ends in the dead letters of the outbox.
 * `make gears-sync`, `make gts-check`, `make openapi-check`.

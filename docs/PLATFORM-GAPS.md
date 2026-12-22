@@ -83,7 +83,7 @@ PG-13, PG-19 and PG-25 are the least certain: design decisions are still open th
 | [PG-04](#pg-04) | L / High | S / Low, built | 90 | Upstream; VoteHub need not wait |
 | [PG-05](#pg-05) | S / Medium | S / Low, built (`vh-access`) | 90 | Upstream; a security default |
 | [PG-06](#pg-06) | L / High | S / Medium, built (expands tenant ids) | 95 | Upstream; do not replicate the closure locally |
-| [PG-07](#pg-07) | L / Medium | M / Medium, not built (relay) | 75 | Build the relay; `410` and the SSE opt-in upstream |
+| [PG-07](#pg-07) | L / Medium | M / Medium, not built (relay) | 75 | Polling serves limited managers; build the relay if the load test needs it; `410` and the SSE opt-in upstream |
 | [PG-08](#pg-08) | M / Medium | S / Medium, not built | 90 | Local now |
 | [PG-09](#pg-09) | M / High (stored-secret migration) | M / High: a throwaway plugin | 97 | Upstream only |
 | [PG-10](#pg-10) | S–M / Low | S / Low: use the published artifacts | 97 | Largely resolved |
@@ -136,8 +136,9 @@ The [phase 6 findings](#found-while-wiring-phase-6), all worked around in VoteHu
   `#[schema(as = OagwRateLimitWindow)]`) and License Enforcement SDK (same); ToolKit
   OpenAPI registry: prefix component names per gear, or a CI check that starts every 1.0
   gear in one process (the reference bundle of gears-rust#6301 / #6309 would catch it).
-* **VoteHub workaround.** OAGW is pinned but not linked until phase 7. If this is not
-  fixed by then, Notification Manager cannot use OAGW in the desktop shape.
+* **VoteHub workaround.** OAGW is pinned but not linked. Notification Manager sends webhooks itself
+  behind a port (DESIGN §8.4), with its own signature, limit per organization and address
+  checks, until this is fixed.
 * **Upstream.** gears-rust#6876, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713.
 
 ### PG-02
@@ -251,14 +252,15 @@ The [phase 6 findings](#found-while-wiring-phase-6), all worked around in VoteHu
   (gears-rust#5984, no milestone).
 * **Why VoteHub needs it.** Live dashboards are fed from Event Broker over SSE
   (ADR-0016, VH-LIVE-*). Without JOIN filters, `public_tally_updated` reaches every voter
-  of the tenant and turnout reaches managers of other collections; filtering only in the
+  of the tenant and turnout would reach managers of other collections; filtering only in the
   browser is not an access control. Hundreds of open tabs each need a subscription.
 * **Component to change.** Event Broker (consume contract, delivery).
 * **Platform 1.0 scope.** 1.0 only rejects a non-empty JOIN `filter` with `400`; the
   filter engine moved to gears-rust#6237, which has no milestone.
-* **VoteHub workaround.** Results Engine's own SSE relay, which filters per caller
-  (ADR-0016 fallback; not built yet). With the scope above it is the way to serve live
-  dashboards on 1.0.
+* **Also seen (run).** Open `events:sse` streams hold up the shutdown of the server.
+* **VoteHub workaround.** The SPA subscribes per event type and tenant and filters by
+  election. Managers limited to collections are refused these events and poll `live-state`.
+  The Results Engine's own SSE relay (ADR-0016 fallback) is not built.
 * **Upstream.** gears-rust#5978, #5977 (milestone 18); #5984, #6627, #6237 (no milestone).
 
 ### PG-08
@@ -289,7 +291,8 @@ The [phase 6 findings](#found-while-wiring-phase-6), all worked around in VoteHu
   restart (ADR-0014); the Keycloak IdP plugin stores created-realm admin secrets in
   CredStore. A static, configuration-file backend cannot do either.
 * **Component to change.** CredStore (publish the v2 packages and the Vault plugin).
-* **VoteHub workaround.** Static CredStore plugin on the desktop; rotation not shown.
+* **VoteHub workaround.** Static CredStore plugin on the desktop. It keeps written secrets in memory,
+  so webhook secrets are lost when the server restarts and have to be rotated.
 * **Upstream.** gears-rust#4285, #6268 (milestone 18).
 
 ### PG-10
@@ -434,8 +437,8 @@ host configuration by design. VoteHub defines the zone in `config/*.yaml`.
   §17 #12).
 * **Component to change.** Event Broker (match the recipient, not the tenant), or a
   documented convention that personal events use the recipient's tenant.
-* **VoteHub workaround.** Publish personal events with the recipient's home tenant as
-  `subject_tenant`.
+* **VoteHub workaround.** Do not use `only_mine`: subscribe to the whole subtree, and let the PDP
+  limit personal event types to `owner_id` = the caller.
 * **Upstream.** gears-rust#6882, filed 2026-12-21 as a sub-issue of constructorfabric/gears-rust#6713 (related: gears-rust#5993).
 
 ### PG-19

@@ -208,7 +208,7 @@ gears:
       secrets: []
   # Licensing and quotas (ADR-0007, docs/arch/licensing.md). License Enforcement is
   # the License Resolver's backend; vh-licensing projects
-  # the plans onto it in phase 7, so every check is denied until then.
+  # no plans onto it yet (DESIGN §17 #2), so every check is denied.
   license-resolver:
     config:
       vendor: "constructorfabric"
@@ -238,8 +238,6 @@ gears:
       priority: 100
 
   # ---- VoteHub gears (docs/arch/gears.md §2) ----
-  # Results Engine, Notification Manager and Product Admin still answer 501
-  # after asking the PDP; plan phase 7 implements them one by one.
   elections:
     # Election Manager: elections, lifecycle, scheduler, eligibility snapshot
     database:
@@ -319,7 +317,7 @@ gears:
       vendor: "constructorfabric"
       priority: 10
       # Assignments no API can make or withdraw: the product administrator, and the
-      # identities Onboarding, Election Manager, Ballot Box and Results Engine act with.
+      # identities the VoteHub gears act with.
       bootstrap_assignments:
         - subject_id: "00000000-7668-5b42-9538-61646d696e00"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"

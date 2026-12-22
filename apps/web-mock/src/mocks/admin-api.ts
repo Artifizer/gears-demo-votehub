@@ -1,5 +1,5 @@
 // In-memory mock of the APIs behind the Vote Admin panel: Election Manager, Results
-// Engine and Notification Manager (phase 7). Users, groups, faculties, roles and the
+// Engine and Notification Manager in mock mode. Users, groups, faculties, roles and the
 // plan come from the server unless their gear is mocked (src/api/admin.ts).
 
 import {

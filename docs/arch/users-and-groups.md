@@ -78,7 +78,6 @@ sequenceDiagram
     participant O as vh-onboarding
     participant AM as Account Management
     participant KC as Keycloak (via IdP plugin)
-    participant N as vh-notifications
     participant U as Invitee
     A->>O: POST /cf/onboarding/v1/invitations {tenant_id, email, names, roles}
     O->>AM: create user in the tenant
@@ -86,7 +85,6 @@ sequenceDiagram
     O->>O: assign roles (Access)
     O->>KC: execute-actions-email (verify email, set password)
     KC-->>U: mail with the link
-    N-->>U: VoteHub welcome message (phase 7)
     U->>KC: set password, sign in (or GitHub/Google with the invited email)
 ```
 
@@ -151,9 +149,10 @@ group cannot hold a faculty's user; the demo data places groups accordingly.
 Every election belongs to exactly one collection chosen at creation (VH-COL-002). Tenant
 admins create collections (*Student council*, *Faculty board*) and assign
 `election_manager` per collection (VH-COL-001). Election Manager registers the collection
-type in Types Registry and adds each new election as a member; the PDP returns the
-manager's collections as `group_ids` constraints that the secure ORM applies to
-`elections.collection_group_id`.
+type in Types Registry and makes each election a member of its collection; an election without a choice goes to *General*, created on demand.
+The PDP returns the manager's collections as constraints on `collection_id`, which the
+secure ORM applies to the elections and their results. A
+collection is deleted only when it holds no election.
 
 ## Configuration
 
@@ -197,7 +196,7 @@ admits `gts.vh.votehub.elections.election.v1~`.
 | Groups | Resource Group, managed in Vote Admin | AM-owned groups (PG-04) |
 | Roles | Access gear (interim PDP) | RBAC |
 | Eligibility | live: Election Manager freezes the members who hold `voter` at opening | same |
-| Election collections | the type is registered and elections can name a group; no screen creates one | managers scoped to collections |
+| Election collections | Vote Admin → Collections; managers of one, several or all collections | assignments in RBAC |
 
 ## Testing
 

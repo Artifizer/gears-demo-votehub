@@ -100,7 +100,8 @@ services:
       - "127.0.0.1:${OPENBAO_PORT:-8073}:8073"
 
   mailpit:
-    # Catches Keycloak mail (confirmation, password reset, invitations).
+    # Catches Keycloak's mail (confirmation, password reset, invitations) and VoteHub's
+    # (invited, reminder, results released).
     image: axllent/mailpit:v1.35.1
     ports:
       - "127.0.0.1:${MAILPIT_UI_PORT:-8075}:8025"

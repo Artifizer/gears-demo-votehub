@@ -3,7 +3,7 @@
 //! [`ResultsApi`] is the transport-neutral contract; [`ResultsApiRest`] projects it onto
 //! `/cf/results/v1`. Live updates reach the SPA through Event Broker (`results.live`);
 //! the fallback SSE relay `GET /elections/{id}/live` (ADR-0016) is a streaming route
-//! the contract macros do not describe and arrives with the implementation (phase 7).
+//! the contract macros do not describe; it is not built.
 
 pub mod contract;
 pub mod error;

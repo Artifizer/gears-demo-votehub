@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft (phase 3) |
+| Status | Implemented (phase 7) |
 | Design | [DESIGN §6.4](../DESIGN.md#64-product-administration), [§6.3](../DESIGN.md#63-roles-rbac), [§7.5](../DESIGN.md#75-licensing-and-product-admin), [§12](../DESIGN.md#12-api-surface), [§13](../DESIGN.md#13-frontend); [ADR-0003](../ADR/0003-product-administration-from-root-tenant.md), [ADR-0004](../ADR/0004-authorization-rbac-and-resource-groups.md), [ADR-0002](../ADR/0002-identity-and-tenancy-on-account-management.md) |
 | Requirements | VH-SA-001…006, -011, -020, VH-ROLE-004, VH-NFR-SEC-003, -005, -007 ([PRD §5](../PRD.md#5-panels), [§2](../PRD.md#2-personas-and-roles)) |
 
@@ -42,7 +42,7 @@ Each admin resource type is a GTS type in the `admin` namespace, so one access p
 |------|---------------------|---------|----------------------------|
 | Election Manager | `gts.vh.votehub.admin.election.v1~` | tenant, collection, title, description, status, window, secrecy, quorum, visibility, `voter_limit`, eligible count | title, description |
 | Ballot Box | `gts.vh.votehub.admin.ballot_counter.v1~` | per election: accepted count, `voter_limit` | — |
-| Results Engine | `gts.vh.votehub.admin.result.v1~` | totals, quorum outcome, reconciliation status, released at; tallies only once released | — |
+| Results Engine | `gts.vh.votehub.admin.result.v1~` | turnout, quorum outcome, stage, released at; no tallies | — |
 | Notification Manager | `gts.vh.votehub.admin.webhook_endpoint.v1~` | tenant, URL, subscribed events, enabled, last delivery status | enabled |
 | Notification Manager | `gts.vh.votehub.admin.delivery.v1~` | endpoint, event type, status, attempts, last status code | — |
 | Licensing | `gts.vh.votehub.admin.account_plan.v1~` | account, plan, overrides, effective limits, usage | plan, overrides |
@@ -72,7 +72,9 @@ Rules every implementation follows:
 
 * The PEP call uses the admin resource type and the action (`describe`, `list`, `get`,
   `update`), never the tenant resource type. `list` uses an empty-scope-tolerant request.
-* A patch touching a read-only or unknown field is `422`; a stale `version` is `409`.
+* A patch touching a read-only or unknown field is `400`; a stale `version` is `409`.
+* The gear keeps the key of the last edit on the row (`last_admin_edit`), so the same edit
+  sent twice is applied once.
 * Fields that must never be shown (§3.5) are absent from the schema, not merely hidden.
 * An item is a projection built in the gear; no generic database access exists
   (ADR-0003 rejects option 2).
@@ -85,8 +87,8 @@ from Types Registry and resolves each client through ClientHub. A new gear appea
 panel without changes to Product Admin. Phase 5 ships it: the provider plugin type is
 published by `vh-product-admin` (from `vh-product-admin-sdk`), each gear publishes its
 instance with its other GTS documents and registers a provider in the `ClientHub` under
-that instance's scope (`vh_gear_support::admin`). The phase-5 provider describes the
-gear's types and asks the PDP; `list`, `get` and `update` answer `501` until phase 7.
+that instance's scope. The shared provider (`vh_gear_support::admin`) asks the PDP, checks
+fields and versions; a gear adds only its projection and how an edit reaches its rules.
 
 ### 3.2 Access
 
@@ -128,7 +130,8 @@ registry, i.e. the union of every gear's `describe()`):
   /resources/{type}/{id}` with the reason and version;
 * Overview (VH-SA-001): tenants, users, elections active / total, ballots per day,
   sign-ups per day, tenants per plan, from `GET /overview`, which Product Admin builds
-  from lifecycle events (DESIGN §11) and the licensing and AM APIs.
+  by adding up the figures each gear reports for its own data and the tenants and users
+  of Account Management. It keeps no copy, so it needs no events.
 
 REST (DESIGN §12): `GET /resources`, `GET /resources/{type}?q=`,
 `GET/PATCH /resources/{type}/{id}`, `GET /overview`, `GET /audit`, under
@@ -137,25 +140,27 @@ REST (DESIGN §12): `GET /resources`, `GET /resources/{type}?q=`,
 ### 3.4 Audit
 
 Every product-admin write is audited (VH-SA-005, -011, VH-NFR-SEC-005) in
-`vh_product_admin.admin_audit`, append-only (no update or delete grants for the gear's
-database role):
+`vh_product_admin_audit`. No API changes or deletes a record; the gear itself writes to a
+row a second time only to settle its outcome:
 
 | Column | Content |
 |--------|---------|
 | id, at | UUIDv7, timestamp |
-| actor | subject id, subject tenant (root), role used |
-| action | `update`, `change_plan`, `set_overrides` |
-| target | admin resource type, resource id, owner tenant |
+| actor_id | subject id of the product administrator |
+| action | `update`, also for a plan or its overrides |
+| target | admin resource type, resource id and label, owner tenant |
 | changes | before/after of the changed fields (never a field outside the schema) |
 | reason | the mandatory reason |
 | outcome | `pending`, `applied`, `rejected` (with the canonical error) |
-| trace | request id, trace id |
+| patch, version | what was sent, so that the reconciler can send it again |
 
 A write without a reason is `400` before any call. Flow: Product Admin writes a `pending`
 row, calls the gear's `update` with the row id as idempotency key, then sets the outcome.
 A crash between the two leaves `pending`; a reconciler re-sends the same idempotent
-`update` and settles the row, so no applied change lacks its audit record. Both product
-roles read the audit (`GET /audit`, filters: actor, tenant, type, time range).
+`update` and settles the row, so no applied change lacks its audit record. It acts with the
+gear's own identity (`product_admin_service`), which reaches admin resources and nothing
+else. Both product roles read the audit (`GET /audit`, filters: actor, target, type,
+outcome, time range).
 
 ### 3.5 Never visible
 
@@ -195,21 +200,21 @@ gears:
   vh-product-admin:
     config:
       root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"   # AM root
-      reason: { min_length: 10, max_length: 500 }
-      audit_reconcile_interval: "30s"
+      service_subject_id: "00000000-7668-5b42-9538-7061646d696e"   # finishes interrupted edits
+      audit_reconcile_interval_secs: 30
 ```
 
 Product roles live in the RBAC configuration with the other built-in roles
 ([authorization.md §5](authorization.md#5-configuration)).
 
-## 5. State after phase 6 vs. target
+## 5. State after phase 7 vs. target
 
 | Aspect | Now | Target |
 |--------|-----|--------|
 | Root tenant, identity | bootstrapped by AM; the Platform Administrator from the realm file signs in to `/product` | same |
 | Product roles | Access gear, from configuration | RBAC |
-| `vh-product-admin`, `AdminResourcesV1` | contracts and `501` stubs behind the PEP (phase 5) | projections, audit (phase 7) |
-| Panel | tenants and users live and read-only, straight from the platform APIs; everything else `MOCK` | every resource through Product Admin, with audited edits |
+| `vh-product-admin`, `AdminResourcesV1` | registry, search, audited edits, overview, audit; every gear in process | also over gRPC (PG-11) |
+| Panel | elections, licences and webhooks through Product Admin, with audited edits; tenants, users and collections read-only from the platform APIs. The screens describe the fields in code (`features/product/registry.tsx`); they are not generated from `describe()` | generated from the registry |
 
 ## 6. Testing
 
@@ -218,7 +223,7 @@ Product roles live in the RBAC configuration with the other built-in roles
 | Contract tests: every gear's `AdminResourcesV1` in-process and over gRPC | C3; uniform contract |
 | E2E: `product_support` searches Southgate elections, cannot `PATCH` (`403`) | VH-SA-004, roles (ADR-0003 confirmation) |
 | E2E: `product_admin` edits an election title with a reason: change applied, audit row `applied` with before/after | VH-SA-005, -011 |
-| E2E: `PATCH` without reason `400`; read-only field `422` | mandatory reason, schema rules |
+| E2E: `PATCH` without reason `400`; read-only field `400` | mandatory reason, schema rules |
 | E2E: `product_admin` gets nothing from tenant APIs (`/cf/elections/v1/elections`) | VH-ROLE-004 |
 | E2E: Northbridge `tenant_admin` calling the Product Admin API gets `403` | product roles only at root |
 | Leak test: no admin schema or response contains choices, participation lists, CredStore values or references | VH-NFR-SEC-003, -007 |
@@ -230,5 +235,3 @@ Product roles live in the RBAC configuration with the other built-in roles
   and for AM / Resource Group reads by root users: DESIGN §17 #1.
 * Whether product-admin writes on a tenant's data are also shown in that tenant's audit
   history (`gts.vh.votehub.audit.record.v1~`): not decided; proposed yes, read-only.
-* Discovery of admin providers through Types Registry plugin instances: proposed here,
-  fixed in phase 5 with the SDK contracts.

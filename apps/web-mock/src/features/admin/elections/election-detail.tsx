@@ -302,7 +302,7 @@ function EndKpi({ election: e }: { election: Election }) {
   )
 }
 
-/** Says which part of the screen waits for a gear of plan phase 7. */
+/** Says which part of the screen a gear in mock mode leaves out. */
 function NotBuilt({ children }: { children: ReactNode }) {
   return (
     <p role="note" className="flex items-start gap-2 rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">

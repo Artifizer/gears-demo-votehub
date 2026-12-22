@@ -46,8 +46,7 @@ use quota_enforcement_engine_most_restrictive as _;
 use quota_enforcement_storage_plugin as _;
 use quota_resolver as _;
 
-// VoteHub gears (docs/arch/gears.md §2). Access, Licensing and Onboarding are live from
-// phase 6; each of the others answers 501 after its PEP call until phase 7.
+// VoteHub gears (docs/arch/gears.md §2).
 use vh_access as _;
 use vh_ballot_box as _;
 use vh_elections as _;
