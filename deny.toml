@@ -35,6 +35,9 @@ allow = [
   "OpenSSL",
 ]
 confidence-threshold = 0.8
+# OpenSSL is allowed ahead of need: aws-lc-fips-sys carries it, aws-lc-sys no longer does.
+# Do not warn about allowed licenses that no crate uses at the moment.
+unused-allowed-license = "allow"
 
 [licenses.private]
 # VoteHub's own crates are `publish = false`; they carry the workspace license.
