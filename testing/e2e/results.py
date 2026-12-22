@@ -40,11 +40,11 @@ def results_of(api: Api, election_id: str, user: str = "nb.manager", want: int =
 def turnout(api: Api, election_id: str) -> int | None:
     """The voters counted; none before the engine has heard of the election."""
     path = f"{RESULTS}/elections/{election_id}/turnout"
-    return Api(api.base).call("nb.manager", "GET", path).get("participated")
+    return api.probe().call("nb.manager", "GET", path).get("participated")
 
 
 def stage(api: Api, election_id: str) -> str:
-    results = results_of(Api(api.base), election_id)
+    results = results_of(api.probe(), election_id)
     return f"{results.get('stage')} {results.get('reconciliation', {}).get('status')}"
 
 
@@ -100,7 +100,7 @@ def live(api: Api) -> None:
     election_id = opened(api, "Followed by its voters", results_visibility="live")
     form = cast(api, election_id, {"nb.voter1": 1})
     eventually(api, "a voter follows the tally",
-               lambda: counts(results_of(Api(api.base), election_id, "nb.voter2"), form), [[0, 1], [1]])
+               lambda: counts(results_of(api.probe(), election_id, "nb.voter2"), form), [[0, 1], [1]])
     close(api, election_id)
     results_of(api, election_id, "nb.voter2", want=403)
 

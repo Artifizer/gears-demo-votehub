@@ -151,11 +151,14 @@ jobs:
         run: |
           npx --yes "playwright@$(node -p 'require("./apps/web-mock/package-lock.json").packages["node_modules/@playwright/test"].version')" install --with-deps chromium
           make demo-accounts-e2e
+      - name: The demo scenario with real sign-in
+        run: make demo-accounts-scenario
       - name: demo-switch (no Keycloak, the demo users are known by fixed tokens)
         run: |
           make demo-switch
           curl -fsS http://localhost:8058/config.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["sign_in"] == "demo"'
           curl -fsS -H 'Authorization: Bearer dev-nb.voter1' http://localhost:8058/cf/access/v1/me -o /dev/null
+          make demo-switch-scenario
           make demo-switch-down
       - name: prod (no users until the administrator is registered)
         run: |

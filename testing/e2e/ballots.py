@@ -82,7 +82,7 @@ def race(api: Api) -> None:
     voters = ["nb.voter1", "nb.voter2", "nb.voter3"]
 
     def cast(user: str) -> tuple[str, bool]:
-        attempt = Api(api.base)
+        attempt = api.probe()
         answer = attempt.call(user, "POST", path, ballot)
         refused = [text for text in attempt.failures if "HTTP 409" not in text]
         api.failures.extend(refused)
@@ -107,7 +107,7 @@ def secret(api: Api) -> None:
     close(api, election_id)
     for user in ("nb.voter1", "nb.manager", "nb.admin", "platform.admin"):
         for internal in ("sealed-ballots", "counts"):
-            answer = Api(api.base)
+            answer = api.probe()
             answer.call(user, "GET", f"{path}/{internal}")
             refused = any(f"HTTP {status}" in text for text in answer.failures for status in (403, 404))
             api.expect(f"{user} cannot read {internal}", refused, True)
