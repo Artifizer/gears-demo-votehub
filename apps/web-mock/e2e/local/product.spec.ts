@@ -13,7 +13,7 @@ async function signInAs(page: Page, name: string, path: string) {
 const notMocked = (page: Page) => expect(page.locator("main [data-mock]")).toHaveCount(0)
 
 test("a product administrator edits an election and a licence, and both are audited", async ({ page }) => {
-  await signInAs(page, "Platform Administrator", "/product/elections")
+  await signInAs(page, "Paul Adams", "/product/elections")
   await page.getByLabel("Search elections").fill("engineering lab")
   await notMocked(page)
   await page.getByRole("link", { name: /Engineering lab/ }).click()

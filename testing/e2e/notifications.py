@@ -210,8 +210,8 @@ def repeats(api: Api, endpoint: Endpoint) -> None:
 def mails(api: Api, relay: Relay) -> None:
     title = "Told by mail"
     election_id = opened(api, title)
-    maya = "maya.chen@northbridge.example"
-    subjects = lambda: [subject for subject, _ in relay.to(maya, title)]  # noqa: E731
+    vera = "vera.chen@northbridge.example"
+    subjects = lambda: [subject for subject, _ in relay.to(vera, title)]  # noqa: E731
     eventually(api, "the invitation", subjects, [f"Vote now: {title}"], timeout=40)
     of_election = f"{MESSAGES}?$filter=election_id%20eq%20{election_id}"
     planned = api.call("nb.admin", "GET", f"{of_election}%20and%20template%20eq%20'reminder'").get("items", [])
@@ -220,7 +220,7 @@ def mails(api: Api, relay: Relay) -> None:
     eventually(api, "the comparison", lambda: stage(api, election_id), "reconciled matched")
     api.call("nb.manager", "POST", f"{ELECTIONS}/{election_id}:release")
     eventually(api, "the results mail", subjects, [f"Vote now: {title}", f"Results: {title}"], timeout=40)
-    text = "".join(text for _, text in relay.to(maya, title))
+    text = "".join(text for _, text in relay.to(vera, title))
     api.expect("the links", [f"/vote/{election_id}" in text, f"/me/results#{election_id}" in text], [True, True])
     sent = api.call(AUDITOR, "GET", of_election).get("items", [])
     api.expect("no reminder is left", {m["template"] for m in sent}, {"invitation", "results_released"})

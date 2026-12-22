@@ -70,7 +70,7 @@ function rolesAt(user: User, tenantId: string): Role[] {
 
 /** A session of a mock persona. */
 export function MockSessionProvider({ children }: { children: ReactNode }) {
-  const [userId, setUserId] = useState(() => localStorage.getItem(STORAGE_KEY) ?? "u-maya")
+  const [userId, setUserId] = useState(() => localStorage.getItem(STORAGE_KEY) ?? "u-vera")
   const user = userById(userId) ?? users[0]
   const switchUser = (id: string) => {
     localStorage.setItem(STORAGE_KEY, id)

@@ -119,8 +119,8 @@
       "id": "00000000-7668-5b42-9538-61646d696e00",
       "username": "platform.admin",
       "email": "platform.admin@votehub.example",
-      "firstName": "Platform",
-      "lastName": "Administrator",
+      "firstName": "Paul",
+      "lastName": "Adams",
       "enabled": true,
       "emailVerified": true,
       "attributes": {

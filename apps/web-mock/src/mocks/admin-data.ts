@@ -36,8 +36,8 @@ export interface Collection {
 }
 
 export const collections: Collection[] = [
-  { id: "c-councils", name: "Faculty councils", tenantId: "northbridge", description: "Faculty council and board elections", managerIds: ["u-daniel"] },
-  { id: "c-union", name: "Student union", tenantId: "northbridge", description: "Student Union officers and representatives", managerIds: ["u-daniel"] },
+  { id: "c-councils", name: "Faculty councils", tenantId: "northbridge", description: "Faculty council and board elections", managerIds: ["u-marcus"] },
+  { id: "c-union", name: "Student union", tenantId: "northbridge", description: "Student Union officers and representatives", managerIds: ["u-marcus"] },
   { id: "c-services", name: "Campus services", tenantId: "northbridge", description: "Consultations on libraries, food, transport and sustainability", managerIds: [] },
   { id: "c-staff", name: "Staff", tenantId: "northbridge", description: "Staff consultations", managerIds: [] },
   { id: "c-societies", name: "Societies", tenantId: "southgate", description: "Student society boards", managerIds: [] },
@@ -201,18 +201,18 @@ export interface AuditRecord {
 const EV = (name: ElectionEventName) => ELECTION_EVENT[name]
 
 export const audit: AuditRecord[] = [
-  { id: "a-1", at: at(-25 * 60_000), actorId: "u-daniel", tenantId: "nb-eng", action: "Viewed live dashboard", target: "Engineering Faculty Council 2027" },
-  { id: "a-2", at: at(-1 * DAY), actorId: "u-daniel", tenantId: "northbridge", action: "Closed election", eventType: EV("closed"), target: "Night shuttle routes" },
+  { id: "a-1", at: at(-25 * 60_000), actorId: "u-marcus", tenantId: "nb-eng", action: "Viewed live dashboard", target: "Engineering Faculty Council 2027" },
+  { id: "a-2", at: at(-1 * DAY), actorId: "u-marcus", tenantId: "northbridge", action: "Closed election", eventType: EV("closed"), target: "Night shuttle routes" },
   { id: "a-3", at: at(-1 * DAY + 5 * 60_000), actorId: "system", tenantId: "northbridge", action: "Reconciled totals", eventType: EV("reconciled"), target: "Night shuttle routes", detail: "1,502 ballots = 1,502 participations" },
-  { id: "a-4", at: at(-1 * DAY - 2 * HOUR), actorId: "u-daniel", tenantId: "northbridge", action: "Opened election", eventType: EV("opened"), target: "Library opening hours" },
-  { id: "a-5", at: at(-2 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Assigned role", target: "Daniel Okafor", detail: "election_manager · Faculty councils, Student union" },
-  { id: "a-6", at: at(-3 * DAY), actorId: "u-daniel", tenantId: "nb-eng", action: "Opened election", eventType: EV("opened"), target: "Engineering Faculty Council 2027", detail: "Snapshot frozen: 412 voters" },
-  { id: "a-7", at: at(-4 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Created group", target: "Student council" },
-  { id: "a-8", at: at(-5 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Updated webhook", target: "Records archive", detail: "Events: results.released, election.closed" },
-  { id: "a-9", at: at(-6 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Invited user", target: "aisha.ahmed@northbridge.edu" },
-  { id: "a-10", at: at(-13 * DAY), actorId: "u-daniel", tenantId: "northbridge", action: "Released results", eventType: EV("released"), target: "Cafeteria menu refresh" },
-  { id: "a-11", at: at(-20 * DAY), actorId: "u-priya", tenantId: "northbridge", action: "Changed plan", target: "Northbridge University", detail: "Town Hall → Referendum" },
-  { id: "a-12", at: at(-32 * DAY), actorId: "u-daniel", tenantId: "northbridge", action: "Released results", eventType: EV("released"), target: "Student Union President 2026" },
+  { id: "a-4", at: at(-1 * DAY - 2 * HOUR), actorId: "u-marcus", tenantId: "northbridge", action: "Opened election", eventType: EV("opened"), target: "Library opening hours" },
+  { id: "a-5", at: at(-2 * DAY), actorId: "u-tara", tenantId: "northbridge", action: "Assigned role", target: "Marcus Okafor", detail: "election_manager · Faculty councils, Student union" },
+  { id: "a-6", at: at(-3 * DAY), actorId: "u-marcus", tenantId: "nb-eng", action: "Opened election", eventType: EV("opened"), target: "Engineering Faculty Council 2027", detail: "Snapshot frozen: 412 voters" },
+  { id: "a-7", at: at(-4 * DAY), actorId: "u-tara", tenantId: "northbridge", action: "Created group", target: "Student council" },
+  { id: "a-8", at: at(-5 * DAY), actorId: "u-tara", tenantId: "northbridge", action: "Updated webhook", target: "Records archive", detail: "Events: results.released, election.closed" },
+  { id: "a-9", at: at(-6 * DAY), actorId: "u-tara", tenantId: "northbridge", action: "Invited user", target: "aisha.ahmed@northbridge.edu" },
+  { id: "a-10", at: at(-13 * DAY), actorId: "u-marcus", tenantId: "northbridge", action: "Released results", eventType: EV("released"), target: "Cafeteria menu refresh" },
+  { id: "a-11", at: at(-20 * DAY), actorId: "u-tara", tenantId: "northbridge", action: "Changed plan", target: "Northbridge University", detail: "Town Hall → Referendum" },
+  { id: "a-12", at: at(-32 * DAY), actorId: "u-marcus", tenantId: "northbridge", action: "Released results", eventType: EV("released"), target: "Student Union President 2026" },
 ]
 
 /** Ballots per day over the last 30 days, for the overview chart. */

@@ -11,16 +11,16 @@ async function signInAs(page: Page, name: string, path = "/") {
 }
 
 test("a page asks to sign in first and is opened afterwards", async ({ page }) => {
-  await signInAs(page, "Priya Raman", "/admin/users")
+  await signInAs(page, "Tara Allen", "/admin/users")
   await expect(page).toHaveURL(/\/admin\/users$/)
   await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible()
-  await expect(page.getByText("maya.chen@northbridge.example")).toBeVisible()
+  await expect(page.getByText("vera.chen@northbridge.example")).toBeVisible()
   await expect(page.getByRole("main").getByText("Mock", { exact: true })).toHaveCount(0)
 })
 
 test("signing out ends the session", async ({ page }) => {
-  await signInAs(page, "Maya Chen", "/me/profile")
-  await page.getByRole("button", { name: /Maya Chen/ }).click()
+  await signInAs(page, "Vera Chen", "/me/profile")
+  await page.getByRole("button", { name: /Vera Chen/ }).click()
   await page.getByRole("menuitem", { name: "Sign out" }).click()
   await expect(page).toHaveURL(/\/sign-in/)
   await page.goto("/me")
@@ -28,7 +28,7 @@ test("signing out ends the session", async ({ page }) => {
 })
 
 test("a voter sees their organization, roles and groups, and no admin panel", async ({ page }) => {
-  await signInAs(page, "Maya Chen", "/me/organization")
+  await signInAs(page, "Vera Chen", "/me/organization")
   await expect(page.getByText("First-year students")).toBeVisible()
   await expect(page.getByRole("cell", { name: "Northbridge University" })).toBeVisible()
   await page.goto("/admin/users")
@@ -38,7 +38,7 @@ test("a voter sees their organization, roles and groups, and no admin panel", as
 test("an admin creates a faculty, a nested group with a member, and a role on it", async ({ page }) => {
   const faculty = `Faculty ${stamp}`
   const group = `Society ${stamp}`
-  await signInAs(page, "Priya Raman", "/admin/faculties")
+  await signInAs(page, "Tara Allen", "/admin/faculties")
   await page.getByRole("button", { name: "New faculty" }).click()
   await page.getByLabel("Name").fill(faculty)
   await page.getByRole("button", { name: "Create faculty" }).click()
@@ -53,8 +53,8 @@ test("an admin creates a faculty, a nested group with a member, and a role on it
   await page.getByRole("button", { name: new RegExp(group) }).click()
   await expect(page.getByText("inside Students")).toBeVisible()
   await page.getByRole("combobox", { name: "Add a member" }).click()
-  await page.getByRole("option", { name: /Sam Patel/ }).click()
-  await expect(page.getByRole("button", { name: `Remove Sam Patel from ${group}` })).toBeVisible()
+  await page.getByRole("option", { name: /Victor Patel/ }).click()
+  await expect(page.getByRole("button", { name: `Remove Victor Patel from ${group}` })).toBeVisible()
 
   await page.getByRole("link", { name: "Role assignments" }).click()
   await page.getByRole("button", { name: "Assign role" }).click()
@@ -71,7 +71,7 @@ test("an admin creates a faculty, a nested group with a member, and a role on it
 
 test("an admin invites a user and removes them", async ({ page }) => {
   const email = `guest.${stamp}@northbridge.example`
-  await signInAs(page, "Priya Raman", "/admin/users")
+  await signInAs(page, "Tara Allen", "/admin/users")
   await page.getByRole("button", { name: "Invite user" }).click()
   await page.getByLabel("Full name").fill("Guest Tester")
   await page.getByLabel("Email").fill(email)
@@ -84,13 +84,13 @@ test("an admin invites a user and removes them", async ({ page }) => {
 })
 
 test("a faculty admin sees only the faculty", async ({ page }) => {
-  await signInAs(page, "Elena Novak", "/admin/users")
-  await expect(page.getByText("maya.chen@northbridge.example")).toBeVisible()
-  await expect(page.getByText("priya.raman@northbridge.example")).toHaveCount(0)
+  await signInAs(page, "Tina Archer", "/admin/users")
+  await expect(page.getByText("vera.chen@northbridge.example")).toBeVisible()
+  await expect(page.getByText("tara.allen@northbridge.example")).toHaveCount(0)
 })
 
 test("the plan changes and changes back", async ({ page }) => {
-  await signInAs(page, "Tom Becker", "/admin/license")
+  await signInAs(page, "Tom Abbott", "/admin/license")
   await expect(page.getByRole("button", { name: "Current plan" })).toBeVisible()
   for (const plan of ["Town Hall", "Show of Hands"]) {
     await page.getByRole("button", { name: new RegExp(`grade to ${plan}`) }).click()
@@ -115,7 +115,7 @@ test("sign-up creates an organization that the platform administrator sees", asy
   await page.getByRole("button", { name: "Create organization" }).click()
   await expect(page.getByRole("heading", { name: "Your organization is ready" })).toBeVisible()
 
-  await signInAs(page, "Platform Administrator", "/product/tenants")
+  await signInAs(page, "Paul Adams", "/product/tenants")
   await page.getByRole("textbox").fill(organization)
   await expect(page.getByRole("link", { name: new RegExp(organization) })).toBeVisible()
   await page.goto("/product/users")

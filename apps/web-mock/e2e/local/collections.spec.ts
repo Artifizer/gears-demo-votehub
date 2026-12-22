@@ -14,7 +14,7 @@ async function signInAs(page: Page, name: string, path: string) {
 
 test("a manager runs the elections of one collection, and a voter skips a question", async ({ browser }) => {
   const admin = await (await browser.newContext()).newPage()
-  await signInAs(admin, "Priya Raman", "/admin/collections")
+  await signInAs(admin, "Tara Allen", "/admin/collections")
   await expect(admin.getByText("Student council", { exact: true })).toBeVisible()
   await expect(admin.locator("main [data-mock]")).toHaveCount(0)
   await admin.getByRole("button", { name: "New collection" }).click()
@@ -25,14 +25,14 @@ test("a manager runs the elections of one collection, and a voter skips a questi
   await admin.getByRole("button", { name: "Rename", exact: true }).click()
   await admin.getByRole("button", { name: `Assign a manager to ${collection}` }).click()
   await admin.getByRole("combobox", { name: "User or group" }).click()
-  await admin.getByRole("option", { name: "Leo Garcia" }).click()
+  await admin.getByRole("option", { name: "Vincent Garcia" }).click()
   await admin.getByRole("button", { name: "Assign", exact: true }).click()
-  const remove = admin.getByRole("button", { name: `Remove Leo Garcia from ${collection}` })
+  const remove = admin.getByRole("button", { name: `Remove Vincent Garcia from ${collection}` })
   await expect(remove).toBeVisible()
 
   const manager = await (await browser.newContext()).newPage()
-  await signInAs(manager, "Leo Garcia", "/admin/elections")
-  // Leo belongs to a faculty; the collection is the university's.
+  await signInAs(manager, "Vincent Garcia", "/admin/elections")
+  // Vincent belongs to a faculty; the collection is the university's.
   await manager.getByRole("button", { name: "Faculty of Engineering" }).click()
   await manager.getByRole("menuitem", { name: "Northbridge University" }).click()
   await expect(manager.getByText("Elections in the collections assigned to you.")).toBeVisible()
@@ -58,7 +58,7 @@ test("a manager runs the elections of one collection, and a voter skips a questi
   const id = manager.url().split("/").pop()
 
   const voter = await (await browser.newContext()).newPage()
-  await signInAs(voter, "Sam Patel", `/vote/${id}`)
+  await signInAs(voter, "Victor Patel", `/vote/${id}`)
   await voter.getByRole("button", { name: "Start voting" }).click()
   await expect(voter.getByText("Optional", { exact: true })).toBeVisible()
   await voter.getByRole("radio", { name: "Ada" }).click()

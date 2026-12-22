@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test"
 
 test("a voter casts a ballot once", async ({ page }) => {
   await page.goto("/vote/robotics-captain")
-  await page.getByRole("button", { name: /Maya Chen/ }).click()
+  await page.getByRole("button", { name: /Vera Chen/ }).click()
   await expect(page.getByRole("heading", { name: "This election is full" })).toBeVisible()
   await page.goto("/vote/library-hours")
   await expect(page.getByRole("heading", { name: "Library opening hours" })).toBeVisible()

@@ -40,7 +40,7 @@ async function signInAs(page: Page, name: string, path: string) {
 
 test("an admin adds a webhook, tries it, rotates its secret and deletes it", async ({ page }) => {
   const name = `Portal ${stamp}`
-  await signInAs(page, "Priya Raman", "/admin/webhooks")
+  await signInAs(page, "Tara Allen", "/admin/webhooks")
   await expect(page.getByRole("main").getByText("Mock", { exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "Add webhook" }).click()
   const dialog = page.getByRole("dialog")

@@ -33,7 +33,7 @@ async function mailedLink(request: APIRequestContext, to: string, subject: RegEx
 test("a demo user signs in with a password and signs out", async ({ page }) => {
   await signIn(page, "nb.voter1", PASSWORD)
   await expect(page).toHaveURL(/\/me$/)
-  await page.getByRole("button", { name: /Maya Chen/ }).click()
+  await page.getByRole("button", { name: /Vera Chen/ }).click()
   await page.getByRole("menuitem", { name: "Sign out" }).click()
   await expect(page).toHaveURL(/\/sign-in/)
   await page.goto("/me")
@@ -90,7 +90,7 @@ test("a forgotten password is reset by email", async ({ page, request }) => {
   await page.getByRole("link", { name: /forgot password/i }).click()
   await page.locator("input[name=username]").fill("nb.voter3")
   await page.getByRole("button", { name: /submit/i }).click()
-  await page.goto(await mailedLink(request, "leo.garcia@northbridge.example", /reset/i))
+  await page.goto(await mailedLink(request, "vincent.garcia@northbridge.example", /reset/i))
   await expect(page.locator("input[name=password-new]")).toBeVisible()
 })
 
@@ -123,7 +123,7 @@ test("a computer that slept keeps the session and what was typed", async ({ page
   await page.getByLabel("Title", { exact: true }).fill("Typed before the lid closed")
   // Twice as long as an access token lives.
   await page.clock.fastForward("10:00")
-  await page.getByRole("button", { name: /Daniel Okafor/ }).click()
+  await page.getByRole("button", { name: /Marcus Okafor/ }).click()
   await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Typed before the lid closed")
