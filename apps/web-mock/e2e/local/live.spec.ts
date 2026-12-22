@@ -62,9 +62,10 @@ test("a manager watches the ballots arrive without polling", async ({ page, requ
   const asked: string[] = []
   page.on("request", (r) => asked.push(new URL(r.url()).pathname))
   await vote(request, "nb.voter1", id)
-  await expect(page.getByText("33.3%", { exact: true })).toBeVisible()
+  // Within two seconds of the accepted ballot (VH-LIVE-001).
+  await expect(page.getByText("33.3%", { exact: true })).toBeVisible({ timeout: 2_000 })
   await vote(request, "nb.voter2", id)
-  await expect(page.getByText("66.7%", { exact: true })).toBeVisible()
+  await expect(page.getByText("66.7%", { exact: true })).toBeVisible({ timeout: 2_000 })
   await expect(page.getByText(/^2 · /)).toBeVisible()
   expect(asked).toEqual([])
 })

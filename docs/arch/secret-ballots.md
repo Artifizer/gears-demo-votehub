@@ -192,9 +192,10 @@ Other limits stated plainly:
 
 Ballot Box stores and publishes as described here. `testing/e2e/events.py`, part of `make
 e2e` and of CI, casts a secret ballot and searches the logs, the broker and every database
-for the choice: while the election runs no database holds it in readable form; after closing only `ballots_sealed` and, after closing, the Results Engine's tallies may hold
-it. The Results Engine counts as described here; the export and admin checks follow with those
-gears.
+for the choice: while the election runs no database holds it in readable form; after closing
+only `ballots_sealed` and the Results Engine's tallies may hold it. `testing/e2e/leaks.py`
+reads every GET operation of the API, Product Admin included, as every kind of user and finds
+no choice. The export of results is not built (it answers `501`).
 
 ### Tests
 
@@ -203,10 +204,10 @@ gears.
 | schema | unit | `ballots_sealed` has no voter, time or sequence column; no FK or index to `participations` |
 | encryption and mixing | unit | pending choices are unreadable and of equal length; after the close all ballots have new ids and one random order |
 | uniqueness | DB | concurrent casts by one voter: one accepted, the rest `409` |
-| API leak | e2e (Playwright API) | for a secret election, no endpoint, export or receipt relates a voter to choices, for every role including product admin |
-| events leak | e2e | every event of a secret election, read from Event Broker, has no choice and no voter field next to choices; no tally events |
-| logs leak | e2e | the e2e run's logs and traces contain none of the distinct choice values cast |
-| admin leak | e2e | no admin resource type returns sealed ballots or choices |
+| API leak | e2e (`leaks.py`: every GET operation, as seven users) | for a secret election, no endpoint, export or receipt relates a voter to choices, for every role including product admin |
+| events leak | e2e (`events.py`, `live.py`) | every event of a secret election, read from Event Broker, has no choice and no voter field next to choices; no tally events |
+| logs leak | e2e (`events.py`) | the e2e run's logs and traces contain none of the distinct choice values cast |
+| admin leak | e2e (`leaks.py`) | no admin resource type returns sealed ballots or choices |
 | reconciliation | unit + e2e | counts match; a dropped or extra sealed ballot fails reconciliation and blocks release |
 | suppression | unit | breakdowns under *k* are suppressed |
 

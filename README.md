@@ -175,6 +175,8 @@ What each role is for:
 
 ## More
 
+* [Presenter guide](docs/DEMO.md): the demo scenario, step by step
+* [Kubernetes](deploy/helm/votehub/README.md): the Helm chart, also on your computer
 * [Deployments](deploy/README.md): how the setups are built, and the images they share
 * [Launcher guide](deploy/compose/README.md): the services, ports and settings of the setups
   on your computer

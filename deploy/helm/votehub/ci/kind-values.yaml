@@ -1,0 +1,22 @@
+# The scenario test on kind (tools/scripts/kind.sh): demo users, public passwords, images
+# built here, reached through port-forwarding.
+images:
+  server: votehub-server
+  web: votehub-web
+  tag: kind
+webUrl: http://localhost:8048
+keycloakUrl: http://localhost:8046
+demoData: true
+engineSwitch: true
+receiver:
+  enabled: true
+postgres:
+  storage: 1Gi
+secrets:
+  postgresPassword: votehub-local
+  ballotSealingKey: votehub-local-ballot-sealing-key-not-secret
+  keycloakAdminPassword: admin-local
+  keycloakBootstrapSecret: bootstrap-local
+  keycloakRealmAdminSecret: realm-admin-local
+  keycloakOnboardingSecret: onboarding-local
+  platformAdminPassword: votehub-demo

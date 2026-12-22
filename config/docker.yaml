@@ -177,6 +177,13 @@ gears:
       dbname: "votehub"
     config:
       mode: standalone
+      streaming:
+        # How long a stream keeps the list of organizations it hears. The broker saves the
+        # position past events it left out every 30 seconds: a new organization has to be on
+        # the list before, or its first events reach no consumer.
+        authz_scope_ttl_secs: 10
+        # The ttl has to be longer than twice this and two seconds.
+        authz_eval_deadline_secs: 3
       # The cluster gear in this process serves the `event-broker` profile.
       process:
         cluster:

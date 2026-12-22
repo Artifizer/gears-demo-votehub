@@ -99,6 +99,15 @@ user's password in the Keycloak admin console.
 
 `make demo-accounts-e2e` runs these flows in a browser.
 
+## The demo scenario
+
+[docs/DEMO.md](../../docs/DEMO.md) tells how to present it. With either demo running:
+
+* `make demo-switch-scenario` or `make demo-accounts-scenario` plays it as a test;
+* `make demo-switch-engine-stop` and `-start`, or the same with `demo-accounts`, stop and
+  start the Results Engine alone. A file in the server's container is the switch, so the
+  engine also runs again after the container is recreated.
+
 ## Limits
 
 * Keycloak's own registration form is off by design (DESIGN §6.2): sign-up is VoteHub's.

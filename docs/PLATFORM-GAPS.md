@@ -104,13 +104,15 @@ PG-13, PG-19 and PG-25 are the least certain: design decisions are still open th
 | [PG-27](#pg-27) | S / Low | nothing needed | 97 | Upstream (cargo-gears) |
 | [PG-28](#pg-28) | L / High (axum major version) | S / Low, built | 90 | Local until axum releases the fix |
 
-The [phase 6 findings](#found-while-wiring-phase-6), all worked around in VoteHub:
+The [findings of phases 6 and 8](#found-while-wiring-phases-6-and-8), all worked around in VoteHub:
 
 | Finding | In gears-rust: size / risk | Upstream % |
 |---------|----------------------------|-----------:|
 | AM's undocumented PDP constraints | S / Low (document) | 90 |
 | Keycloak client scope `kc-admin-api` | S / Low (document) | 97 |
 | Group members limited to the group's tenant | M / High | 35 (looks like deliberate isolation) |
+| Resource Group answers 500 to memberships added at the same time | not investigated | not estimated |
+| A consumer whose first JOIN is refused ends silently | not investigated | not estimated |
 | SQLite in memory loses its only connection | S–M / Medium (cause not investigated) | 75 |
 
 ---
@@ -323,6 +325,12 @@ The [phase 6 findings](#found-while-wiring-phase-6), all worked around in VoteHu
   CredStore has no contract, REST projection or binary (gears-rust#6370); Tenant
   Resolver OoP is open (gears-rust#5766); out-of-process workers have no production AuthN
   (gears-rust#6273, #6287).
+* **Checked again for the Helm chart** (2026-12-22, source of the published crates): of the
+  SDKs VoteHub calls, Account Management, Resource Group, CredStore and Tenant Resolver have
+  no `rest` or `grpc` client. The calls VoteHub's workers make as a service identity would
+  fail as well: remote clients forward the caller's bearer token, and an identity built
+  inside the process has none. Product Admin's `AdminResourcesV1` works in process only.
+  VoteHub's chart therefore runs all gears as one pod.
 * **Why VoteHub needs it.** The Kubernetes shape runs VoteHub gears out of process and
   calls these platform gears remotely (ADR-0015); PG-01 also needs OAGW out of process as
   a way around.
@@ -594,7 +602,7 @@ public registry:
 | PG-10 | largely resolved, severity unchanged | Images and charts of both are public; the umbrella chart and Cluster are open |
 | PG-11 | Resource Group narrowed | Its REST contract is on `main` |
 
-## Found while wiring phase 6
+## Found while wiring phases 6 and 8
 
 Worked around in VoteHub and not filed upstream yet. Evidence: run.
 
@@ -605,6 +613,8 @@ Worked around in VoteHub and not filed upstream yet. Evidence: run.
 | Resource Group | a member must belong to the group's own tenant, so a university group cannot contain faculty users | the demo data keeps groups in the members' tenant |
 | Resource Group | `list_memberships` is paged by `group_id` alone, which is not unique: a page that ends inside a group loses the rest of that group, without an error | callers order by `resource_id`; later pages take the order from the cursor |
 | Keycloak IdP plugin | `admin_user_id` sets the user's `tenant_id` but not the membership of the tenant's group that `list_users` reads, and deleting the tenant leaves the attribute behind | `vh-onboarding` adds the membership, and removes the attribute when a sign-up fails |
+| Resource Group | of memberships added at the same time some are answered with 500 (11 of 400, 21 of 1,000 on PostgreSQL); the same request succeeds when it is sent again | `testing/e2e/load.py` sends it again; the screens add one at a time |
+| Event Broker SDK | a consumer whose first JOIN is refused, for example because the broker has not provisioned the topics yet, ends without an error or a runtime event (`run_slot` returns it to a task nobody reads) | `vh-gear-support` waits for `SubscriptionStarted` for five seconds and starts it again |
 | ToolKit DB, SQLite in memory | a request abandoned by the browser can close the only connection, and with it the database | browser tests use SQLite files (`testing/e2e/web_server.py`) |
 
 ## Not gaps (checked)

@@ -5,9 +5,10 @@ server {
     listen 8078;
     root /usr/share/nginx/html;
 
-    # Docker's DNS. The API address is a variable, so nginx also starts while the server
-    # is down and finds it again after a restart.
-    resolver 127.0.0.11 valid=10s;
+    # The DNS server of the container (Docker's or the cluster's). The API address is a
+    # variable, so nginx also starts while the server is down and finds it again after a
+    # restart.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
     set $votehub_api ${VOTEHUB_API_URL};
 
     location /cf/ {

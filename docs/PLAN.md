@@ -12,7 +12,7 @@ then.
 
 The issue's checklist ([gears-rust#6713](https://github.com/constructorfabric/gears-rust/issues/6713)):
 
-- [ ] **scenario** — specified in PRD §0 and DESIGN §1; done when the scenario e2e passes (phase 8)
+- [x] **scenario** — specified in PRD §0 and DESIGN §1; `testing/e2e/scenario.py` plays it (phase 8)
 - [ ] **backend** — phases 4, 5, 7
 - [ ] **frontend — user interface** — phases 6, 8
 - [ ] **frontend — admin panel** (Vote Admin + Product admin) — phases 6, 8
@@ -27,7 +27,7 @@ Phases (a phase is ticked when every item in its section below is ticked):
 - [x] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, [`docs/api/openapi.json`](api/openapi.json) (stubs answer `501` after their PEP call)
 - [x] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-access`, `vh-licensing`
 - [x] 7 — Business gears: methods, Election Manager, Ballot Box, Results Engine, live updates in the browser, Notification Manager, Product Admin; their screens are live
-- [ ] 8 — Integration, demo and hardening: mock → live, scenario e2e, recovery demo, Helm on Kubernetes
+- [ ] 8 — Integration, demo and hardening: scenario e2e, recovery demo, load and leak tests, presenter guide, Helm on Kubernetes (open: gears out of process and replica failover, blocked upstream)
 - [ ] 9 — Production frontend: `apps/web` (future)
 
 ---
@@ -88,8 +88,8 @@ deploy/
   compose/               desktop launcher: postgres, keycloak (realm import), openbao,
                          mailpit + http receiver, server, web
   docker/                images of the server and the web UI
-  helm/                  umbrella chart + one chart per VoteHub gear (phase 8)
-docs/                    PRD.md, DESIGN.md, PLAN.md, PLATFORM-GAPS.md, ADR/, arch/, api/
+  helm/                  Helm chart of the same services for Kubernetes
+docs/                    PRD.md, DESIGN.md, PLAN.md, DEMO.md, PLATFORM-GAPS.md, ADR/, arch/, api/
 testing/e2e/             checks over the REST API; browser tests are in apps/web-mock/e2e
 tools/                   git hooks and check scripts
 Gears.toml, Cargo.toml, Makefile, votehub.mk, .gears-dna/gears.mk, AGENTS.md, CLAUDE.md
@@ -332,17 +332,26 @@ order above and their screens connected one by one.
 
 ## Phase 8 — Integration, demo and hardening
 
-- [ ] Scenario e2e (DESIGN §1 steps 1–9) green on the desktop launcher in every PR.
-- [ ] Recovery demo scripted (stop/restart Results Engine) and tested.
-- [ ] Live-update e2e: a vote reaches the manager's chart within 2 s with no polling;
-      audience rules per event type; secret elections stream turnout only.
+- [x] Scenario e2e (DESIGN §1 steps 1–9) on the desktop launcher in every PR:
+      `testing/e2e/scenario.py`, in `make e2e` and, with both kinds of sign-in, in the CI
+      `launcher` job.
+- [x] Recovery demo scripted (stop/restart Results Engine) and tested:
+      `make demo-switch-engine-stop` / `-start`, step 7 of the scenario e2e.
+- [x] Live-update e2e: a vote reaches the manager's chart within 2 s with no polling;
+      audience rules per event type; secret elections stream turnout only
+      (`testing/e2e/live.py`, `apps/web-mock/e2e/local/live.spec.ts`).
 - [x] Sign-up e2e: self-registration, confirmation, reset, social (mock provider):
       `apps/web-mock/e2e/launcher`, run by the CI `launcher` job.
-- [ ] Scenario e2e green on **both** shapes (desktop on every PR, Kubernetes nightly).
-- [ ] Helm umbrella chart; nightly run on kind with gears out of process; Event Broker and
-      Flight Control replica failover.
-- [ ] 10,000-voter load test; secret-ballot leak tests (API, events, logs, admin).
-- [ ] Presenter guide: `docs/DEMO.md` with the script and role logins.
+- [x] Helm chart with the server as one pod ([`deploy/helm/votehub`](../deploy/helm/votehub/README.md)),
+      and the scenario e2e on it, on kind, every night (`make kind-up kind-scenario`).
+- [ ] Gears out of process, with one chart per VoteHub gear; the nightly run on that shape.
+      Blocked by [PG-11](PLATFORM-GAPS.md#pg-11): the platform gears VoteHub calls have no
+      remote client.
+- [ ] Event Broker and Flight Control replica failover. Needs the item above: both run
+      inside the server's process until then.
+- [x] 10,000-voter load test (`make load`, nightly); secret-ballot leak tests (API and
+      admin: `testing/e2e/leaks.py`; events and logs: `testing/e2e/events.py`).
+- [x] Presenter guide: [`docs/DEMO.md`](DEMO.md) with the script and role logins.
 
 ## Phase 9 — Production frontend (future)
 

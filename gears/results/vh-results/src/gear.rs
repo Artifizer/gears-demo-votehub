@@ -29,7 +29,7 @@ use crate::infra::events::consumer::Consumption;
 use crate::infra::methods::HubMethods;
 use crate::infra::storage::migrations::Migrator;
 use crate::infra::storage::{AdminResults, SqlResultsStore};
-use crate::infra::worker::Worker;
+use crate::infra::worker::{Switch, Worker};
 
 /// Results Engine.
 ///
@@ -136,6 +136,7 @@ impl Gear for Results {
                 changed: Arc::new(Notify::new()),
             },
             sweep_interval: config.sweep_interval(),
+            switch: Switch(config.stop_file),
         };
         anyhow::ensure!(self.worker.set(worker).is_ok(), "results initialized twice");
         self.wire_results_api(ctx).await?;

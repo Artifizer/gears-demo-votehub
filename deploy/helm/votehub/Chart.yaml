@@ -1,0 +1,7 @@
+apiVersion: v2
+name: votehub
+description: VoteHub with all gears in one server, PostgreSQL, Keycloak and a mail relay
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.29.0-0"

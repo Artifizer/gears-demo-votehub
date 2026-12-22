@@ -147,8 +147,11 @@ the broker's API describes for anonymous fleets. Switching to the named id later
 the stored offsets copied to the new group (*to confirm*). The Results Engine works this
 way (`vh_results_consumer_groups`).
 
-The broker fixes the tenants a consumer hears for up to a minute, so the events of an
-organization created meanwhile are passed over. The Results Engine finds them by comparing
+The broker fixes the tenants a consumer hears for a while (`streaming.authz_scope_ttl_secs`,
+10 seconds in VoteHub's configurations, up to twice that for a new stream; its default is
+60). The events of an organization created meanwhile come after the next look. They would be
+passed over if the consumer's position were saved first, which happens every 30 seconds; the
+default would allow that. The Results Engine finds missed events by comparing
 its figures with Election Manager and Ballot Box (`sweep_interval_secs`).
 
 ### 4.2 Idempotent consumers and offsets

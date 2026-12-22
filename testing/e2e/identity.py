@@ -8,6 +8,7 @@ is covered by the browser suite against the launcher.
 from __future__ import annotations
 
 import contextlib
+import copy
 import http.server
 import json
 import threading
@@ -35,10 +36,20 @@ class Api:
         self.base = base
         self.failures: list[str] = []
 
+    def probe(self) -> Api:
+        """The same sign-ins, with failures of its own: for what may fail at first."""
+        probe = copy.copy(self)
+        probe.failures = []
+        return probe
+
+    def token(self, user: str) -> str:
+        """The bearer token of a demo user; signin.KeycloakApi signs in for it."""
+        return f"dev-{user}"
+
     def call(self, user: str | None, method: str, path: str, body=None, want: int = 200):
         request = urllib.request.Request(f"{self.base}/cf{path}", method=method)  # noqa: S310
         if user:
-            request.add_header("authorization", f"Bearer dev-{user}")
+            request.add_header("authorization", f"Bearer {self.token(user)}")
         data = None
         if body is not None:
             data = json.dumps(body).encode()
@@ -230,7 +241,7 @@ def sign_up(api: Api) -> None:
     api.call(None, "POST", "/onboarding/v1/signups/social", {"token": "x", "organization": "Y"}, want=400)
     codes = set()
     for _ in range(6):
-        probe = Api(api.base)
+        probe = api.probe()
         probe.call(None, "POST", "/onboarding/v1/signups", signup | {"organization": "Again"}, want=0)
         codes.add(probe.failures[0].split("HTTP ")[1][:3])
     api.expect("an address is limited", "429" in codes, True)

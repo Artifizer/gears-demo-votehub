@@ -9,6 +9,8 @@ services:
   server:
     environment:
       VOTEHUB_CONFIG: /etc/votehub/demo.yaml
+      # `make demo-switch-engine-stop` creates it: the recovery demo (DESIGN §8.3).
+      APP__GEARS__RESULTS__CONFIG__STOP_FILE: /tmp/results-engine.stop
     depends_on: !override
       postgres:
         condition: service_healthy
