@@ -230,6 +230,13 @@ fn is_keyed_by_tenant(resource_type: &str) -> bool {
     [TENANT, USER].contains(&resource_type)
 }
 
+/// Event Broker names the root of the subtree a consumer reads as the owner; the events
+/// belong to any tenant of it (DESIGN §11).
+fn is_consuming_subtree(request: &EvaluationRequest) -> bool {
+    let context = request.context.tenant_context.as_ref();
+    request.action.name == "consume" && context.is_some_and(|c| c.mode == TenantMode::Subtree)
+}
+
 fn respond(request: &EvaluationRequest, tenants: &BTreeSet<Uuid>) -> EvaluationResponse {
     let resource = &request.resource;
     let owner = match resource.properties.get(OWNER_TENANT_ID) {
@@ -249,8 +256,8 @@ fn respond(request: &EvaluationRequest, tenants: &BTreeSet<Uuid>) -> EvaluationR
         _ if is_keyed_by_tenant(&resource.resource_type) => {
             (&[RESOURCE_ID, OWNER_TENANT_ID], everywhere())
         }
-        Some(owner) => (&[OWNER_TENANT_ID], vec![owner]),
-        None => (&[OWNER_TENANT_ID], everywhere()),
+        Some(owner) if !is_consuming_subtree(request) => (&[OWNER_TENANT_ID], vec![owner]),
+        _ => (&[OWNER_TENANT_ID], everywhere()),
     };
     // Alternatives: a table is filtered by the one whose column it has.
     let constraints: Vec<Constraint> = properties

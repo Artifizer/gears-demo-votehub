@@ -78,3 +78,21 @@ async fn the_registry_admits_the_plugin_instance() {
         .await
         .unwrap();
 }
+
+#[test]
+fn a_running_tally_equals_the_count_of_all_ballots() {
+    let options = options(3);
+    let config = config(0, 7);
+    let choices: Vec<_> = (0..200_usize)
+        .map(|n| json!({"ratings": {(options[n % 2].to_string()): (n * 5) % 8}}))
+        .collect();
+    let mut running = Rating.count(&config, &options, &[]).unwrap();
+    for choice in &choices {
+        let one = Rating
+            .count(&config, &options, std::slice::from_ref(choice))
+            .unwrap();
+        running = Rating.merge(&running, &one).unwrap();
+    }
+    assert_eq!(running, Rating.count(&config, &options, &choices).unwrap());
+    assert!(Rating.merge(&running, &json!({"total": 1})).is_err());
+}

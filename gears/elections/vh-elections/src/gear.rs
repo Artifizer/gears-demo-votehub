@@ -26,6 +26,7 @@ use crate::domain::ElectionService;
 use crate::infra::events::BrokerSink;
 use crate::infra::methods::HubMethods;
 use crate::infra::platform::HubPlatform;
+use crate::infra::results::HubResults;
 use crate::infra::storage::SqlElectionStore;
 use crate::infra::storage::migrations::Migrator;
 
@@ -37,7 +38,8 @@ use crate::infra::storage::migrations::Migrator;
 /// * registers its `AdminResourcesV1` provider for Product Admin (scoped by its
 ///   provider plugin instance).
 /// * `consumes`: the AuthZ Resolver, asked by the PEP of every method; Access and
-///   Licensing, which are asked who may vote and what the plan allows.
+///   Licensing, which are asked who may vote and what the plan allows; Results Engine,
+///   which is asked before a release whether every ballot is counted.
 /// * `lifecycle`: delivers the outbox, and opens and closes elections at their times.
 #[toolkit::gear(
     name = "elections",
@@ -54,6 +56,7 @@ use crate::infra::storage::migrations::Migrator;
 #[toolkit::consumes(contract = authz_resolver_sdk::AuthZResolverApi, from = "authz-resolver")]
 #[toolkit::consumes(contract = vh_access_sdk::AccessApi, from = "access")]
 #[toolkit::consumes(contract = vh_licensing_sdk::LicensingApi, from = "licensing")]
+#[toolkit::consumes(contract = vh_results_sdk::ResultsApi, from = "results")]
 #[derive(Default)]
 pub struct Elections {
     worker: OnceLock<Worker>,
@@ -88,6 +91,7 @@ impl Worker {
             )),
             Arc::new(HubPlatform::new(Arc::clone(&hub), identity.clone())),
             Arc::new(HubMethods(Arc::clone(&hub))),
+            Arc::new(HubResults(Arc::clone(&hub))),
         );
         Ok(Self {
             service: Arc::new(service),

@@ -82,3 +82,18 @@ async fn the_registry_admits_the_plugin_instance() {
         .await
         .unwrap();
 }
+
+#[test]
+fn results_of_two_sets_of_ballots_add_up() {
+    let options: Vec<Uuid> = (1..=3).map(Uuid::from_u128).collect();
+    let config = json!({"min_choices": 1, "max_choices": 2});
+    let choices: Vec<_> = [0, 1, 1, 0, 1]
+        .map(|n| options[n])
+        .map(|option| json!({"option_ids": [option]}))
+        .to_vec();
+    let count = |choices: &[_]| MultipleChoice.count(&config, &options, choices).unwrap();
+    let merged = MultipleChoice
+        .merge(&count(&choices[..2]), &count(&choices[2..]))
+        .unwrap();
+    assert_eq!(merged, count(&choices));
+}

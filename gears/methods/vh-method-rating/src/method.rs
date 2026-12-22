@@ -57,10 +57,6 @@ impl VotingMethodV1 for Rating {
         scores(config, options, choice).map(drop)
     }
 
-    #[allow(
-        clippy::cast_precision_loss,
-        reason = "sums of scores up to 100 stay far below 2^52"
-    )]
     fn count(
         &self,
         config: &Value,
@@ -75,13 +71,54 @@ impl VotingMethodV1 for Rating {
                 *sums.entry(option).or_default() += score;
             }
         }
-        // An option nobody rated has no average.
-        let averages: BTreeMap<Uuid, f64> = sums
-            .iter()
-            .map(|(option, sum)| (*option, *sum as f64 / counts[option] as f64))
-            .collect();
-        Ok(json!({"averages": averages, "counts": counts, "total": choices.len()}))
+        Ok(result(&sums, &counts, choices.len() as u64))
     }
+
+    fn merge(&self, left: &Value, right: &Value) -> Result<Value, MethodError> {
+        let mut together = sums(left)?;
+        for (option, sum) in sums(right)? {
+            *together.entry(option).or_default() += sum;
+        }
+        let (counts, total) = rules::add(left, right)?;
+        Ok(result(&together, &counts, total))
+    }
+}
+
+/// The result of the scores `sums` given by `counts` voters per option. An option nobody
+/// rated has no average.
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "sums of scores up to 100 stay far below 2^52"
+)]
+fn result(sums: &BTreeMap<Uuid, i64>, counts: &BTreeMap<Uuid, u64>, total: u64) -> Value {
+    let averages: BTreeMap<Uuid, f64> = sums
+        .iter()
+        .filter_map(|(option, sum)| {
+            let voters = counts.get(option).copied().filter(|voters| *voters > 0)?;
+            Some((*option, *sum as f64 / voters as f64))
+        })
+        .collect();
+    json!({"averages": averages, "counts": counts, "total": total})
+}
+
+/// The sum of the scores per option: scores are integers, so an average and its voters
+/// give the sum back exactly.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "sums of scores up to 100 stay far below 2^52"
+)]
+fn sums(result: &Value) -> Result<BTreeMap<Uuid, i64>, MethodError> {
+    let averages: BTreeMap<Uuid, f64> = serde_json::from_value(result["averages"].clone())
+        .map_err(|_| MethodError::UnknownResult("expected `averages`".to_owned()))?;
+    let (counts, _) = rules::counted(result)?;
+    Ok(averages
+        .into_iter()
+        .map(|(option, average)| {
+            let voters = counts.get(&option).copied().unwrap_or_default();
+            (option, (average * voters as f64).round() as i64)
+        })
+        .collect())
 }
 
 /// The highest score a scale may offer.

@@ -23,28 +23,45 @@ def replaced(text: str, old: str, new: str) -> str:
     return text.replace(old, new)
 
 
+def configure(home: str, address: str, log_level: str) -> pathlib.Path:
+    config = (ROOT / "config/dev.yaml").read_text()
+    config = replaced(config, '"~/.votehub/dev"', f'"{home}"')
+    config = replaced(config, '"127.0.0.1:8077"', f'"{address}"')
+    config = replaced(config, "uds:///tmp/votehub-dev-grpc", f"uds://{home}/grpc")
+    config = replaced(config, "${HOME}/.votehub/dev/", f"{home}/")
+    config = replaced(config, "console_level: info", f"console_level: {log_level}")
+    config = replaced(config, "file_level: info", f"file_level: {log_level}")
+    path = pathlib.Path(home) / "config.yaml"
+    path.write_text(config)
+    return path
+
+
+def start(home: pathlib.Path) -> subprocess.Popen:
+    """A server on the configuration, and the data, of `home`."""
+    with open(home / "server.log", "ab") as log:
+        return subprocess.Popen(
+            [ROOT / "target/debug/votehub-server", "--config", home / "config.yaml"], cwd=ROOT, stdout=log, stderr=log
+        )
+
+
+@contextlib.contextmanager
+def directory(address: str = ADDRESS, log_level: str = "info"):
+    """A new directory with a configuration on file databases in it."""
+    with tempfile.TemporaryDirectory(prefix="votehub-web-e2e-") as home:
+        configure(home, address, log_level)
+        yield pathlib.Path(home)
+
+
 @contextlib.contextmanager
 def server(address: str = ADDRESS, log_level: str = "info"):
     """A votehub-server on file databases in a new directory; yields the process and the directory."""
-    with tempfile.TemporaryDirectory(prefix="votehub-web-e2e-") as home:
-        config = (ROOT / "config/dev.yaml").read_text()
-        config = replaced(config, '"~/.votehub/dev"', f'"{home}"')
-        config = replaced(config, '"127.0.0.1:8077"', f'"{address}"')
-        config = replaced(config, "uds:///tmp/votehub-dev-grpc", f"uds://{home}/grpc")
-        config = replaced(config, "${HOME}/.votehub/dev/", f"{home}/")
-        config = replaced(config, "console_level: info", f"console_level: {log_level}")
-        config = replaced(config, "file_level: info", f"file_level: {log_level}")
-        path = pathlib.Path(home) / "config.yaml"
-        path.write_text(config)
-        with open(pathlib.Path(home) / "server.log", "wb") as log:
-            process = subprocess.Popen(
-                [ROOT / "target/debug/votehub-server", "--config", path], cwd=ROOT, stdout=log, stderr=log
-            )
-            try:
-                yield process, pathlib.Path(home)
-            finally:
-                process.terminate()
-                process.wait(timeout=30)
+    with directory(address, log_level) as home:
+        process = start(home)
+        try:
+            yield process, home
+        finally:
+            process.terminate()
+            process.wait(timeout=30)
 
 
 def main() -> int:

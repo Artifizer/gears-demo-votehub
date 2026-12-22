@@ -4,12 +4,12 @@
 use chrono::{DateTime, Utc};
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
-use toolkit_security::AccessScope;
+use toolkit_security::{AccessScope, SecurityContext};
 use uuid::Uuid;
 use vh_elections_sdk::ElectionResourceError;
 use vh_elections_sdk::models::{Election, ElectionStatus, Secrecy};
 
-use super::ports::{Change, Notice, Stored};
+use super::ports::{Change, Notice, Outcome, Stored};
 use super::rules;
 use super::scheduler::is_active;
 use super::service::{ElectionService, conflict};
@@ -149,19 +149,45 @@ impl ElectionService {
         self.finish(scope, change).await
     }
 
-    /// Closed → released. The Results Engine must have reconciled the results first;
-    /// nothing says it has until that gear is built.
-    pub(super) fn release(stored: &Stored) -> CanonicalError {
+    /// Closed → released, once Results Engine has counted every ballot (VH-RES-012).
+    pub(super) async fn release(
+        &self,
+        ctx: &SecurityContext,
+        scope: &AccessScope,
+        stored: Stored,
+        now: DateTime<Utc>,
+    ) -> Result<Election, CanonicalError> {
         if stored.election.status != ElectionStatus::Closed {
-            return rules::wrong_status("release", stored.election.status);
+            return Err(rules::wrong_status("release", stored.election.status));
         }
-        ElectionResourceError::failed_precondition()
-            .with_precondition_violation(
-                "results",
-                "the results have not been reconciled yet",
-                "NOT_RECONCILED",
-            )
-            .create()
+        let refused = |description: &str, reason: &str| {
+            ElectionResourceError::failed_precondition()
+                .with_precondition_violation("results", description, reason)
+                .create()
+        };
+        let totals = match self.results.outcome(ctx, stored.election.id).await? {
+            Outcome::Matched(totals) => totals,
+            Outcome::Pending => {
+                return Err(refused(
+                    "the ballots are still being counted",
+                    "NOT_RECONCILED",
+                ));
+            }
+            Outcome::Mismatched => {
+                return Err(refused(
+                    "the counted ballots do not match the accepted ones",
+                    "RESULTS_MISMATCH",
+                ));
+            }
+        };
+        let mut election = stored.election.clone();
+        election.status = ElectionStatus::Released;
+        election.released_at = Some(now);
+        election.released_by = Some(ctx.subject_id());
+        election.updated_at = now;
+        let mut change = Change::of(&stored, election);
+        change.notices.push(Notice::Released(totals));
+        self.save(scope, change).await
     }
 
     async fn check_ready(

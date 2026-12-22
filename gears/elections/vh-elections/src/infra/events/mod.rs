@@ -1,9 +1,9 @@
 //! Events of Election Manager (DESIGN §11), produced through the transactional outbox:
-//! `elections.lifecycle` (`scheduled`, `unscheduled`, `opened`, `closed`; `released` with
-//! the Results Engine) and `elections.invitations` (`invited`, one per voter at opening).
+//! `elections.lifecycle` (`scheduled`, `unscheduled`, `opened`, `closed`, `released`) and
+//! `elections.invitations` (`invited`, one per voter at opening).
 //!
-//! The gear consumes nothing yet. The release gate waits for the Results Engine's
-//! `reconciled`; plan changes reach the voter limits through the scheduler.
+//! The gear consumes nothing: a release asks Results Engine for the outcome, and plan
+//! changes reach the voter limits through the scheduler.
 
 use std::sync::{Arc, OnceLock};
 
@@ -141,6 +141,15 @@ fn event(election: &Election, notice: Notice) -> Result<EventV1<Value>, StoreErr
         Notice::Closed => (
             events::CLOSED,
             json!({"election_id": id, "closed_at": election.updated_at}),
+        ),
+        Notice::Released(totals) => (
+            events::RELEASED,
+            json!({
+                "election_id": id,
+                "accepted_total": totals.accepted,
+                "eligible_total": totals.eligible,
+                "quorum_met": totals.quorum_met,
+            }),
         ),
         Notice::Invited(_) => (
             events::INVITED,

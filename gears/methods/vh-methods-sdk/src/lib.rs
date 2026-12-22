@@ -40,6 +40,8 @@ pub enum MethodError {
     InvalidConfig(String),
     /// A ballot's choice breaks the method's rules.
     InvalidChoice(String),
+    /// A stored result does not follow the method's result schema.
+    UnknownResult(String),
 }
 
 impl fmt::Display for MethodError {
@@ -47,6 +49,7 @@ impl fmt::Display for MethodError {
         match self {
             Self::InvalidConfig(rule) => write!(f, "invalid method settings: {rule}"),
             Self::InvalidChoice(rule) => write!(f, "invalid choice: {rule}"),
+            Self::UnknownResult(rule) => write!(f, "invalid result: {rule}"),
         }
     }
 }
@@ -98,6 +101,14 @@ pub trait VotingMethodV1: Send + Sync {
         options: &[Uuid],
         choices: &[Value],
     ) -> Result<Value, MethodError>;
+
+    /// Adds the results of two disjoint sets of choices: `merge(count(a), count(b))` is
+    /// `count(a and b)`. A running tally adds one ballot at a time this way, and a large
+    /// election is counted page by page.
+    ///
+    /// # Errors
+    /// [`MethodError::UnknownResult`] when one of them is not a result of this method.
+    fn merge(&self, left: &Value, right: &Value) -> Result<Value, MethodError>;
 }
 
 /// The plugin instance document of `method`, published to Types Registry.

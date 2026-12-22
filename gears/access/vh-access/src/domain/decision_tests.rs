@@ -301,3 +301,30 @@ async fn a_tenant_role_does_not_publish_election_events() {
     let point = point(&[(Role::TenantAdmin, USER, PrincipalKind::User, NORTH)]);
     assert_eq!(ask(&point, publish(NORTH, NORTH)).await, None);
 }
+
+/// The Event Broker's question at a JOIN: the root of the subtree is both the context and
+/// the owner.
+fn consume(home: Uuid, mode: TenantMode) -> EvaluationRequest {
+    const BALLOTS: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1");
+    let mut request = on(request(home, BALLOTS, "consume"), home);
+    request.context.tenant_context = Some(TenantContext {
+        mode,
+        root_id: Some(home),
+        barrier_mode: BarrierMode::Ignore,
+        tenant_status: None,
+    });
+    request
+}
+
+#[tokio::test]
+async fn the_results_service_consumes_the_events_of_every_organization() {
+    let point = with_bootstrap(Grantee::ResultsService, ROOT);
+    let all = ask(&point, consume(ROOT, TenantMode::Subtree))
+        .await
+        .unwrap();
+    for tenant in [ROOT, NORTH, SCIENCES, SOUTH] {
+        assert!(all.contains(&tenant), "{tenant}");
+    }
+    let root = ask(&point, consume(ROOT, TenantMode::RootOnly)).await;
+    assert_eq!(root, Some(vec![ROOT]));
+}

@@ -99,7 +99,6 @@ def lifecycle(api: Api) -> None:
     api.expect("closed", closed.get("status"), "closed")
     usage = api.call("nb.admin", "GET", "/licensing/v1/license").get("usage", {}).get("active_elections")
     api.expect("a closed election is not active", usage, used)
-    api.call("nb.manager", "POST", f"{path}:release", want=400)
 
 
 def clock(api: Api) -> None:

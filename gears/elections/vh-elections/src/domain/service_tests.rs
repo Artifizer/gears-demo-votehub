@@ -14,7 +14,7 @@ use vh_elections_sdk::models::{
 use vh_gear_support::testing::{RecordingPdp, user_context};
 
 use crate::contract::ElectionsLocalClient;
-use crate::domain::ports::Notice;
+use crate::domain::ports::{Notice, Outcome, Totals};
 use crate::domain::test_support::{
     CALLER, COLLECTION, EMPTY, OTHER_VOTER, STUDENTS, World, council, now,
 };
@@ -419,4 +419,38 @@ async fn voters_see_their_elections_once_these_open() {
         .unwrap();
     assert!(!own.eligible);
     assert_eq!(STUDENTS, council().eligible_groups[0].group_id);
+}
+
+#[tokio::test]
+async fn results_are_released_once_every_ballot_is_counted() {
+    let world = World::new().await;
+    let (api, ctx) = (&world.service, user_context());
+    let id = api.create(&ctx, council()).await.unwrap().id;
+    api.transition(&ctx, id, actions::OPEN).await.unwrap();
+    api.transition(&ctx, id, actions::CLOSE).await.unwrap();
+    precondition(
+        api.transition(&ctx, id, actions::RELEASE).await,
+        "NOT_RECONCILED",
+    );
+    *world.results.0.lock().unwrap() = Outcome::Mismatched;
+    precondition(
+        api.transition(&ctx, id, actions::RELEASE).await,
+        "RESULTS_MISMATCH",
+    );
+    let totals = Totals {
+        accepted: 1,
+        eligible: 2,
+        quorum_met: true,
+    };
+    *world.results.0.lock().unwrap() = Outcome::Matched(totals);
+    let released = api.transition(&ctx, id, actions::RELEASE).await.unwrap();
+    assert_eq!(released.status, ElectionStatus::Released);
+    assert_eq!(released.released_by, Some(CALLER));
+    assert!(released.released_at.is_some_and(|at| at <= now()));
+    assert_eq!(api.get(&ctx, id).await.unwrap(), released);
+    assert_eq!(world.notices(id).last(), Some(&Notice::Released(totals)));
+    precondition(
+        api.transition(&ctx, id, actions::RELEASE).await,
+        "WRONG_STATUS",
+    );
 }

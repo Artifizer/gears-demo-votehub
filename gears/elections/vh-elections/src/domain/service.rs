@@ -23,7 +23,7 @@ use vh_elections_sdk::models::{
 };
 use vh_gear_support::pep::{ACCESS_DENIED, RESOURCE_PROPERTIES};
 
-use super::ports::{Change, ElectionStore, Methods, Platform, Stored};
+use super::ports::{Change, ElectionStore, Methods, Platform, Results, Stored};
 use super::rules::{self, Violation};
 use super::transitions::By;
 
@@ -46,6 +46,7 @@ pub struct ElectionService {
     pub(super) store: Arc<dyn ElectionStore>,
     pub(super) platform: Arc<dyn Platform>,
     pub(super) methods: Arc<dyn Methods>,
+    pub(super) results: Arc<dyn Results>,
 }
 
 impl ElectionService {
@@ -56,12 +57,14 @@ impl ElectionService {
         store: Arc<dyn ElectionStore>,
         platform: Arc<dyn Platform>,
         methods: Arc<dyn Methods>,
+        results: Arc<dyn Results>,
     ) -> Self {
         Self {
             enforcer,
             store,
             platform,
             methods,
+            results,
         }
     }
 
@@ -240,7 +243,7 @@ impl ElectionService {
             actions::UNSCHEDULE => self.unschedule(&scope, stored, now).await,
             actions::OPEN => self.open(&scope, stored, By::Manager, now).await,
             actions::CLOSE => self.close(&scope, stored, By::Manager, now).await,
-            _ => Err(Self::release(&stored)),
+            _ => self.release(ctx, &scope, stored, now).await,
         }
     }
 

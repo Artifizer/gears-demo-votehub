@@ -12,6 +12,7 @@ use toolkit_canonical_errors::CanonicalError;
 use toolkit_db::migration_runner::run_migrations_for_testing;
 use toolkit_db::outbox::Wake;
 use toolkit_db::{ConnectOpts, DBProvider, DbError, DbTx, connect_db};
+use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_elections_sdk::ElectionResourceError;
 use vh_elections_sdk::gts::actions;
@@ -27,7 +28,7 @@ use vh_method_single::method::SingleChoice;
 use vh_methods_sdk::VotingMethodV1;
 
 use super::ElectionService;
-use super::ports::{Methods, Notice, Platform, StoreError};
+use super::ports::{Methods, Notice, Outcome, Platform, Results, StoreError};
 use crate::infra::events::EventSink;
 use crate::infra::storage::SqlElectionStore;
 use crate::infra::storage::migrations::Migrator;
@@ -153,6 +154,16 @@ impl Platform for FakePlatform {
     }
 }
 
+/// Results Engine, with the outcome of every election.
+pub struct FakeResults(pub Mutex<Outcome>);
+
+#[async_trait]
+impl Results for FakeResults {
+    async fn outcome(&self, _: &SecurityContext, _: Uuid) -> Result<Outcome, CanonicalError> {
+        Ok(*self.0.lock().unwrap())
+    }
+}
+
 /// The three plugins, by the instance id each declares.
 pub struct Plugins;
 
@@ -186,6 +197,7 @@ pub struct World {
     pub store: Arc<SqlElectionStore>,
     pub events: Arc<Recorder>,
     pub platform: Arc<FakePlatform>,
+    pub results: Arc<FakeResults>,
 }
 
 impl World {
@@ -222,17 +234,20 @@ impl World {
             Arc::new(DBProvider::<DbError>::new(db)),
             Arc::clone(&events) as _,
         ));
+        let results = Arc::new(FakeResults(Mutex::new(Outcome::Pending)));
         let service = Arc::new(ElectionService::new(
             pdp.enforcer(),
             Arc::clone(&store) as _,
             Arc::clone(&platform) as _,
             Arc::new(Plugins),
+            Arc::clone(&results) as _,
         ));
         Self {
             service,
             store,
             events,
             platform,
+            results,
         }
     }
 

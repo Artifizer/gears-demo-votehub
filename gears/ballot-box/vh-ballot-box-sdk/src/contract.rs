@@ -64,11 +64,12 @@ pub trait BallotBoxApi: Send + Sync {
         election_id: Uuid,
     ) -> Result<BallotCounts, CanonicalError>;
 
-    /// The ballots of a closed election in random order, for Results Engine (internal).
-    /// PEP: sealed ballot `list`.
+    /// The ballots of an election in random order, for Results Engine (internal): open
+    /// ballots at any time, secret ones once the election is closed. PEP: sealed ballot
+    /// `list`.
     ///
     /// # Errors
-    /// `NotFound`, `FailedPrecondition` unless closed, `InvalidArgument` for a bad
+    /// `NotFound`, `FailedPrecondition` for secret ballots before the end, `InvalidArgument` for a bad
     /// cursor, `PermissionDenied`.
     #[idempotency(SafeRead)]
     async fn list_sealed_ballots(

@@ -21,6 +21,10 @@ pub enum Grantee {
     ElectionService,
     /// Ballot Box's own identity: publishes accepted ballots for any tenant.
     BallotService,
+    /// Results Engine's own identity: consumes the ballots and lifecycle events of every
+    /// tenant, reads elections, their voters and their stored ballots, and publishes its
+    /// figures.
+    ResultsService,
 }
 
 impl Grantee {
@@ -31,6 +35,7 @@ impl Grantee {
             "platform_operator" => Some(Self::PlatformOperator),
             "election_service" => Some(Self::ElectionService),
             "ballot_service" => Some(Self::BallotService),
+            "results_service" => Some(Self::ResultsService),
             role => Role::parse(role).map(Self::Role),
         }
     }
@@ -41,7 +46,10 @@ impl Grantee {
     pub const fn crosses_barriers(self) -> bool {
         match self {
             Self::Role(role) => role.is_product(),
-            Self::PlatformOperator | Self::ElectionService | Self::BallotService => true,
+            Self::PlatformOperator
+            | Self::ElectionService
+            | Self::BallotService
+            | Self::ResultsService => true,
         }
     }
 }
@@ -59,6 +67,7 @@ const ELIGIBILITY: &str = gts_id!("vh.votehub.elections.eligibility.v1~");
 const BALLOT_FORM: &str = gts_id!("vh.votehub.ballot_box.ballot_form.v1~");
 const BALLOT: &str = gts_id!("vh.votehub.ballot_box.ballot.v1~");
 const PARTICIPATION: &str = gts_id!("vh.votehub.ballot_box.participation.v1~");
+const SEALED_BALLOT: &str = gts_id!("vh.votehub.ballot_box.sealed_ballot.v1~");
 const TURNOUT: &str = gts_id!("vh.votehub.results.turnout.v1~");
 const RESULT: &str = gts_id!("vh.votehub.results.result.v1~");
 const OVERVIEW: &str = gts_id!("vh.votehub.results.overview.v1~");
@@ -85,6 +94,26 @@ mod elections {
 }
 /// The event type Ballot Box publishes.
 const BALLOT_ACCEPTED: &str = gts_id!("cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~");
+/// Event types Results Engine publishes.
+mod results {
+    use toolkit_gts::gts_id;
+
+    pub const TURNOUT_UPDATED: &str =
+        gts_id!("cf.core.events.event.v1~vh.votehub.results.turnout_updated.v1~");
+    pub const TALLY_UPDATED: &str =
+        gts_id!("cf.core.events.event.v1~vh.votehub.results.tally_updated.v1~");
+    pub const PUBLIC_TALLY_UPDATED: &str =
+        gts_id!("cf.core.events.event.v1~vh.votehub.results.public_tally_updated.v1~");
+    pub const RECONCILED: &str =
+        gts_id!("cf.core.events.event.v1~vh.votehub.results.reconciled.v1~");
+    pub const RELEASED_TO_VOTER: &str =
+        gts_id!("cf.core.events.event.v1~vh.votehub.results.released_to_voter.v1~");
+}
+/// Consumer groups of Event Broker without a name of their own.
+const CONSUMER_GROUP: &str = gts_id!("cf.core.events.consumer_group.v1~");
+/// Topics Results Engine consumes.
+const BALLOTS_TOPIC: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1");
+const LIFECYCLE_TOPIC: &str = gts_id!("cf.core.events.topic.v1~vh.votehub.elections.lifecycle.v1");
 const AUDIT: &str = gts_id!("vh.votehub.audit.record.v1~");
 /// Base of every event type at the Event Broker.
 const EVENT: &str = gts_id!("cf.core.events.event.v1~");
@@ -224,6 +253,25 @@ const BALLOT_SERVICE: &[Rule] = &[
     (BALLOT_ACCEPTED, &["produce"]),
 ];
 
+const RESULTS_SERVICE: &[Rule] = &[
+    (ELECTION, &["list", "get"]),
+    (ELIGIBILITY, &["get", "list"]),
+    (SEALED_BALLOT, &["count", "list"]),
+    (CONSUMER_GROUP, &["define", "consume"]),
+    (BALLOTS_TOPIC, CONSUME_EVERYWHERE),
+    (LIFECYCLE_TOPIC, CONSUME_EVERYWHERE),
+    // `consume`: its own consumer group and subscriptions, looked up, sought and streamed.
+    (EVENT_REQUEST, &["produce", "consume"]),
+    (results::TURNOUT_UPDATED, &["produce"]),
+    (results::TALLY_UPDATED, &["produce"]),
+    (results::PUBLIC_TALLY_UPDATED, &["produce"]),
+    (results::RECONCILED, &["produce"]),
+    (results::RELEASED_TO_VOTER, &["produce"]),
+];
+
+/// Organizations are self-managed, so consuming their events crosses barriers.
+const CONSUME_EVERYWHERE: &[&str] = &["consume", "consume_ignore_barrier"];
+
 /// Whether the grantee may perform `action` on `resource_type` where it applies.
 #[must_use]
 pub fn permits(grantee: Grantee, resource_type: &str, action: &str) -> bool {
@@ -231,6 +279,7 @@ pub fn permits(grantee: Grantee, resource_type: &str, action: &str) -> bool {
         Grantee::PlatformOperator => PLATFORM_OPERATOR,
         Grantee::ElectionService => ELECTION_SERVICE,
         Grantee::BallotService => BALLOT_SERVICE,
+        Grantee::ResultsService => RESULTS_SERVICE,
         Grantee::Role(Role::TenantAdmin) => TENANT_ADMIN,
         Grantee::Role(Role::ElectionManager) => ELECTION_MANAGER,
         Grantee::Role(Role::Voter) => VOTER,

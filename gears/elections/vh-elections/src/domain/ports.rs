@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
-use toolkit_security::AccessScope;
+use toolkit_security::{AccessScope, SecurityContext};
 use uuid::Uuid;
 use vh_elections_sdk::models::{
     Election, ElectionPage, EligibleGroup, ListQuery, VoterElectionPage,
@@ -60,8 +60,34 @@ pub enum Notice {
     Opened,
     /// No more ballots.
     Closed,
+    /// The results are open to the voters.
+    Released(Totals),
     /// One eligible voter is invited to vote.
     Invited(Uuid),
+}
+
+/// Turnout of an election whose results are reconciled.
+#[domain_model]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Totals {
+    /// Ballots counted.
+    pub accepted: u64,
+    /// Voters in the snapshot.
+    pub eligible: u64,
+    /// Whether the quorum was reached.
+    pub quorum_met: bool,
+}
+
+/// How far the counting of a closed election is.
+#[domain_model]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    /// The ballots are not counted yet.
+    Pending,
+    /// Ballots and participations differ (VH-RES-012).
+    Mismatched,
+    /// Every ballot is counted.
+    Matched(Totals),
 }
 
 /// A change of a stored election, written in one transaction with its notices.
@@ -176,6 +202,17 @@ pub trait Platform: Send + Sync {
 
     /// Returns the election's unit, if it holds one.
     async fn return_unit(&self, election_id: Uuid) -> Result<(), CanonicalError>;
+}
+
+/// Results Engine.
+#[async_trait]
+pub trait Results: Send + Sync {
+    /// The outcome of a closed election, asked in the name of the caller.
+    async fn outcome(
+        &self,
+        ctx: &SecurityContext,
+        election_id: Uuid,
+    ) -> Result<Outcome, CanonicalError>;
 }
 
 /// The voting method plugins.

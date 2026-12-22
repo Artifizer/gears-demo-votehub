@@ -37,6 +37,9 @@ impl VotingMethodV1 for Approval {
     fn count(&self, _: &Value, _: &[Uuid], _: &[Value]) -> Result<Value, MethodError> {
         Err(MethodError::InvalidChoice("not countable".to_owned()))
     }
+    fn merge(&self, _: &Value, _: &Value) -> Result<Value, MethodError> {
+        Err(MethodError::UnknownResult("not countable".to_owned()))
+    }
 }
 
 #[test]

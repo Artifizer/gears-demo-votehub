@@ -116,3 +116,37 @@ fn nobody_reads_stored_ballots_or_their_events() {
         }
     }
 }
+
+#[test]
+fn the_results_service_counts_and_publishes_and_changes_nothing() {
+    let service = Grantee::parse("results_service").unwrap();
+    let ballots = gts_id!("cf.core.events.topic.v1~vh.votehub.ballot_box.ballots.v1");
+    let invitations = gts_id!("cf.core.events.topic.v1~vh.votehub.elections.invitations.v1");
+    let reconciled = gts_id!("cf.core.events.event.v1~vh.votehub.results.reconciled.v1~");
+    let accepted = gts_id!("cf.core.events.event.v1~vh.votehub.ballot_box.accepted.v1~");
+    assert!(service.crosses_barriers());
+    for (resource, action) in [
+        (SEALED_BALLOT, "count"),
+        (SEALED_BALLOT, "list"),
+        (ELECTION, "get"),
+        (ballots, "consume"),
+        (ballots, "consume_ignore_barrier"),
+        // Asked for every seek, stream and look-up of the consumer group.
+        (gts_id!("cf.core.events.request.v1~"), "consume"),
+        (reconciled, "produce"),
+    ] {
+        assert!(permits(service, resource, action), "{resource} {action}");
+    }
+    for (resource, action) in [
+        (BALLOT, "cast"),
+        (ELECTION, "release"),
+        (accepted, "produce"),
+        (invitations, "consume"),
+        (USER, "list"),
+    ] {
+        assert!(!permits(service, resource, action), "{resource} {action}");
+    }
+    for role in TENANT_ROLES {
+        assert!(!may(role, ballots, "consume"), "{role:?}");
+    }
+}

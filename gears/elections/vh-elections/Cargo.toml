@@ -22,6 +22,7 @@ vh-access-sdk = { workspace = true, features = ["rest-client"] }
 vh-gear-support = { workspace = true }
 vh-licensing-sdk = { workspace = true, features = ["rest-client"] }
 vh-methods-sdk = { workspace = true }
+vh-results-sdk = { workspace = true, features = ["rest-client"] }
 
 account-management-sdk = { workspace = true }
 anyhow = { workspace = true }

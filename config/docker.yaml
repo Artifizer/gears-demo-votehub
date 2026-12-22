@@ -263,7 +263,14 @@ gears:
       service_subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
   results:
     # Results Engine: turnout, tallies, reconciliation
-    config: {}
+    database:
+      server: "postgres"
+      dbname: "votehub"
+    config:
+      root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+      # Consumes ballots and publishes results; its role is in
+      # access.bootstrap_assignments.
+      service_subject_id: "00000000-7668-5b42-9538-726573756c74"
   notifications:
     # Notification Manager: webhooks, deliveries, messages
     config: {}
@@ -285,7 +292,7 @@ gears:
       vendor: "constructorfabric"
       priority: 10
       # Assignments no API can make or withdraw: the product administrator, and the
-      # identities Onboarding, Election Manager and Ballot Box act with.
+      # identities Onboarding, Election Manager, Ballot Box and Results Engine act with.
       bootstrap_assignments:
         - subject_id: "00000000-7668-5b42-9538-61646d696e00"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
@@ -299,6 +306,9 @@ gears:
         - subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
           tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
           role: ballot_service
+        - subject_id: "00000000-7668-5b42-9538-726573756c74"
+          tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
+          role: results_service
   onboarding:
     # Onboarding: public self-service sign-up, invitations, demo data
     config:

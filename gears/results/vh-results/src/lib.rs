@@ -1,8 +1,8 @@
 //! Results Engine gear (DESIGN §5, §7.3).
 //!
-//! Phase 5 ships the contract ([`vh_results_sdk::ResultsApi`]), its REST routes under
-//! `/cf/results/v1`, the GTS types the gear owns and the PEP call of every method; each
-//! method then answers `501 Unimplemented` until phase 7 implements it.
+//! Counts turnout and tallies from Ballot Box's events, compares the totals with the
+//! stored ballots after closing, and serves live figures and results
+//! ([`vh_results_sdk::ResultsApi`], `/cf/results/v1`).
 #![deny(clippy::disallowed_methods)]
 
 pub mod api;

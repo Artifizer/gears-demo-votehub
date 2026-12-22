@@ -354,14 +354,16 @@ impl BallotService {
         query: PageQuery,
     ) -> Result<SealedBallotPage, CanonicalError> {
         let (election, scope) = self.counted(ctx, actions::LIST, election_id).await?;
-        if !matches!(
+        let secret = election.secrecy == Secrecy::Secret;
+        let is_over = matches!(
             election.status,
             ElectionStatus::Closed | ElectionStatus::Released
-        ) {
+        );
+        if secret && !is_over {
             return Err(SealedBallotResourceError::failed_precondition()
                 .with_precondition_violation(
                     "election",
-                    "ballots can be read once the election is closed",
+                    "secret ballots can be read once the election is closed",
                     "VOTING_NOT_CLOSED",
                 )
                 .create());
@@ -375,7 +377,6 @@ impl BallotService {
             None => None,
         };
         let limit = page_size(query.limit);
-        let secret = election.secrecy == Secrecy::Secret;
         let mut items = self
             .store
             .ballots(&scope, election_id, secret, after, limit + 1)

@@ -77,6 +77,11 @@ impl VotingMethodV1 for MultipleChoice {
         }
         Ok(json!({"counts": counts, "total": choices.len()}))
     }
+
+    fn merge(&self, left: &Value, right: &Value) -> Result<Value, MethodError> {
+        let (counts, total) = rules::add(left, right)?;
+        Ok(json!({"counts": counts, "total": total}))
+    }
 }
 
 /// The options of a choice that follows the ballot schema and the settings.

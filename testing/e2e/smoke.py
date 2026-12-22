@@ -12,7 +12,8 @@ with --url), then checks that
   document, and Onboarding serves its sign-up configuration anonymously;
 * sign-in, tenants, users, groups, roles, licences and sign-up work (identity.py);
 * elections run from draft to closed, by hand and by the clock (elections.py);
-* voters cast one ballot each (ballots.py).
+* voters cast one ballot each (ballots.py);
+* ballots are counted, compared, and shown to whom they may be (results.py).
 
 The browser suite (apps/web-mock/e2e) covers the same through the web UI.
 
@@ -33,6 +34,7 @@ import urllib.request
 import ballots
 import elections
 import identity
+import results
 
 DEFAULT_URL = "http://127.0.0.1:8187"  # api-gateway.bind_addr in config/e2e.yaml
 
@@ -153,7 +155,9 @@ def main() -> int:
         failures = checks(base)
         if not args.public_only:
             wait_demo_data(base, args.timeout)
-            failures += stubs(base) + identity.checks(base) + elections.checks(base) + ballots.checks(base)
+            failures += stubs(base)
+            for part in (identity, elections, ballots, results):
+                failures += part.checks(base)
     except RuntimeError as err:
         failures = [str(err)]
     finally:

@@ -1,11 +1,62 @@
 //! Configuration of the Results Engine gear (`gears.results.config`).
 
-use serde::Deserialize;
+use std::time::Duration;
 
-/// Results Engine settings. Phase 5 reads none; they arrive with the implementation (phase 7).
-#[derive(Debug, Clone, Default, Deserialize)]
-#[allow(
-    clippy::empty_structs_with_brackets,
-    reason = "deserialized from the `config: {}` map of the gear"
-)]
-pub struct ResultsConfig {}
+use serde::Deserialize;
+use uuid::Uuid;
+
+/// Results Engine settings.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ResultsConfig {
+    /// Root tenant, the home of the service identity.
+    pub root_tenant_id: Uuid,
+    /// The identity the gear consumes and publishes events and reads elections and stored
+    /// ballots with; `access.bootstrap_assignments` gives it `results_service` at the root
+    /// tenant.
+    pub service_subject_id: Uuid,
+    /// The tallies of a secret election with fewer ballots are not shown (VH-ANO-013).
+    pub min_secret_ballots: u64,
+    /// How often the figures are compared with Election Manager and Ballot Box, for
+    /// events that never arrived.
+    pub sweep_interval_secs: u64,
+}
+
+impl Default for ResultsConfig {
+    fn default() -> Self {
+        Self {
+            root_tenant_id: Uuid::nil(),
+            service_subject_id: Uuid::nil(),
+            min_secret_ballots: 3,
+            sweep_interval_secs: 15,
+        }
+    }
+}
+
+impl ResultsConfig {
+    /// Checks the settings the gear cannot run without.
+    ///
+    /// # Errors
+    /// The first invalid setting.
+    pub fn validate(&self) -> anyhow::Result<()> {
+        anyhow::ensure!(
+            !self.root_tenant_id.is_nil(),
+            "results.root_tenant_id is required"
+        );
+        anyhow::ensure!(
+            !self.service_subject_id.is_nil(),
+            "results.service_subject_id is required"
+        );
+        anyhow::ensure!(
+            self.sweep_interval_secs > 0,
+            "results.sweep_interval_secs must be at least a second"
+        );
+        Ok(())
+    }
+
+    /// See [`Self::sweep_interval_secs`].
+    #[must_use]
+    pub fn sweep_interval(&self) -> Duration {
+        Duration::from_secs(self.sweep_interval_secs)
+    }
+}

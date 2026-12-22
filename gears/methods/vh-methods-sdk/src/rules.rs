@@ -75,3 +75,27 @@ pub fn option(options: &[Uuid], id: &Value) -> Result<Uuid, MethodError> {
 pub fn zeroes(options: &[Uuid]) -> BTreeMap<Uuid, u64> {
     options.iter().map(|option| (*option, 0)).collect()
 }
+
+/// The votes per option and the ballots of a result.
+///
+/// # Errors
+/// [`MethodError::UnknownResult`].
+pub fn counted(result: &Value) -> Result<(BTreeMap<Uuid, u64>, u64), MethodError> {
+    let invalid = || MethodError::UnknownResult("expected `counts` and `total`".to_owned());
+    let counts = serde_json::from_value(result["counts"].clone()).map_err(|_| invalid())?;
+    let total = result["total"].as_u64().ok_or_else(invalid)?;
+    Ok((counts, total))
+}
+
+/// The votes per option and the ballots of two results together.
+///
+/// # Errors
+/// [`MethodError::UnknownResult`].
+pub fn add(left: &Value, right: &Value) -> Result<(BTreeMap<Uuid, u64>, u64), MethodError> {
+    let (mut counts, total) = counted(left)?;
+    let (more, others) = counted(right)?;
+    for (option, votes) in more {
+        *counts.entry(option).or_default() += votes;
+    }
+    Ok((counts, total + others))
+}

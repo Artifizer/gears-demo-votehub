@@ -169,8 +169,8 @@ async fn without_its_event_a_ballot_is_not_stored() {
 }
 
 #[tokio::test]
-async fn ballots_are_read_after_the_close_page_by_page() {
-    let world = World::new(Secrecy::Open).await;
+async fn secret_ballots_are_read_after_the_close_page_by_page() {
+    let world = World::new(Secrecy::Secret).await;
     for n in 1..=5 {
         world
             .service
@@ -191,20 +191,40 @@ async fn ballots_are_read_after_the_close_page_by_page() {
         Err(CanonicalError::FailedPrecondition { .. })
     ));
     world.change(|e| e.status = ElectionStatus::Closed);
-    let mut voters = BTreeSet::new();
+    let mut ids = BTreeSet::new();
     let mut cursor = None;
     for size in [2, 2, 1] {
         let next = page(cursor).await.unwrap();
         assert_eq!(next.items.len(), size);
-        voters.extend(next.items.iter().filter_map(|b| b.voter_id));
+        assert!(next.items.iter().all(|b| b.voter_id.is_none()));
+        ids.extend(next.items.iter().map(|b| b.id));
         cursor = next.next_cursor;
     }
     assert_eq!(cursor, None);
-    assert_eq!(voters, world.announced());
+    assert_eq!(ids.len(), 5);
     assert!(matches!(
         page(Some("nonsense".to_owned())).await,
         Err(CanonicalError::InvalidArgument { .. })
     ));
+}
+
+#[tokio::test]
+async fn open_ballots_are_read_while_voting() {
+    let world = World::new(Secrecy::Open).await;
+    for n in 1..=2 {
+        world
+            .service
+            .cast(&voter(n), ELECTION, ballot(GRACE))
+            .await
+            .unwrap();
+    }
+    let page = world
+        .service
+        .sealed(&voter(1), ELECTION, PageQuery::default())
+        .await
+        .unwrap();
+    let voters: BTreeSet<_> = page.items.iter().filter_map(|b| b.voter_id).collect();
+    assert_eq!(voters, world.announced());
 }
 
 #[tokio::test]

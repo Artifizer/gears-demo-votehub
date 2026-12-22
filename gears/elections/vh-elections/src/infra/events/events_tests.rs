@@ -5,7 +5,7 @@ use vh_elections_sdk::gts::events;
 use vh_gear_support::testing::user_context;
 
 use super::event;
-use crate::domain::ports::Notice;
+use crate::domain::ports::{Notice, Totals};
 use crate::domain::test_support::{CALLER, World, council};
 
 fn data(value: &Value) -> Option<&Value> {
@@ -45,11 +45,17 @@ async fn events_carry_exactly_the_declared_data() {
         .await
         .unwrap();
     election.eligible_count = Some(2);
+    let totals = Totals {
+        accepted: 1,
+        eligible: 2,
+        quorum_met: true,
+    };
     for (notice, event_type) in [
         (Notice::Scheduled, events::SCHEDULED),
         (Notice::Unscheduled, events::UNSCHEDULED),
         (Notice::Opened, events::OPENED),
         (Notice::Closed, events::CLOSED),
+        (Notice::Released(totals), events::RELEASED),
         (Notice::Invited(CALLER), events::INVITED),
     ] {
         let event = serde_json::to_value(event(&election, notice).unwrap()).unwrap();
