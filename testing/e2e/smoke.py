@@ -123,6 +123,11 @@ def checks(base: str) -> list[str]:
         for api in PLATFORM_APIS + VOTEHUB_APIS:
             if api not in served:
                 failures.append(f"/cf/openapi.json: no paths under /{api}")
+    # Ready means that ballots and elections can be written.
+    checked = {c["gear"] for c in json.loads(get(f"{base}/cf/health")[2]).get("components", [])}
+    for gear in ("ballot-box", "elections"):
+        if gear not in checked:
+            failures.append(f"/cf/health: no check of {gear}")
     status, _, body = get(f"{base}/cf/onboarding/v1/config")
     if status != 200 or "self_registration" not in body:
         failures.append(f"/cf/onboarding/v1/config: HTTP {status}")

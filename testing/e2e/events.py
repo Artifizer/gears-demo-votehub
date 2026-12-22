@@ -182,6 +182,8 @@ def main() -> int:
             open_id, open_choice = vote(api, home, "open")
             election_id, secret_choice = vote(api, home, "secret")
             deliveries(api, home, [open_id, election_id])
+            # Counting a secret election is what decrypts and mixes its ballots.
+            eventually(api, "the count of the secret election", lambda: stage(api, election_id), "reconciled matched")
             leaks(api, home, election_id, open_choice, secret_choice)
             interruptions(api, server)
         finally:

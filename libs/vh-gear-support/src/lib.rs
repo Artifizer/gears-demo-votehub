@@ -5,7 +5,8 @@
 //!   (DESIGN §11.1).
 //! * [`pep`]: the one PEP call every endpoint makes before it touches data, and the
 //!   mapping of its failures to canonical errors (AGENTS.md "Gear conventions").
-//! * [`startup`]: waiting for a platform gear that starts at the same time.
+//! * [`startup`]: waiting for a platform gear that starts at the same time, and not being
+//!   ready until then.
 //! * [`odata`]: list queries with `OData` filters, orders and cursors.
 //! * `rows` (feature `rows`): pages and searches of stored rows.
 //! * `consumer` (feature `consumer`): consuming events across restarts.

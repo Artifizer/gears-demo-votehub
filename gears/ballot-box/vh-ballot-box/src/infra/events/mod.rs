@@ -39,6 +39,11 @@ pub trait EventSink: Send + Sync {
 pub struct BrokerSink(OnceLock<OutboxProducer>);
 
 impl BrokerSink {
+    /// Whether events can be recorded.
+    pub fn is_started(&self) -> bool {
+        self.0.get().is_some()
+    }
+
     /// Registers the gear's topic and type and starts delivering the outbox of `db`.
     ///
     /// # Errors
