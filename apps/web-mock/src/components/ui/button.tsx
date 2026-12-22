@@ -54,11 +54,12 @@ function Button({
 
   return (
     <Comp
-      data-slot="button"
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
+      // After props: a wrapping trigger passes its own slot, but skins style this as a button.
+      data-slot="button"
     />
   )
 }

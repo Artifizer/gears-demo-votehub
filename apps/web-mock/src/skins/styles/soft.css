@@ -1,0 +1,122 @@
+/* Soft: a friendly app. Round cards, turnout rings and a floating dock.
+   Also offered to administrators, who keep the sidebar and get denser controls. */
+@import "@fontsource-variable/figtree/index.css";
+
+:root[data-skin="soft"] {
+  --skin-font: "Figtree Variable", system-ui, sans-serif;
+  --background: #dcebf7; --foreground: #12283a; --card: #fff;
+  --primary: #0a6a62; --primary-foreground: #fff;
+  --muted: #e6eff6; --muted-foreground: #48606f;
+  --border: #cfdde8; --input: #6d8597;
+  --destructive: #b32d3d; --success: #0a7a56; --success-strong: #08603f;
+  --warning: #c98412; --warning-strong: #7d4a00; --info-strong: #1b5c8f;
+  --chart-2: #e0803a; --chart-3: #d99a1c; --chart-4: #c2486a; --chart-5: #2c7fb8;
+  --apricot: #ffcfa8; --apricot-ink: #57361a; --apricot-alert: #8f1a2b;
+  --radius: 1rem;
+  --sheet-border: 0;
+  --sheet-shadow: 0 1px 2px #12405f14, 0 12px 30px #12405f1c;
+  --text-sm: 0.9375rem; --text-xs: 0.8125rem;
+
+  & [data-slot="card"] { border-radius: 1.75rem; --card-spacing: 1.5rem; }
+  & :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="popover-content"]) { box-shadow: 0 0 0 1px var(--border), var(--sheet-shadow); }
+  & [data-slot="button"] { border-radius: 99px; font-weight: 600; }
+  & [data-slot="button"][data-variant="outline"] { border-color: transparent; background: var(--muted); }
+  & [data-slot="badge"] { border-color: transparent; border-radius: 99px; font-weight: 600; }
+  & [data-slot="badge"][data-variant="outline"]:not([data-mock]) { background: var(--muted); }
+  & [data-slot="input"],
+  & [data-slot="select-trigger"] { border-radius: 0.9rem; background: var(--card); }
+  & [data-slot="page-title"] { font-size: clamp(1.7rem, 3.6vw, 2.5rem); font-weight: 750; line-height: 1.1; letter-spacing: -0.025em; }
+  & [data-slot="section-title"] h2 { font-size: 1.25rem; font-weight: 700; }
+  & [data-slot="card-title"] { font-weight: 700; }
+  & [data-slot="ballot-title"] { font-weight: 750; font-size: clamp(1.5rem, 4vw, 1.9rem); letter-spacing: -0.02em; }
+
+  /* Header and dock */
+  & [data-slot="shell"] { padding-bottom: 6.5rem; }
+  & [data-slot="shell-header"] { width: 100%; max-width: 72.5rem; margin-inline: auto; padding-top: 1.1rem; flex-wrap: nowrap; }
+  & [data-slot="logo-mark"] { border-radius: 0.75rem; }
+  & [data-slot="shell-org"] { padding-inline: 1.1rem; border-radius: 99px; background: var(--card); box-shadow: var(--sheet-shadow); }
+  & [data-slot="shell-user"] i { width: 2.75rem; height: 2.75rem; background: var(--apricot); color: var(--apricot-ink); }
+  & [data-slot="shell-user"] > span { display: none; }
+  & [data-slot="shell-nav"] { position: fixed; z-index: 30; bottom: max(1rem, env(safe-area-inset-bottom)); left: 50%; translate: -50%; width: max-content; max-width: calc(100vw - 1rem); padding: 0.4rem; border-radius: 1.75rem; background: var(--card); box-shadow: 0 0 0 1px var(--border), 0 12px 30px #0003; }
+  & [data-slot="shell-nav"] svg { display: block; }
+  & [data-slot="shell-nav"] a { flex-direction: column; justify-content: center; gap: 0.15rem; min-width: 5.25rem; min-height: 3.5rem; padding: 0 0.5rem; border-radius: 1.35rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted-foreground); }
+  & [data-slot="shell-nav"] a[aria-current] { background: var(--primary); color: var(--primary-foreground); }
+  & [data-slot="shell-nav"] [data-label="full"] { display: none; }
+  & [data-slot="shell-nav"] [data-label="short"] { display: inline; }
+  & [data-slot="shell-main"] { max-width: 72.5rem; padding-top: 1.1rem; }
+
+  & [data-slot="stats"] { gap: 0.6rem; }
+  & [data-stat] [data-slot="card-content"] { padding: 0.5rem 1.1rem; border-radius: 99px; background: var(--card); box-shadow: var(--sheet-shadow); }
+  & [data-slot="stat-value"] { font-size: 1.25rem; }
+  & [data-slot="stat-label"] { font-size: 0.875rem; }
+
+  & [data-slot="elections"] { gap: 1.1rem; }
+  & [data-slot="election"] { grid-template-columns: minmax(0, 1fr) 7.25rem; align-content: start; gap: 0.5rem 1.25rem; padding: 1.6rem; border-radius: 2rem; background: var(--card); box-shadow: var(--sheet-shadow); }
+  & [data-slot="election"] > * { grid-column: 1; }
+  & [data-slot="election-title"] { font-size: 1.4rem; letter-spacing: -0.015em; }
+  & [data-slot="election"] [data-slot="turnout"] { grid-column: 2; grid-row: 1 / span 6; align-self: start; grid-template-columns: 1fr; place-items: center; gap: 0.5rem; text-align: center; }
+  & [data-slot="election"] [data-slot="turnout"] > * { grid-area: auto; }
+  & [data-slot="election"] [data-slot="turnout-label"] { display: none; }
+  & [data-slot="election"] [data-slot="turnout-value"] { grid-area: 1 / 1; z-index: 1; font-size: 1.75rem; }
+  & [data-slot="election"] [data-slot="turnout-meter"] { grid-area: 1 / 1; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--primary) calc(var(--value) * 1%), color-mix(in srgb, var(--foreground) 13%, transparent) 0); mask: radial-gradient(closest-side, #0000 76%, #000 77%); }
+  & [data-slot="turnout-meter"]::before,
+  & [data-slot="turnout-meter"]::after { display: none; }
+  & [data-slot="election"]:first-child { background: var(--apricot); }
+  & [data-slot="election"]:first-child :is([data-slot="election-description"], [data-slot="election-meta"], [data-slot="turnout-count"]) { color: var(--apricot-ink); }
+  & [data-slot="election"]:first-child [data-slot="election-due"][data-urgent] { color: var(--apricot-alert); }
+  & [data-slot="election"]:first-child [data-slot="badge"] { background: var(--card); }
+
+  & [data-slot="option"] { border-color: transparent; border-radius: 1.35rem; background: var(--muted); }
+  & label[data-slot="option"]:has([data-state="checked"]) { background: var(--primary); color: var(--primary-foreground); }
+  & label[data-slot="option"]:has([data-state="checked"]) [data-slot="option-text"] > * { color: inherit; }
+  & label[data-slot="option"] [data-state="checked"] { border-color: var(--primary-foreground); }
+  & [data-slot="checkbox"] { border-radius: 0.5rem; }
+  & [data-slot="tally-track"] { height: 1.1rem; }
+  & [data-slot="vote-shell"] { background: var(--background); }
+  & [data-slot="vote-header"] { border: 0; }
+  & [data-slot="ballot-hero"] { height: 5rem; background: radial-gradient(circle at 18% 130%, var(--primary) 0 4.6rem, transparent 4.65rem), radial-gradient(circle at 78% -30%, #ffffff66 0 5rem, transparent 5.05rem), var(--apricot); }
+
+  /* Administrators: the sidebar panels */
+  & [data-slot="sidebar-wrapper"] {
+    --control: 2.25rem; --text-sm: 0.875rem; --text-xs: 0.78rem;
+    & [data-slot="card"] { border-radius: 1.4rem; --card-spacing: 1.15rem; }
+    & [data-slot="page-title"] { font-size: 1.85rem; }
+    & [data-slot="section-title"] h2 { font-size: 1.05rem; }
+    & [data-slot="sidebar-inset"] { box-shadow: none; }
+    & [data-slot="sidebar-inset"] > header { border: 0; }
+    & [data-slot="sidebar-menu-button"] { border-radius: 0.9rem; }
+    & [data-slot="sidebar-menu-button"][data-size="default"][data-active="true"] { background: var(--primary); color: var(--primary-foreground); }
+    & [data-slot="radio-group-item"],
+    & [data-slot="checkbox"] { width: 1.15rem; height: 1.15rem; }
+    & [data-slot="checkbox"] { border-radius: 0.35rem; }
+    & [data-slot="badge"] { padding: 0.1rem 0.55rem; }
+  }
+}
+:root.dark[data-skin="soft"] {
+  --background: #101d2b; --foreground: #eef6fc; --card: #1b2c3e;
+  --primary: #6fdccd; --primary-foreground: #04211e;
+  --muted: #2a3f54; --muted-foreground: #a8bfd1;
+  --border: #31475c; --input: #7f98ac;
+  --destructive: #ff9ba5; --success: #74d9a8; --success-strong: #74d9a8;
+  --warning: #f2bd62; --warning-strong: #f2bd62; --info-strong: #8cc8f5;
+  --chart-2: #f0a26a; --chart-3: #f2bd62; --chart-4: #f08ba6; --chart-5: #7dbdf0;
+  --apricot: #5b3a24; --apricot-ink: #f3d6bf; --apricot-alert: #ffb9bf;
+  --sheet-shadow: 0 1px 2px #0004, 0 12px 30px #0005;
+}
+@media (min-width: 820px) {
+  :root[data-skin="soft"] {
+    & [data-slot="elections"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & [data-slot="election"]:first-child { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 11.5rem; padding: 2rem; }
+    & [data-slot="election"]:first-child [data-slot="election-title"] { font-size: 2.1rem; }
+    & [data-slot="election"]:first-child [data-slot="turnout-value"] { font-size: 2.8rem; }
+  }
+}
+@media (max-width: 520px) {
+  :root[data-skin="soft"] {
+    & [data-slot="shell-nav"] { width: calc(100vw - 1rem); }
+    & [data-slot="shell-nav"] a { flex: 1; min-width: 0; padding: 0 0.2rem; font-size: 0.78rem; }
+    & [data-slot="election"] { grid-template-columns: minmax(0, 1fr) 5.25rem; padding: 1.25rem; }
+    & [data-slot="election"] [data-slot="turnout-value"] { font-size: 1.25rem; }
+    & [data-slot="shell-org"] { padding-inline: 0; }
+  }
+}

@@ -168,7 +168,7 @@ function Dashboard({ election: e }: { election: Election }) {
         <Kpi
           label={`Quorum (${e.quorumPercent}%)`}
           value={needed === 0 ? "Reached" : `${number(needed)} to go`}
-          icon={needed === 0 ? <BadgeCheck className="text-[oklch(0.5_0.13_160)]" /> : <Clock />}
+          icon={needed === 0 ? <BadgeCheck className="text-success-strong" /> : <Clock />}
           hint={<QuorumBar pct={pct} quorum={e.quorumPercent} />}
         />
         <Kpi
@@ -369,7 +369,7 @@ function CloseAndRelease({ election: el }: { election: Election }) {
                 <div key={d.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
                   <span>{hooks.find((h) => h.id === d.webhookId)?.name}</span>
                   <span className="flex items-center gap-2">
-                    <Badge variant="secondary" className="bg-success/12 font-mono text-[oklch(0.45_0.12_160)] dark:text-success">
+                    <Badge variant="secondary" className="bg-success/12 font-mono text-success-strong">
                       {d.status}
                     </Badge>
                     <span className="text-xs text-muted-foreground">{d.durationMs} ms</span>

@@ -1,0 +1,113 @@
+/* Console: an operator's tool. Dense, monospaced, with a side list and thin borders. */
+@import "@fontsource-variable/jetbrains-mono/index.css";
+
+:root[data-skin="console"] {
+  --skin-font: "JetBrains Mono Variable", ui-monospace, Menlo, monospace;
+  --background: #f3f4f4; --foreground: #1b1e21; --card: #fff;
+  --primary: #0b5cad; --primary-foreground: #fff;
+  --muted: #dfe2e4; --muted-foreground: #535a61;
+  --border: #cdd1d4; --input: #6d747b;
+  --destructive: #b0261c; --success: #1d6b32; --success-strong: #1d6b32;
+  --warning: #a86500; --warning-strong: #744600; --info-strong: #0b5cad;
+  --radius: 0rem;
+  --control: 2.25rem;
+  --spacing: 0.215rem;
+  --text-sm: 0.8125rem; --text-xs: 0.8125rem; --text-lg: 0.9375rem; --text-xl: 1rem; --text-2xl: 1.05rem;
+
+  & [data-slot="shell"] { font-size: 0.875rem; line-height: 1.45; }
+  & [data-slot="shell-header"] { gap: 0 1rem; padding: 0.15rem 0.9rem; background: var(--card); border-bottom: 1px solid var(--border); }
+  & :is([data-slot="shell-brand"], [data-slot="shell-org"], [data-slot="shell-user"]) { min-height: 2.4rem; font-size: 0.875rem; }
+  & [data-slot="logo-mark"] { width: 1.4rem; height: 1.4rem; }
+  & [data-slot="shell-user"] i { display: none; }
+  & [data-slot="shell-user"] > span { display: inline; }
+  & [data-slot="shell-nav"] a[aria-current] { background: var(--primary); color: var(--primary-foreground); }
+  & [data-slot="shell-nav"] a:not([aria-current]):hover { background: var(--muted); }
+  & [data-slot="shell-main"] { max-width: none; margin: 0; padding: 1rem 1.25rem; }
+  & [data-slot="shell-footer"] { padding: 0.3rem 0.9rem; background: var(--primary); color: var(--primary-foreground); font-size: 0.8125rem; }
+
+  & [data-slot="page-title"] { font-size: 1.1rem; font-weight: 700; letter-spacing: 0; }
+  & [data-slot="section-title"] { padding: 0.4rem 0.65rem; background: var(--muted); border: 1px solid var(--border); }
+  & [data-slot="section-title"] h2 { font-weight: 700; }
+  & section:has(> [data-slot="section-title"]) > :last-child { margin-top: -1px; }
+  & section:has(> [data-slot="section-title"]) > * { margin-block-end: 0; }
+  & [data-slot="card-title"] { font-size: 0.9375rem; font-weight: 700; }
+  & [data-slot="ballot-title"] { font-size: 1.05rem; font-weight: 700; letter-spacing: 0; }
+  & [data-slot="badge"] { padding: 0; border: 0; border-radius: 0; background: none; font-weight: 500; }
+  & [data-slot="stats"] { width: fit-content; gap: 0; background: var(--card); border: 1px solid var(--border); }
+  & [data-stat] [data-slot="card-content"] { padding: 0.4rem 0.9rem; border-left: 1px solid var(--border); }
+  & [data-stat]:first-child [data-slot="card-content"] { border-left: 0; }
+  & :is([data-slot="stat-value"], [data-slot="stat-label"]) { font-size: 0.875rem; }
+
+  & [data-slot="elections"] { background: var(--card); border: 1px solid var(--border); }
+  & [data-slot="election"] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 1.25rem; padding: 0.6rem 0.65rem; }
+  & [data-slot="election"] + [data-slot="election"] { border-top: 1px solid var(--border); }
+  & [data-slot="election"]:first-child { background: color-mix(in srgb, var(--primary) 10%, var(--card)); }
+  & [data-slot="election-title"] { grid-area: 1 / 1; font-size: 0.875rem; }
+  & [data-slot="election-meta"] { grid-area: 2 / 1; font-size: 0.8125rem; }
+  & [data-slot="election-description"] { display: none; }
+  & [data-slot="election-tags"] { grid-area: 1 / 2; gap: 0 0.9rem; justify-content: flex-end; }
+  & [data-slot="election"] [data-slot="turnout"] { grid-area: 3 / 1; font-size: 0.8125rem; }
+  & [data-slot="election-actions"] { grid-area: 2 / 2 / 4 / 3; flex-direction: column; align-items: flex-end; gap: 0.35rem; margin: 0; }
+  & [data-slot="turnout-meter"],
+  & [data-slot="tally-track"] { height: 0.75rem; border-radius: 0; background: repeating-linear-gradient(90deg, var(--muted) 0 6px, transparent 6px 8px); }
+  & [data-slot="turnout-meter"]::before { background: repeating-linear-gradient(90deg, var(--primary) 0 6px, transparent 6px 8px); }
+  & [data-slot="tally-bar"] { border-radius: 0; background: repeating-linear-gradient(90deg, var(--input) 0 6px, var(--card) 6px 8px); }
+  & [data-slot="tally-row"][data-winner] [data-slot="tally-bar"] { background: repeating-linear-gradient(90deg, var(--primary) 0 6px, var(--card) 6px 8px); }
+
+  & [data-slot="options"] { display: block; border: 1px solid var(--border); }
+  & [data-slot="option"] { margin: 0; padding: 0.5rem 0.65rem; border: 0; box-shadow: none; }
+  & label[data-slot="option"] { min-height: 2.75rem; }
+  & [data-slot="option"] + [data-slot="option"] { border-top: 1px solid var(--border); }
+  & label[data-slot="option"]:has([data-state="checked"]) { background: color-mix(in srgb, var(--primary) 13%, var(--card)); }
+  /* Radios and checkboxes as typed [ ] and [x] */
+  & [data-slot="option"] :is([data-slot="radio-group-item"], [data-slot="checkbox"]) { width: 2rem; height: 1.4rem; border: 0; border-radius: 0; background: none; color: var(--foreground); }
+  & [data-slot="option"] :is([data-slot="radio-group-item"], [data-slot="checkbox"])::before { content: "[ ]"; margin: auto; font-weight: 700; white-space: pre; }
+  & [data-slot="option"] :is([data-slot="radio-group-item"], [data-slot="checkbox"])[data-state="checked"]::before { content: "[x]"; color: var(--primary); }
+  & [data-slot="option"] :is([data-slot="radio-group-indicator"], [data-slot="checkbox-indicator"]) { display: none; }
+  & [data-slot="vote-shell"] { background: var(--background); }
+  & [data-slot="ballot-hero"] { display: none; }
+  & [data-ballot="intro"] { padding-top: var(--card-spacing); }
+}
+:root.dark[data-skin="console"] {
+  --background: #16181b; --foreground: #d9dde1; --card: #1d2024;
+  --primary: #7db8f5; --primary-foreground: #0b1520;
+  --muted: #30353b; --muted-foreground: #a0a8b0;
+  --border: #363b41; --input: #7d858d;
+  --destructive: #f59086; --success: #86cf95; --success-strong: #86cf95;
+  --warning: #e5b567; --warning-strong: #e5b567; --info-strong: #7db8f5;
+}
+@media (min-width: 768px) {
+  :root[data-skin="console"] {
+    & [data-slot="shell"] { display: grid; grid-template: "head head" auto "nav main" 1fr "foot foot" auto / 13rem minmax(0, 1fr); }
+    /* The header's bar spans the page while its nav sits in the side column. */
+    & [data-slot="shell-header"] { grid-area: head; position: relative; flex-wrap: nowrap; }
+    & [data-slot="shell-nav"] { position: absolute; top: 100%; left: 0; width: 13rem; flex-direction: column; gap: 0; padding-block: 0.6rem; }
+    & [data-slot="shell-nav"] a { min-height: 2.1rem; }
+    & [data-slot="shell-nav"] [data-label="full"] { display: none; }
+    & [data-slot="shell-nav"] [data-label="short"] { display: inline; }
+    & [data-slot="shell-main"] { grid-area: main; border-left: 1px solid var(--border); }
+    & [data-slot="shell-footer"] { grid-area: foot; }
+    & [data-slot="home-aside"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+@media (min-width: 1280px) {
+  :root[data-skin="console"] {
+    & [data-slot="election"] { grid-template-columns: minmax(14rem, 1.5fr) 13rem minmax(14rem, 1.2fr) auto; }
+    & [data-slot="election-tags"] { grid-area: 1 / 2 / 3 / 3; justify-content: flex-start; }
+    & [data-slot="election"] [data-slot="turnout"] { grid-area: 1 / 3 / 3 / 4; }
+    & [data-slot="election-actions"] { grid-area: 1 / 4 / 3 / 5; flex-direction: row; align-items: center; justify-content: flex-end; width: 18rem; }
+  }
+}
+@media (max-width: 767px) {
+  :root[data-skin="console"] {
+    --control: 2.75rem;
+    & [data-slot="stats"] { width: 100%; flex-direction: column; }
+    & [data-stat] [data-slot="card-content"] { border-left: 0; }
+    & [data-slot="election"] { grid-template-columns: minmax(0, 1fr); }
+    & [data-slot="election"] > * { grid-area: auto; }
+    & [data-slot="election-tags"] { grid-area: auto; justify-content: flex-start; }
+    & [data-slot="election"] [data-slot="turnout"] { grid-area: auto; }
+    & [data-slot="election-actions"] { grid-area: auto; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.4rem; }
+    & :is([data-slot="election-title"], [data-slot="election-meta"]) { grid-area: auto; }
+  }
+}

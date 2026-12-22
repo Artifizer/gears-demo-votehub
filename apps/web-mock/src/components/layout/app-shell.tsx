@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router"
 
 import { NAV } from "@/app/nav"
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { HeaderShell } from "@/components/layout/header-shell"
 import { Button } from "@/components/ui/button"
 import {
   Breadcrumb,
@@ -15,13 +16,19 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Kbd } from "@/components/common/kbd"
 import { PANELS, homePath, useSession, type PanelId } from "@/lib/session"
+import { useSkin, useSkinAudience } from "@/skins/skin-provider"
 
-/** Layout for the sidebar panels (/me, /admin, /product). The Voting panel has its own. */
+/** Layout for /me, /admin and /product. The Voting panel has its own. */
 export function AppShell({ panel }: { panel: Exclude<PanelId, "vote"> }) {
   const session = useSession()
   const { pathname } = useLocation()
+  const { skin } = useSkin()
+  useSkinAudience(panel === "me" ? "voter" : "admin")
 
   if (!session.can(panel)) return <Navigate to={homePath(session)} replace />
+
+  // Only My VoteHub changes shell with the skin; the admin menus are too long for a header.
+  if (panel === "me" && skin.shell === "header") return <HeaderShell panel={panel} />
 
   const page = NAV[panel]
     .flatMap((s) => s.items)

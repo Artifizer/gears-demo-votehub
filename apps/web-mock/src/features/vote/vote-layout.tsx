@@ -5,6 +5,7 @@ import { Link } from "react-router"
 import { Logo } from "@/components/brand/logo"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Button } from "@/components/ui/button"
+import { useSkinAudience } from "@/skins/skin-provider"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,9 +16,10 @@ import {
 
 /** Voting panel chrome: no sidebar, one column, designed for 360-px screens first (VH-SP-007). */
 export function VoteLayout({ org, children }: { org?: string; children: ReactNode }) {
+  useSkinAudience("voter")
   return (
-    <div className="flex min-h-svh flex-col bg-muted/40">
-      <header className="sticky top-0 z-10 border-b bg-background/85 backdrop-blur">
+    <div data-slot="vote-shell" className="flex min-h-svh flex-col bg-muted/40">
+      <header data-slot="vote-header" className="sticky top-0 z-10 border-b bg-background/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-3 px-4">
           <Link to="/me" aria-label="VoteHub home">
             <Logo />
@@ -34,8 +36,8 @@ export function VoteLayout({ org, children }: { org?: string; children: ReactNod
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:py-10">{children}</main>
-      <footer className="pb-6 text-center text-xs text-muted-foreground">
+      <main data-slot="vote-main" className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:py-10">{children}</main>
+      <footer data-slot="vote-footer" className="pb-6 text-center text-xs text-muted-foreground">
         Your choices are never logged or shared. Powered by VoteHub.
       </footer>
     </div>

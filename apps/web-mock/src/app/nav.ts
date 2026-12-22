@@ -24,6 +24,8 @@ import type { Role } from "@/mocks/types"
 
 export interface NavItem {
   title: string
+  /** Shorter label for skins whose navigation has little room. */
+  short?: string
   to: string
   icon: LucideIcon
   /** Mocked until the gear behind it is built (PRD §12.1). */
@@ -49,7 +51,7 @@ export const NAV: Record<Exclude<PanelId, "vote">, NavSection[]> = {
     {
       label: "Account",
       items: [
-        { title: "Organization & roles", to: "/me/organization", icon: Building2 },
+        { title: "Organization & roles", short: "My org", to: "/me/organization", icon: Building2 },
         { title: "Profile", to: "/me/profile", icon: UserCircle },
       ],
     },

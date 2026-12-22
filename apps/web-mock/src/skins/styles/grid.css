@@ -1,0 +1,85 @@
+/* Grid: a Swiss poster. A red column, heavy rules, and turnout as a giant number. */
+@import "@fontsource-variable/inter-tight/index.css";
+
+:root[data-skin="grid"] {
+  --skin-font: "Inter Tight Variable", "Helvetica Neue", Helvetica, sans-serif;
+  --background: #fff; --foreground: #0c0c0c; --card: #f2f2f2;
+  --primary: #d0180f; --primary-foreground: #fff;
+  --muted: #dedede; --muted-foreground: #545454;
+  --border: #0c0c0c; --input: #0c0c0c;
+  --destructive: #c5150d; --success: #0c0c0c; --success-strong: #0c0c0c;
+  --warning: #8a5a00; --warning-strong: #6b4500; --info-strong: #0c0c0c;
+  --red: #d0180f;
+  --radius: 0rem;
+  --sheet-border: 0;
+  --text-sm: 1rem; --text-xs: 0.875rem;
+
+  & :is([data-slot="dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"]) { background: var(--background); border: 2px solid var(--foreground); }
+  & [data-slot="shell-header"] { background: var(--red); color: #fff; }
+  & [data-slot="shell-header"] :focus-visible { outline-color: #fff; }
+  & [data-slot="shell-brand"] { font-size: 1.85rem; font-weight: 600; letter-spacing: -0.04em; }
+  & [data-slot="shell-brand"] [data-slot="logo-mark"] { display: none; }
+  & [data-slot="shell-nav"] { gap: 1.1rem; }
+  & [data-slot="shell-nav"] a { padding: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.025em; }
+  & [data-slot="shell-nav"] a:is([aria-current], :hover) { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  & [data-slot="shell-user"] i { background: #fff; color: #0c0c0c; border-radius: 0; }
+  & [data-slot="shell-main"] { max-width: none; margin: 0; padding: 1.6rem clamp(1rem, 3.4vw, 3.25rem) 3rem; }
+
+  & [data-slot="page-title"] { font-size: clamp(2.3rem, 5.6vw, 5rem); font-weight: 600; line-height: 0.95; letter-spacing: -0.05em; }
+  & [data-slot="page-description"] { max-width: 60ch; padding-top: 0.5rem; font-size: 1.125rem; }
+  & [data-slot="section-title"] { padding-top: 0.5rem; border-top: 4px solid var(--foreground); }
+  & [data-slot="section-title"] h2 { font-size: 1.125rem; font-weight: 600; }
+  & [data-slot="card-title"] { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.025em; }
+  & [data-slot="ballot-title"] { font-size: clamp(1.9rem, 5vw, 2.75rem); font-weight: 600; line-height: 1; letter-spacing: -0.04em; }
+  & [data-slot="badge"] { padding-inline: 0; margin-right: 0.75rem; border: 0; border-radius: 0; background: none; font-size: 0.9375rem; font-weight: 600; }
+  & [data-slot="button"][data-variant="default"] { padding-right: 1.4rem; background: var(--foreground); color: var(--background); font-weight: 600; }
+  & [data-slot="button"][data-variant="outline"] { background: none; border: 2px solid var(--foreground); font-weight: 600; }
+  & [data-slot="table-row"] { border-bottom-width: 2px; }
+
+  & [data-slot="election"] { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 1.75rem; padding: 1.1rem 0 1.4rem; border-top: 2px solid var(--foreground); }
+  & [data-slot="election"]:first-child { padding-top: 0; border-top: 0; }
+  & [data-slot="election"] > * { grid-column: 1; }
+  & [data-slot="election-title"] { order: -1; font-size: clamp(1.5rem, 2.7vw, 2.4rem); font-weight: 600; letter-spacing: -0.035em; }
+  & [data-slot="election-actions"] { margin-top: 0.9rem; }
+  & [data-slot="election"] [data-slot="turnout"] { grid-column: 2; grid-row: 1 / span 6; display: flex; flex-direction: column; align-items: flex-end; gap: 0; width: clamp(7.5rem, 24vw, 19rem); }
+  & [data-slot="turnout-label"] { display: none; }
+  & [data-slot="turnout-value"] { padding-block: 0.4rem 0.9rem; font-size: clamp(4.4rem, 13vw, 10.5rem); font-weight: 600; line-height: 0.8; letter-spacing: -0.075em; }
+  & [data-slot="turnout-value"] small { vertical-align: top; font-size: 0.36em; line-height: 1; letter-spacing: 0; }
+  & [data-slot="election"]:first-child [data-slot="turnout-value"] { color: var(--primary); }
+  & [data-slot="turnout-meter"] { width: 100%; height: 4px; margin-top: 0.5rem; }
+
+  & [data-slot="tally-track"] { height: 2rem; background: none; border-radius: 0; }
+  & [data-slot="tally-bar"] { border-radius: 0; background: var(--foreground); }
+  & [data-slot="tally-row"][data-winner] [data-slot="tally-bar"] { background: var(--primary); }
+  & [data-slot="options"] { display: block; }
+  & [data-slot="option"] { margin: 0; padding: 0.9rem 0; border: 0; border-top: 2px solid var(--foreground); background: none; box-shadow: none; }
+  & label[data-slot="option"]:has([data-state="checked"]) [data-slot="option-text"] > :first-child { color: var(--primary); }
+  & [data-slot="option-text"] > :first-child { font-size: 1.4rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
+  & [data-slot="option"] :is([data-slot="radio-group-item"], [data-slot="checkbox"]) { width: 1.9rem; height: 1.9rem; border-radius: 0; }
+  & [data-slot="option"] :is([data-slot="radio-group-indicator"], [data-slot="checkbox-indicator"]) { display: none; }
+  & [data-slot="vote-shell"] { background: var(--background); }
+  & [data-slot="vote-main"] > [data-slot="card"],
+  & [data-slot="vote-main"] > div > [data-slot="card"] { background: none; }
+  & [data-slot="ballot-hero"] { height: 7rem; background: var(--red); }
+}
+:root.dark[data-skin="grid"] {
+  --background: #121212; --foreground: #f5f5f5; --card: #202020;
+  --primary: #ff6659; --primary-foreground: #1a0201;
+  --muted: #3a3a3a; --muted-foreground: #b0b0b0;
+  --border: #f5f5f5; --input: #f5f5f5;
+  --destructive: #ff6659; --success: #f5f5f5; --success-strong: #f5f5f5;
+  --warning: #f0b95a; --warning-strong: #f0b95a; --info-strong: #f5f5f5;
+  --red: #b8140c;
+}
+@media (min-width: 1000px) {
+  :root[data-skin="grid"] {
+    & [data-slot="shell"] { display: grid; grid-template-columns: 17rem minmax(0, 1fr); grid-template-rows: 1fr auto; }
+    & [data-slot="shell-header"] { grid-row: 1 / 3; position: sticky; top: 0; height: 100svh; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; padding: 1.5rem; }
+    & [data-slot="shell-nav"] { flex-direction: column; gap: 0; margin-top: 3.25rem; }
+    & [data-slot="shell-nav"] a { font-size: 1.6rem; letter-spacing: -0.03em; }
+    & [data-slot="shell-nav"] [data-label="full"] { display: none; }
+    & [data-slot="shell-nav"] [data-label="short"] { display: inline; }
+    & [data-slot="shell-org"] { margin: auto 0 0; max-width: 100%; }
+    & [data-slot="shell-org"] span { overflow: hidden; text-overflow: ellipsis; }
+  }
+}

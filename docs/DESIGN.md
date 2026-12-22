@@ -707,6 +707,11 @@ only VoteHub route that creates users, because it runs before the caller has a t
   search and filters per resource type, a detail form from the resource's schema,
   read-only fields marked, secrets never shown — the "Django admin" experience — plus
   overview charts (tenants per plan, ballots per day, active elections).
+* **Skins** (VH-NFR-UX-005) live in `src/skins/`: the registry names each skin and the
+  audiences that may choose it; a skin is CSS variables, rules on `data-slot` attributes
+  and two structural choices (shell, election item), so screens never branch on a skin.
+  Styles and bundled fonts load only when a skin is used. The voter and admin choices are
+  separate and kept in the browser's local storage.
 * **Live data**: a `useLiveElection(id)` hook loads `live-state`, joins an Event Broker
   subscription, reads `events:sse` with `@microsoft/fetch-event-source` (bearer header),
   merges updates by `seq` into the TanStack Query cache, and resubscribes with backoff.
