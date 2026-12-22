@@ -13,7 +13,7 @@ async function signInAs(page: Page, name: string, path: string) {
 
 for (const secret of [false, true]) {
   test(`a voter votes in ${secret ? "a secret" : "an open"} election`, async ({ browser }) => {
-    await runElection(browser, (page, who, path) => signInAs(page, who === "manager" ? "Marcus Okafor" : "Vera Chen", path), secret)
+    await runElection(browser, (page, who, path) => signInAs(page, who === "manager" ? "Marcus Okafor" : "Vera Chen", path), secret, 3)
   })
 }
 
