@@ -1,0 +1,110 @@
+# VoteHub on one DigitalOcean Droplet: what differs from the desktop launcher.
+#
+# Never used alone: deploy/digitalocean/votehub.sh puts it on top of
+# deploy/compose/compose.yaml, so relative paths start at deploy/compose. Only Caddy is
+# reachable from the internet. Secrets have no defaults here (`:?`): a missing one stops
+# the start instead of falling back to the launcher's public ones.
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  caddy:
+    # HTTPS, with a Let's Encrypt certificate that Caddy gets and renews itself.
+    <<: *service
+    image: caddy:2.11.9-alpine
+    environment:
+      VOTEHUB_DOMAIN: ${VOTEHUB_DOMAIN:?run votehub.sh setup}
+    volumes:
+      - ../digitalocean/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  postgres:
+    <<: *service
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run votehub.sh setup}
+
+  keycloak:
+    <<: *service
+    command: ["start", "--import-realm"]
+    environment:
+      KC_HOSTNAME: https://${VOTEHUB_DOMAIN}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_CACHE: local
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run votehub.sh setup}
+      KC_BOOTSTRAP_ADMIN_CLIENT_SECRET: ${KEYCLOAK_BOOTSTRAP_SECRET:?run votehub.sh setup}
+      VOTEHUB_WEB_ORIGIN: https://${VOTEHUB_DOMAIN}
+      VOTEHUB_DEV_ORIGIN: https://${VOTEHUB_DOMAIN}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_INITIAL_PASSWORD:?run votehub.sh setup}
+      REALM_ADMIN_CLIENT_SECRET: ${KEYCLOAK_REALM_ADMIN_SECRET:?run votehub.sh setup}
+      ONBOARDING_CLIENT_SECRET: ${KEYCLOAK_ONBOARDING_SECRET:?run votehub.sh setup}
+      SOCIAL_DEMO_ENABLED: "false"
+    # Without the realm that plays a social provider.
+    volumes: !override
+      - ./keycloak/votehub-realm.json:/opt/keycloak/data/import/votehub-realm.json:ro
+      - ./keycloak/themes/votehub:/opt/keycloak/themes/votehub:ro
+      - certs:/certs:ro
+    ports: !reset []
+
+  mailpit:
+    # Takes the mail of Keycloak and VoteHub and passes it on to SMTP_HOST. Without
+    # SMTP_HOST it only keeps the mail. Its inbox is open to the Droplet itself only.
+    <<: *service
+    environment:
+      MP_MAX_AGE: 7d
+      MP_SMTP_RELAY_ALL: "${SMTP_HOST:+true}"
+      MP_SMTP_RELAY_HOST: ${SMTP_HOST:-}
+      MP_SMTP_RELAY_PORT: ${SMTP_PORT:-2525}
+      MP_SMTP_RELAY_STARTTLS: ${SMTP_STARTTLS:-true}
+      MP_SMTP_RELAY_AUTH: ${SMTP_AUTH:-plain}
+      MP_SMTP_RELAY_USERNAME: ${SMTP_USERNAME:-}
+      MP_SMTP_RELAY_PASSWORD: ${SMTP_PASSWORD:-}
+      MP_SMTP_RELAY_RETURN_PATH: ${SMTP_FROM:-}
+      MP_SMTP_RELAY_OVERRIDE_FROM: ${SMTP_FROM:-}
+
+  server:
+    <<: *service
+    image: votehub-server:digitalocean
+    environment:
+      VOTEHUB_WEB_URL: https://${VOTEHUB_DOMAIN}/
+      # Overrides of config/docker.yaml.
+      APP__GEARS__API_GATEWAY__CONFIG__CORS_ENABLED: "false"
+      APP__GEARS__API_GATEWAY__CONFIG__ENABLE_DOCS: "false"
+      APP__GEARS__OIDC_AUTHN_PLUGIN__CONFIG__JWT__TRUSTED_ISSUERS: >-
+        [{issuer="https://${VOTEHUB_DOMAIN}/realms/votehub",discovery_url="https://keycloak:8443/realms/votehub"}]
+      APP__GEARS__ONBOARDING__CONFIG__SOCIAL_PROVIDERS: ${SOCIAL_PROVIDERS:-[]}
+      APP__GEARS__ONBOARDING__CONFIG__ALLOW_SELF_REGISTRATION: ${ALLOW_SELF_REGISTRATION:-true}
+      # No demo organizations: their accounts share a public password.
+      APP__GEARS__ONBOARDING__CONFIG__DEMO_DATA: /etc/votehub/no-demo-data.json
+    volumes:
+      - ../digitalocean/no-demo-data.json:/etc/votehub/no-demo-data.json:ro
+    ports: !reset []
+
+  web:
+    <<: *service
+    image: votehub-web:digitalocean
+    environment:
+      OIDC_AUTHORITY: https://${VOTEHUB_DOMAIN}/realms/votehub
+      MAIL_URL: ""
+    ports: !reset []
+
+  # Helpers of the desktop launcher that nothing needs here.
+  openbao:
+    profiles: [launcher]
+  receiver:
+    profiles: [launcher]
+
+volumes:
+  caddy-data:
