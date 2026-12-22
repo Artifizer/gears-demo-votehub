@@ -179,7 +179,8 @@ The [findings of phases 6 and 8](#found-while-wiring-phases-6-and-8), all worked
   service-account operations. It cannot:
   * create a user whose email is already verified and who has no password yet (the user
     sets it through Keycloak's own flow);
-  * link a brokered identity (GitHub / Google) to a new AM user and tenant;
+  * link a brokered identity (GitHub / Google) to a new AM user and tenant, or to an
+    invited user, and find a user by such an identity;
   * send the IdP's invitation / set-password ("execute actions") email for an invited
     user.
 

@@ -70,7 +70,10 @@ sequenceDiagram
   internet. First broker login links to an existing user only on a verified email. A new
   user gets a token without `tenant_id`, which the API refuses; the SPA sees that and opens
   `/sign-up/organization`, where `vh-onboarding` finishes the sign-up (DESIGN §6.5,
-  ADR-0018).
+  ADR-0018). Where self-registration is off, that page asks them to get an invitation.
+  Keycloak reads the client ids from its realm file only when it creates the realm, so
+  `deploy/compose/social-sign-in.sh` applies them again after every start of the launcher
+  and the DigitalOcean deployment.
 * **Registration form off** (`registrationAllowed: false`): sign-up pages are VoteHub's,
   so every user is created through AM with a tenant (VH-AUTH-006).
 

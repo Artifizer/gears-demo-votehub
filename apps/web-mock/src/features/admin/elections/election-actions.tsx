@@ -31,7 +31,7 @@ import { useAdminContext, useAdminMutation } from "../common"
 const CONFIRM: Partial<Record<ElectionAction, { title: string; body: (e: Election) => string; cta: string }>> = {
   open: {
     title: "Open voting now?",
-    body: (e) => `The eligibility snapshot is frozen at opening: ${e.eligibleCount ? `${number(e.eligibleCount)} ` : "the "}members of the selected groups can vote. Group changes after this do not affect the election.`,
+    body: (e) => `The eligibility snapshot is frozen at opening: ${e.eligibleCount ? `${number(e.eligibleCount)} ` : "the "}members of the selected groups can vote. Group changes after this do not affect the activity.`,
     cta: "Open voting",
   },
   close: {

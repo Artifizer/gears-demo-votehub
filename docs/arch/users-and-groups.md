@@ -91,6 +91,39 @@ sequenceDiagram
 The invitee joins the inviting tenant (VH-AUTH-005). Accepting through social login links
 the provider identity only to a user with the same verified email.
 
+### Import from GitHub
+
+Vote Admin → Users → *Import from GitHub* invites members of a GitHub organization or team
+(VH-AUTH-010, DESIGN §6.5):
+
+```mermaid
+sequenceDiagram
+    participant A as Tenant admin (Vote Admin panel)
+    participant O as vh-onboarding
+    participant GH as GitHub GraphQL API
+    participant KC as Keycloak
+    A->>O: POST /github-imports {tenant_id, organization, team?, token}
+    O->>GH: members with names and emails, 100 per page
+    O->>KC: who is linked to a user already
+    O-->>A: members, each "uninvited" or "member"
+    A->>O: POST /github-imports/{id}/invitations {people, roles}
+    loop each person
+        O->>O: invite, as above
+        O->>KC: link the GitHub account (email as GitHub shows it)
+    end
+    O-->>A: invited, already registered or failed, per person
+```
+
+* The token needs the scopes `read:org`, `read:user` and `user:email`. It is kept neither in
+  memory after the request, nor in a table, nor in a log.
+* The member list lives in the memory of the one server process for 30 minutes. After a
+  restart the second call answers `404` and the admin loads the list again.
+* The link is best effort: without it the person still has the mail with the set-password
+  link.
+* Limits: somebody who signed in with GitHub before and has no organization counts as
+  registered and cannot be invited; somebody invited at an email that was typed in is not
+  recognised by later imports.
+
 ### User groups
 
 Tenant admins manage groups in Vote Admin → Groups directly on the RG API
@@ -173,7 +206,7 @@ keycloak-idp-plugin:
     user_facade: { default_user_required_actions: ["VERIFY_EMAIL"] }
 onboarding:
   config:
-    demo_data: "/etc/votehub/demo-data.json"
+    demo_data: "/etc/votehub/demo-world.json"   # DEMO_DATA; empty in prod
     keycloak:
       client_id: "votehub-onboarding"          # may manage users only
       client_secret: "${VOTEHUB_KEYCLOAK_ONBOARDING_SECRET}"
@@ -181,8 +214,9 @@ onboarding:
 ```
 
 `allow_self_registration`, `social_providers` and the sign-up limits are Onboarding
-settings too. Without the `keycloak` section (`dev`, `e2e`) no mail is sent and social
-sign-up is off.
+settings too. Without the `keycloak` section (`dev`, `e2e`) no mail is sent, social
+sign-up is off and an import links no GitHub accounts. `github_api_url` points the import to
+another GitHub, for example GitHub Enterprise Server.
 
 Election collection type, registered by `vh-elections`:
 `gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~` with a membership schema that
@@ -192,7 +226,7 @@ admits `gts.vh.votehub.elections.election.v1~`.
 
 | Aspect | Now | Later |
 |--------|-----|-------|
-| Users | created through AM: demo data, sign-up, invitation | same |
+| Users | created through AM: demo data, sign-up, invitation, import from GitHub | same |
 | Groups | Resource Group, managed in Vote Admin | AM-owned groups (PG-04) |
 | Roles | Access gear (interim PDP) | RBAC |
 | Eligibility | live: Election Manager freezes the members who hold `voter` at opening | same |
@@ -205,6 +239,8 @@ admits `gts.vh.votehub.elections.election.v1~`.
 * E2E (ADR-0018, desktop): sign up → mail in Mailpit → cannot sign in before confirming →
   confirm → tenant admin of the new organization; a mocked OIDC provider covers the social
   link and new-user paths in CI.
+* E2E (VH-AUTH-010): `testing/e2e/identity.py` and `apps/web-mock/e2e/local/github-import.spec.ts`
+  import from a stand-in for GitHub: a refused token, who is known, invitations, permissions.
 * E2E: "admin role alone cannot vote"; invitation joins the inviting tenant; a university
   manager targets a faculty group, a faculty manager cannot target a university group.
 * DB behaviour: `eligibility_snapshot` uniqueness and the one-time write under concurrent

@@ -25,7 +25,7 @@ export function AuditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Audit" description="Who changed what, and every election lifecycle event." mock />
+      <PageHeader title="Audit" description="Who changed what, and every voting lifecycle event." mock />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <ToggleGroup type="single" value={kind} onValueChange={(v) => v && setKind(v as typeof kind)} variant="outline" size="sm">
           <ToggleGroupItem value="all">All</ToggleGroupItem>

@@ -18,11 +18,13 @@ import { Link } from "react-router"
 import { toast } from "sonner"
 
 import { ballots, isAnswered } from "@/api/ballots"
+import { Markdown } from "@/components/common/markdown"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { KIND } from "@/features/elections/kind"
 import { dateTime, relativeTime } from "@/lib/format"
 import { useSession } from "@/lib/session"
 import { cn } from "@/lib/utils"
@@ -56,7 +58,7 @@ export function BallotFlow({ election: e }: { election: Election }) {
       // Mark the voting view stale without refetching now, so the confirmation stays on screen.
       void queryClient.invalidateQueries({ queryKey: ["vote", user.id, e.id], refetchType: "none" })
       setStep({ kind: "done", participation })
-      toast.success("Your ballot was recorded")
+      toast.success(KIND[e.kind].submitted)
     },
     onError: (err: Error) => {
       toast.error(err.message)
@@ -135,7 +137,7 @@ function Intro({ election: e, onStart }: { election: Election; onStart: () => vo
       icon: <Eye />,
       label: "Results",
       value: e.resultsVisibility === "live" ? "Live" : "After release",
-      hint: e.resultsVisibility === "live" ? "Shown while voting runs" : "Published by the election manager",
+      hint: e.resultsVisibility === "live" ? "Shown while voting runs" : "Published by the voting manager",
     },
   ]
   return (
@@ -146,7 +148,7 @@ function Intro({ election: e, onStart }: { election: Election; onStart: () => vo
         </svg>
       </div>
       <CardHeader className="gap-2">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{org?.name}</p>
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{KIND[e.kind].label} · {org?.name}</p>
         <h1 data-slot="ballot-title" className="font-heading text-2xl font-semibold tracking-tight text-balance">{e.title}</h1>
         <p className="text-sm text-muted-foreground">{e.description}</p>
       </CardHeader>
@@ -164,13 +166,13 @@ function Intro({ election: e, onStart }: { election: Election; onStart: () => vo
           ))}
         </dl>
         <p className="text-xs text-muted-foreground">
-          {e.groupIds.length > 0 && `Sent to ${e.groupIds.map((g) => groupById(g)?.name).join(", ")}. `}You can vote once; a ballot cannot be changed after
-          you submit it.
+          {e.groupIds.length > 0 && `Sent to ${e.groupIds.map((g) => groupById(g)?.name).join(", ")}. `}You can take part once; your {KIND[e.kind].paper} cannot be
+          changed after you submit.
         </p>
       </CardContent>
       <CardFooter>
         <Button size="lg" className="w-full sm:ml-auto sm:w-auto" onClick={onStart} autoFocus>
-          Start voting <ArrowRight />
+          {KIND[e.kind].start} <ArrowRight />
         </Button>
       </CardFooter>
     </Card>
@@ -208,6 +210,7 @@ function QuestionStep({
         <h1 ref={headingRef} tabIndex={-1} data-slot="ballot-title" className="font-heading text-xl font-semibold tracking-tight outline-none">
           {q.title}
         </h1>
+        {q.description && <Markdown>{q.description}</Markdown>}
       </CardHeader>
       <CardContent className="space-y-3">
         <QuestionInput question={q} value={value} onChange={onChange} />
@@ -257,9 +260,9 @@ function Review({
     <Card className="animate-in fade-in-0 slide-in-from-right-4 duration-300">
       <CardHeader className="gap-1">
         <h1 ref={headingRef} tabIndex={-1} data-slot="ballot-title" className="font-heading text-xl font-semibold tracking-tight outline-none">
-          Review your ballot
+          {KIND[e.kind].review}
         </h1>
-        <p className="text-sm text-muted-foreground">Check your answers. Once submitted, your ballot cannot be changed.</p>
+        <p className="text-sm text-muted-foreground">Check your answers. Once submitted, your {KIND[e.kind].paper} cannot be changed.</p>
       </CardHeader>
       <CardContent className="space-y-3">
         {e.questions.map((q, i) => (
@@ -293,7 +296,7 @@ function Review({
         </Button>
         <Button size="lg" onClick={onSubmit} disabled={submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : <Send />}
-          {submitting ? "Submitting…" : "Submit ballot"}
+          {submitting ? "Submitting…" : KIND[e.kind].submit}
         </Button>
       </CardFooter>
     </Card>
@@ -347,10 +350,10 @@ function Confirmation({ election: e, participation: p }: { election: Election; p
         </span>
         <div className="space-y-1.5">
           <h1 ref={heading} tabIndex={-1} data-slot="ballot-title" className="font-heading text-2xl font-semibold tracking-tight outline-none">
-            Thank you for voting
+            {KIND[e.kind].thanks}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Your ballot for <span className="font-medium text-foreground">{e.title}</span> was recorded {dateTime(p.votedAt)}.
+            {KIND[e.kind].submitted}: <span className="font-medium text-foreground">{e.title}</span>, {dateTime(p.votedAt)}.
           </p>
         </div>
         <div className="w-full max-w-sm">

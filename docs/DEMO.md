@@ -45,7 +45,7 @@ The demo scenario of
 
 ### 1. A manager opens an election
 
-As `nb.manager`, Vote Admin → **Elections** → new election:
+As `nb.manager`, Vote Admin → **Voting** → new election:
 
 * title *Faculty council*, one question *Who should represent us?* with two options;
 * under *Send to groups*, **Students** (3 voters);
@@ -79,7 +79,7 @@ Open the same address as `nb.manager`: *You are not eligible to vote*.
 
 ### 5. Another university sees nothing
 
-As `sg.admin`, Vote Admin → **Elections**: *Faculty council* is not there. The ballot's
+As `sg.admin`, Vote Admin → **Voting**: *Faculty council* is not there. The ballot's
 address says *Election not found*, not *forbidden*: Southgate does not learn that it exists.
 
 ### 6. Stop the Results Engine
@@ -132,7 +132,7 @@ once OAGW can share a process with License Enforcement
 ### 9. The product administrator
 
 As `platform.admin`, Product Admin: **Tenants** shows both universities, **Users** and
-**Elections** search across them, **Licenses** shows the plans. Search for *faculty
+**Voting** search across them, **Licenses** shows the plans. Search for *faculty
 council*.
 
 *Say:* the ballots are not there, for nobody. Every change here asks for a reason and is

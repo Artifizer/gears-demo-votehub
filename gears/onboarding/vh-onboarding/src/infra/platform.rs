@@ -1,11 +1,14 @@
-//! [`Platform`] on Account Management, Resource Group, Access, Licensing and Election
-//! Manager, looked up in the `ClientHub` at each use.
+//! [`Platform`] on Account Management, Resource Group, Access, Licensing, Election Manager
+//! and Ballot Box, looked up in the `ClientHub` at each use.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use account_management_sdk::AccountManagementClient;
 use account_management_sdk::gts::{USER_GROUP_RG_TYPE_CODE, USER_RESOURCE_TYPE};
-use account_management_sdk::idp_user::{IdpNewUser, IdpUserFilterField, ListUsersQuery};
+use account_management_sdk::idp_user::{
+    IdpNewUser, IdpUserFilterField, IdpUserPagination, ListUsersQuery,
+};
 use account_management_sdk::tenant::CreateTenantRequest;
 use async_trait::async_trait;
 use resource_group_sdk::{CreateGroupRequest, ResourceGroupClient};
@@ -18,9 +21,11 @@ use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_access_sdk::AccessApi;
 use vh_access_sdk::models::NewRoleAssignment;
+use vh_ballot_box_sdk::BallotBoxApi;
+use vh_ballot_box_sdk::models::{BallotForm, NewBallot};
 use vh_elections_sdk::ElectionsApi;
 use vh_elections_sdk::gts::COLLECTION_GROUP_TYPE;
-use vh_elections_sdk::models::{ListQuery, NewElection};
+use vh_elections_sdk::models::{ElectionStatus, ListQuery, NewElection};
 use vh_licensing_sdk::LicensingApi;
 use vh_licensing_sdk::models::{NewAccount, PlanChange, PlanId};
 
@@ -134,6 +139,34 @@ impl Platform for HubPlatform {
             .map(|user| user.id))
     }
 
+    async fn user_addresses(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+    ) -> Result<HashSet<String>, CanonicalError> {
+        let accounts = self.get::<dyn AccountManagementClient>()?;
+        let mut addresses = HashSet::new();
+        let mut cursor = None;
+        loop {
+            let pagination =
+                IdpUserPagination::new(IdpUserPagination::MAX_TOP, cursor).map_err(|err| {
+                    tracing::error!(error = %err, "user list paging");
+                    CanonicalError::internal("the users could not be listed").create()
+                })?;
+            let page = accounts
+                .list_users(ctx, tenant_id, ListUsersQuery::new(pagination))
+                .await?;
+            for user in page.items {
+                addresses.extend(user.email.map(|email| email.to_lowercase()));
+                addresses.insert(user.username.to_lowercase());
+            }
+            cursor = page.page_info.next_cursor;
+            if cursor.is_none() {
+                return Ok(addresses);
+            }
+        }
+    }
+
     async fn delete_user(
         &self,
         ctx: &SecurityContext,
@@ -197,12 +230,12 @@ impl Platform for HubPlatform {
         }
     }
 
-    async fn has_election(
+    async fn find_election(
         &self,
         ctx: &SecurityContext,
         tenant_id: Uuid,
         title: &str,
-    ) -> Result<bool, CanonicalError> {
+    ) -> Result<Option<(Uuid, ElectionStatus)>, CanonicalError> {
         let title = title.replace('\'', "''");
         let query = ListQuery {
             filter: Some(format!(
@@ -215,7 +248,7 @@ impl Platform for HubPlatform {
             .get::<dyn ElectionsApi>()?
             .list_elections(ctx.clone(), query)
             .await?;
-        Ok(!page.items.is_empty())
+        Ok(page.items.first().map(|found| (found.id, found.status)))
     }
 
     async fn create_election(
@@ -243,6 +276,46 @@ impl Platform for HubPlatform {
     async fn open_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
         self.get::<dyn ElectionsApi>()?
             .open_election(ctx.clone(), id)
+            .await
+            .map(drop)
+    }
+
+    async fn close_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError> {
+        self.get::<dyn ElectionsApi>()?
+            .close_election(ctx.clone(), id)
+            .await
+            .map(drop)
+    }
+
+    async fn release_election(
+        &self,
+        ctx: &SecurityContext,
+        id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        self.get::<dyn ElectionsApi>()?
+            .release_election(ctx.clone(), id)
+            .await
+            .map(drop)
+    }
+
+    async fn ballot_form(
+        &self,
+        ctx: &SecurityContext,
+        election_id: Uuid,
+    ) -> Result<BallotForm, CanonicalError> {
+        self.get::<dyn BallotBoxApi>()?
+            .get_ballot_form(ctx.clone(), election_id)
+            .await
+    }
+
+    async fn cast_ballot(
+        &self,
+        ctx: &SecurityContext,
+        election_id: Uuid,
+        ballot: NewBallot,
+    ) -> Result<(), CanonicalError> {
+        self.get::<dyn BallotBoxApi>()?
+            .cast_ballot(ctx.clone(), election_id, ballot)
             .await
             .map(drop)
     }

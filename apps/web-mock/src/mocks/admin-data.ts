@@ -23,8 +23,8 @@ export interface Plan {
 
 export const plans: Plan[] = [
   { id: "show_of_hands", name: "Show of Hands", price: 0, votersPerElection: 25, activeElections: 1, secretBallots: false, tagline: "For clubs and small committees" },
-  { id: "town_hall", name: "Town Hall", price: 49, votersPerElection: 200, activeElections: 2, secretBallots: true, tagline: "For departments and societies" },
-  { id: "referendum", name: "Referendum", price: 299, votersPerElection: 10_000, activeElections: 10, secretBallots: true, tagline: "For whole universities" },
+  { id: "town_hall", name: "Town Hall", price: 49, votersPerElection: 200, activeElections: 2, secretBallots: true, tagline: "For a unit or association" },
+  { id: "referendum", name: "Referendum", price: 299, votersPerElection: 10_000, activeElections: 10, secretBallots: true, tagline: "For a whole organization" },
 ]
 
 export interface Collection {
@@ -57,7 +57,7 @@ export interface DirectoryUser {
 
 const FIRST = ["Aisha", "Ben", "Chloe", "Diego", "Emma", "Farah", "George", "Hana", "Ivan", "Jade", "Kofi", "Lina", "Marco", "Nadia", "Oscar", "Paula", "Quinn", "Rosa", "Sven", "Tara", "Umar", "Vera", "Wei", "Yara", "Zane", "Alma", "Bruno", "Clara"]
 const LAST = ["Ahmed", "Brooks", "Costa", "Dubois", "Evans", "Fischer", "Garcia", "Hughes", "Ito", "Jensen", "Kowalski", "Larsen", "Moreau", "Novak", "Okoye", "Petrov", "Quinn", "Rossi", "Silva", "Torres", "Ueda", "Vargas", "Weber", "Xu", "Young", "Zimmer", "Abbott", "Banerjee"]
-const FACULTIES = ["nb-eng", "nb-arts", "nb-sci", "northbridge"]
+const TENANTS = ["nb-eng", "nb-arts", "nb-sci", "northbridge"]
 const GROUP_FOR: Record<string, string[]> = {
   "nb-eng": ["g-eng-students", "g-nb-students"],
   "nb-arts": ["g-arts-students", "g-nb-students"],
@@ -82,7 +82,7 @@ export const directory: DirectoryUser[] = [
   ...users.filter((u) => u.tenantId !== "root").map(fromPersona),
   ...FIRST.map((first, i) => {
     const last = LAST[(i * 7) % LAST.length]
-    const tenantId = FACULTIES[i % FACULTIES.length]
+    const tenantId = TENANTS[i % TENANTS.length]
     const status: DirectoryUser["status"] = i % 11 === 5 ? "invited" : i % 13 === 7 ? "disabled" : "active"
     const roles: Role[] = i === 3 ? ["observer", "voter"] : i === 9 ? ["election_manager"] : ["voter"]
     return {

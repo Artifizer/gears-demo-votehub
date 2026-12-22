@@ -62,6 +62,7 @@ function electionRow(i: Item, result: Item | undefined, collections: Map<string,
     description: e.description,
     account: accountOf(i.owner_tenant_id)?.name,
     collection: collections.get(String(e.collection_group_id)),
+    kind: e.kind,
     status: e.status,
     secrecy: e.secrecy,
     opensAt: e.opens_at,
@@ -77,7 +78,7 @@ const planNamed = (id: unknown) => plans.find((p) => p.id === id)
 function licenseRow(i: Item): Row {
   const l = i.data
   const plan = planNamed(l.plan_id)
-  const LABEL: Record<string, string> = { voters_per_election: "Voters per election", active_elections: "Active elections", secret_ballots: "Secret ballots" }
+  const LABEL: Record<string, string> = { voters_per_election: "Voters per activity", active_elections: "Active activities", secret_ballots: "Secret ballots" }
   return {
     id: i.id,
     ...owner(i),
@@ -235,7 +236,7 @@ async function overview(): ReturnType<typeof mock.overview> {
   const signups = new Map(o.signups_per_day.map((d) => [d.day, d.count]))
   return {
     tenants: o.organizations,
-    faculties: o.departments,
+    units: o.departments,
     users: o.users,
     electionsActive: o.active_elections,
     electionsTotal: o.total_elections,

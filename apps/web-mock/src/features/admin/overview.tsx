@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { LiveIndicator, StatusBadge } from "@/features/elections/election-meta"
+import { GuideLink } from "@/features/guide/guide-page"
 import { number, percent, relativeTime } from "@/lib/format"
 import type { Election } from "@/mocks/types"
 
@@ -36,22 +37,25 @@ export function AdminOverviewPage() {
     <div className="space-y-8">
       <PageHeader
         title="Overview"
-        description={`Elections and usage for ${org.name}.`}
+        description={`Voting and usage for ${org.name}.`}
         mock={isMock("elections")}
         actions={
-          canManageElections && (
-            <Button asChild>
-              <Link to="/admin/elections/new">
-                <Plus /> New election
-              </Link>
-            </Button>
-          )
+          <>
+            <GuideLink panel="admin" />
+            {canManageElections && (
+              <Button asChild>
+                <Link to="/admin/elections/new">
+                  <Plus /> New
+                </Link>
+              </Button>
+            )}
+          </>
         }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Active elections"
+          label="Active activities"
           icon={<CircleDot />}
           value={lic ? `${lic.usage.activeElections} of ${lic.plan.activeElections}` : undefined}
           hint="Open or scheduled, across the account"
@@ -62,9 +66,9 @@ export function AdminOverviewPage() {
           label="Ballots, last 30 days"
           icon={<Vote />}
           value={perDay.isError ? "—" : perDay.data && number(perDay.data.reduce((sum, d) => sum + d.ballots, 0))}
-          hint="In every election you may follow"
+          hint="In every activity you may follow"
         />
-        <StatCard label={isLive("results") ? "Average turnout" : <Mocked>Average turnout</Mocked>} icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released elections" />
+        <StatCard label={isLive("results") ? "Average turnout" : <Mocked>Average turnout</Mocked>} icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released" />
         <StatCard
           label="Largest electorate"
           icon={<Users />}
@@ -79,7 +83,7 @@ export function AdminOverviewPage() {
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle className="text-base">Ballots per day</CardTitle>
-            <CardDescription>{perDay.isError ? perDay.error.message : "In every election you may follow, last 30 days"}</CardDescription>
+            <CardDescription>{perDay.isError ? perDay.error.message : "In every activity you may follow, last 30 days"}</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="aspect-auto h-60 w-full">
@@ -111,7 +115,7 @@ export function AdminOverviewPage() {
             <CardDescription>{COUNTS_TURNOUT ? "Turnout against quorum, updating live" : "Ballots are collected; turnout is not counted here"}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {open.length === 0 && <p className="text-sm text-muted-foreground">No election is open.</p>}
+            {open.length === 0 && <p className="text-sm text-muted-foreground">Nothing is open for voting.</p>}
             {open.map((e) => (
               <LiveTurnoutRow key={e.id} election={e} />
             ))}
@@ -172,11 +176,11 @@ function LiveTurnoutRow({ election: e }: { election: Election }) {
         <div className="h-2 overflow-hidden rounded-full bg-muted">
           <div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
-        <span className="absolute -top-0.5 h-3 w-0.5 rounded bg-foreground/60" style={{ left: `${e.quorumPercent}%` }} title={`Quorum ${e.quorumPercent}%`} />
+        {e.quorumPercent > 0 && <span className="absolute -top-0.5 h-3 w-0.5 rounded bg-foreground/60" style={{ left: `${e.quorumPercent}%` }} title={`Quorum ${e.quorumPercent}%`} />}
       </div>}
       <p className="tabular text-xs text-muted-foreground">
         {COUNTS_TURNOUT
-          ? `${number(voted)} of ${number(e.eligibleCount)} · ${pct.toFixed(1)}% · quorum ${e.quorumPercent}%`
+          ? `${number(voted)} of ${number(e.eligibleCount)} · ${pct.toFixed(1)}%${e.quorumPercent ? ` · quorum ${e.quorumPercent}%` : ""}`
           : `${number(e.eligibleCount)} may vote · closes ${relativeTime(e.closesAt)}`}
       </p>
     </Link>

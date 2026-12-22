@@ -30,14 +30,14 @@ impl Default for LicensingConfig {
                 plan(
                     PlanId::TownHall,
                     "Town Hall",
-                    "For a faculty or association",
+                    "For a unit or association",
                     (200, 2, true),
                     4_900,
                 ),
                 plan(
                     PlanId::Referendum,
                     "Referendum",
-                    "For a whole university",
+                    "For a whole organization",
                     (10_000, 10, true),
                     29_900,
                 ),

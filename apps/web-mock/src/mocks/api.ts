@@ -62,9 +62,9 @@ function applyCast({ userId, participation }: Cast) {
 
 loadCasts().forEach(applyCast)
 
-/** The top-level account (university) a tenant belongs to. */
+/** The top-level account (organization) a tenant belongs to. */
 function accountOf(tenantId: string): string | undefined {
-  return tenantPath(tenantId).find((t) => t.kind === "university")?.id
+  return tenantPath(tenantId).find((t) => t.kind === "organization")?.id
 }
 
 function receipt(): string {
@@ -130,8 +130,8 @@ export const api = {
   cast: async (userId: string, electionId: string, answers: Answers): Promise<Participation> => {
     await new Promise((r) => setTimeout(r, 900))
     const view = await api.votingView(userId, electionId)
-    if (view.state === "already_voted") throw new ApiError(409, "You have already voted in this election")
-    if (view.state !== "ready" || !view.election) throw new ApiError(403, "This election is not accepting your ballot")
+    if (view.state === "already_voted") throw new ApiError(409, "You have already voted in this activity")
+    if (view.state !== "ready" || !view.election) throw new ApiError(403, "This activity is not accepting your ballot")
     const p: Participation = {
       electionId,
       votedAt: new Date().toISOString(),

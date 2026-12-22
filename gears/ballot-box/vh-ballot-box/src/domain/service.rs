@@ -137,6 +137,7 @@ impl BallotService {
             title: election.title,
             description: election.description,
             owner_tenant_id: election.owner_tenant_id,
+            kind: election.kind,
             status: election.status,
             secret,
             results_visibility: election.results_visibility,
@@ -159,6 +160,7 @@ impl BallotService {
                 Ok(FormQuestion {
                     id: question.id,
                     title: question.title,
+                    description: question.description,
                     method_type: question.method_type,
                     method_config: question.method_config,
                     ballot_schema,

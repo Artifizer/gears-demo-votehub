@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { SecrecyBadge, StatusBadge } from "@/features/elections/election-meta"
+import { KIND, KindBadge } from "@/features/elections/kind"
 import { number, percent, percentParts, relativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { tenantById } from "@/mocks/api"
@@ -29,6 +30,7 @@ function FlatElection({ election: e }: { election: Election }) {
     <article data-slot="election">
       <div data-slot="election-tags">
         <StatusBadge status={e.status} />
+        <KindBadge kind={e.kind} />
         <SecrecyBadge secrecy={e.secrecy} />
       </div>
       <h3 data-slot="election-title">{e.title}</h3>
@@ -38,7 +40,7 @@ function FlatElection({ election: e }: { election: Election }) {
           <p data-slot="election-meta">
             {tenantById(e.tenantId)?.name}, {questionCount(e)}
           </p>
-          <Turnout voted={e.votedCount} eligible={e.eligibleCount} quorum={e.quorumPercent} />
+          <Turnout label={KIND[e.kind].turnout} voted={e.votedCount} eligible={e.eligibleCount} quorum={e.quorumPercent} />
         </>
       )}
       <div data-slot="election-actions">
@@ -46,8 +48,8 @@ function FlatElection({ election: e }: { election: Election }) {
           Closes {relativeTime(e.closesAt)}
         </span>
         <Button asChild>
-          <Link to={`/vote/${e.id}`} aria-label={`Vote now in ${e.title}`}>
-            Vote now <ArrowRight />
+          <Link to={`/vote/${e.id}`} aria-label={`${KIND[e.kind].invite} in ${e.title}`}>
+            {KIND[e.kind].invite} <ArrowRight />
           </Link>
         </Button>
       </div>
@@ -56,11 +58,11 @@ function FlatElection({ election: e }: { election: Election }) {
 }
 
 /** Turnout with its quorum mark. Skins draw it as a bar, a ring or a giant number. */
-function Turnout({ voted, eligible, quorum }: { voted: number; eligible: number; quorum: number }) {
+function Turnout({ label, voted, eligible, quorum }: { label: string; voted: number; eligible: number; quorum: number }) {
   const value = eligible ? Math.round((voted / eligible) * 100) : 0
   return (
     <div data-slot="turnout" style={{ "--value": value, "--quorum": quorum } as CSSProperties}>
-      <span data-slot="turnout-label">Turnout</span>
+      <span data-slot="turnout-label">{label}</span>
       <span data-slot="turnout-value">
         {percentParts(voted, eligible).map((p) =>
           p.type === "percentSign" ? <small key={p.type}>{p.value}</small> : p.value,
@@ -81,8 +83,9 @@ function ElectionCard({ election: e }: { election: Election }) {
     <Card className="group relative overflow-hidden transition-shadow hover:shadow-md">
       <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/80 via-chart-5/70 to-chart-2/70" />
       <CardHeader>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={e.status} />
+          <KindBadge kind={e.kind} />
           <SecrecyBadge secrecy={e.secrecy} />
         </div>
         <CardTitle className="pt-1 text-lg leading-snug">{e.title}</CardTitle>
@@ -98,7 +101,7 @@ function ElectionCard({ election: e }: { election: Election }) {
         </div>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between text-xs">
-            <span className="text-muted-foreground">Turnout</span>
+            <span className="text-muted-foreground">{KIND[e.kind].turnout}</span>
             <span className="tabular font-medium">
               {number(e.votedCount)} / {number(e.eligibleCount)} · {percent(e.votedCount, e.eligibleCount)}
             </span>
@@ -119,7 +122,7 @@ function ElectionCard({ election: e }: { election: Election }) {
         </span>
         <Button asChild>
           <Link to={`/vote/${e.id}`}>
-            Vote now <ArrowRight />
+            {KIND[e.kind].invite} <ArrowRight />
           </Link>
         </Button>
       </CardFooter>

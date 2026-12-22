@@ -4,7 +4,7 @@ use toolkit_security::AccessScope;
 use toolkit_security::access_scope::{ScopeConstraint, ScopeFilter};
 use toolkit_security::pep_properties::OWNER_TENANT_ID;
 use uuid::Uuid;
-use vh_elections_sdk::models::ListQuery;
+use vh_elections_sdk::models::{ElectionKind, ListQuery};
 use vh_gear_support::pep::COLLECTION_ID;
 use vh_gear_support::testing::user_context;
 
@@ -61,6 +61,27 @@ async fn lists_are_filtered_ordered_and_paged() {
     ] {
         assert!(api.list(&ctx, bad.clone()).await.is_err(), "{bad:?}");
     }
+}
+
+#[tokio::test]
+async fn elections_are_filtered_by_kind() {
+    let world = World::new().await;
+    let (api, ctx) = (&world.service, user_context());
+    for kind in [
+        ElectionKind::Election,
+        ElectionKind::Poll,
+        ElectionKind::Survey,
+    ] {
+        let mut new = council();
+        new.kind = kind;
+        api.create(&ctx, new).await.unwrap();
+    }
+    let polls = api
+        .list(&ctx, query(Some("kind eq 'poll'"), None, None))
+        .await
+        .unwrap();
+    let kinds: Vec<_> = polls.items.iter().map(|e| e.kind).collect();
+    assert_eq!(kinds, [ElectionKind::Poll]);
 }
 
 #[tokio::test]

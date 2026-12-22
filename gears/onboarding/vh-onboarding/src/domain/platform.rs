@@ -1,12 +1,15 @@
 //! What Onboarding asks of the platform and of the other VoteHub gears.
 
+use std::collections::HashSet;
+
 use async_trait::async_trait;
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
 use toolkit_security::SecurityContext;
 use uuid::Uuid;
 use vh_access_sdk::models::NewRoleAssignment;
-use vh_elections_sdk::models::NewElection;
+use vh_ballot_box_sdk::models::{BallotForm, NewBallot};
+use vh_elections_sdk::models::{ElectionStatus, NewElection};
 use vh_licensing_sdk::models::PlanId;
 
 /// A tenant to create.
@@ -76,8 +79,8 @@ pub struct NewGroup {
     pub name: String,
 }
 
-/// Account Management, Resource Group, Access, Licensing and Election Manager, each asked
-/// in the context of `ctx`: they make their own access decisions.
+/// Account Management, Resource Group, Access, Licensing, Election Manager and Ballot Box,
+/// each asked in the context of `ctx`: they make their own access decisions.
 #[async_trait]
 pub trait Platform: Send + Sync {
     /// Whether the tenant exists.
@@ -104,6 +107,12 @@ pub trait Platform: Send + Sync {
         tenant_id: Uuid,
         username: &str,
     ) -> Result<Option<Uuid>, CanonicalError>;
+    /// The usernames and emails of the tenant's users, in lower case.
+    async fn user_addresses(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+    ) -> Result<HashSet<String>, CanonicalError>;
     /// Deletes a user (compensation).
     async fn delete_user(
         &self,
@@ -127,13 +136,13 @@ pub trait Platform: Send + Sync {
         ctx: &SecurityContext,
         group: NewGroup,
     ) -> Result<(), CanonicalError>;
-    /// Whether the tenant has an election with the title.
-    async fn has_election(
+    /// The tenant's election with the title, and its status.
+    async fn find_election(
         &self,
         ctx: &SecurityContext,
         tenant_id: Uuid,
         title: &str,
-    ) -> Result<bool, CanonicalError>;
+    ) -> Result<Option<(Uuid, ElectionStatus)>, CanonicalError>;
     /// Creates a draft.
     async fn create_election(
         &self,
@@ -148,6 +157,25 @@ pub trait Platform: Send + Sync {
     ) -> Result<(), CanonicalError>;
     /// Opens a draft.
     async fn open_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError>;
+    /// Closes an open election.
+    async fn close_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError>;
+    /// Releases the results of a closed election; `FailedPrecondition` until its ballots
+    /// are counted.
+    async fn release_election(&self, ctx: &SecurityContext, id: Uuid)
+    -> Result<(), CanonicalError>;
+    /// The ballot form of the voter `ctx` stands for.
+    async fn ballot_form(
+        &self,
+        ctx: &SecurityContext,
+        election_id: Uuid,
+    ) -> Result<BallotForm, CanonicalError>;
+    /// Casts the ballot of the voter `ctx` stands for.
+    async fn cast_ballot(
+        &self,
+        ctx: &SecurityContext,
+        election_id: Uuid,
+        ballot: NewBallot,
+    ) -> Result<(), CanonicalError>;
     /// Deletes a draft (compensation).
     async fn delete_election(&self, ctx: &SecurityContext, id: Uuid) -> Result<(), CanonicalError>;
     /// Puts a user in a group; a no-op for a member.

@@ -63,6 +63,7 @@ spec:
             - { name: VOTEHUB_CONFIG, value: {{ ternary "/etc/votehub/docker.yaml" "/etc/votehub/demo.yaml" $keycloak }} }
             - { name: VOTEHUB_WEB_URL, value: "{{ .Values.webUrl }}/" }
             {{- include "votehub.secretEnv" (dict "root" $ "env" "APP__DATABASE__SERVERS__POSTGRES__PASSWORD" "key" "postgresPassword") | nindent 12 }}
+            {{- include "votehub.secretEnv" (dict "root" $ "env" "VOTEHUB_BALLOT_SEALING_KEY" "key" "ballotSealingKey") | nindent 12 }}
             # Event Broker's event log takes a URL.
             - name: VOTEHUB_EVENT_LOG_DB_URL
               value: postgres://votehub:$(APP__DATABASE__SERVERS__POSTGRES__PASSWORD)@postgres:5432/votehub

@@ -40,7 +40,7 @@ Each admin resource type is a GTS type in the `admin` namespace, so one access p
 
 | Gear | Admin resource type | Content | Editable (`product_admin`) |
 |------|---------------------|---------|----------------------------|
-| Election Manager | `gts.vh.votehub.admin.election.v1~` | tenant, collection, title, description, status, window, secrecy, quorum, visibility, `voter_limit`, eligible count | title, description |
+| Election Manager | `gts.vh.votehub.admin.election.v1~` | tenant, collection, title, description, kind, status, window, secrecy, quorum, visibility, `voter_limit`, eligible count | title, description |
 | Ballot Box | `gts.vh.votehub.admin.ballot_counter.v1~` | per election: accepted count, `voter_limit` | — |
 | Results Engine | `gts.vh.votehub.admin.result.v1~` | turnout, quorum outcome, stage, released at; no tallies | — |
 | Notification Manager | `gts.vh.votehub.admin.webhook_endpoint.v1~` | tenant, URL, subscribed events, enabled, last delivery status | enabled |
@@ -166,7 +166,7 @@ outcome, time range).
 
 Not even `product_admin` can see, and no admin resource has a field for:
 
-* **ballot choices** — `ballots_open.choices_json`, `ballots_sealed`, unreleased tallies;
+* **ballot choices** — `ballots_open.choices_json`, `ballots_pending`, `ballots_sealed`, unreleased tallies;
   for secret ballots, nothing that links a voter to a sealed ballot (ADR-0006);
 * who voted in a particular election (participation lists) — counts only;
 * eligibility member lists — counts only;

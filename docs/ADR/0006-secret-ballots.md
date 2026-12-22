@@ -33,8 +33,15 @@ Chosen option 1.
 
 * `participations(election_id, voter_id, accepted_on DATE)` — unique key; only day
   precision for secret elections.
-* `ballots_sealed(id UUIDv4, election_id, owner_tenant_id, choices_json)` — no voter id,
-  no timestamp, no sequence; inserted in the same transaction as the participation.
+* `ballots_pending(id UUIDv4, election_id, owner_tenant_id, choices_sealed)` — the ballots of
+  a running election, inserted in the same transaction as the participation. A database
+  shows which rows one transaction wrote (`xmin` in PostgreSQL) to everybody who may read
+  the tables, so the choices are encrypted (AES-256-GCM, filled up to a fixed length) with a
+  key that comes from the environment and is never in the database.
+* `ballots_sealed(id UUIDv4, election_id, owner_tenant_id, choices_json)` — the ballots of an
+  election that is over: no voter id, no timestamp, no sequence. When the Results Engine
+  first reads them, all ballots of the election are decrypted and written here in one
+  transaction, with new random ids and in their order, and the pending ones are deleted.
 * `ballot.accepted` events for secret elections carry no choices and no voter id; live
   dashboards show **turnout only**.
 * After close, the Results Engine pulls sealed ballots through a contract that streams
@@ -47,16 +54,20 @@ Chosen option 1.
 ### Consequences
 
 * Good: simple, testable, honest guarantee aligned with the issue.
-* Bad (residual risk, documented in the UI help): a database superuser inspecting storage
-  internals (physical row order, WAL) could try to correlate rows inserted in the same
-  transaction. Future mitigation: a mixing pool that inserts sealed ballots in shuffled
-  batches outside the participation transaction.
+* Good: reading the database or a backup does not relate a voter to choices, during the
+  election or after it.
+* Bad: one more secret to keep. If it is lost or changed during an election, the ballots of
+  that election cannot be counted.
+* Bad (residual risk): whoever has both the key and the database during an election, or both
+  the key and a backup or WAL from that time, can relate voters to choices. So can whoever
+  controls the running server.
 
 ### Confirmation
 
 E2E: for a secret election no API, export, event, log line, audit record or admin
 resource relates a voter to choices; schema test asserts `ballots_sealed` has no voter
-or time column.
+or time column. Unit tests assert that pending choices are unreadable and that all ballots
+of an election are written anew after the close.
 
 ## Pros and Cons of the Options
 

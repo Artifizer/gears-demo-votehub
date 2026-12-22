@@ -55,7 +55,7 @@ const DEMO_LINKS: { label: string; to: string }[] = [
   { label: "Released, with results", to: "/vote/su-president-2026" },
   { label: "Not eligible", to: "/vote/staff-pension" },
   { label: "Voter limit reached", to: "/vote/robotics-captain" },
-  { label: "Another university's election", to: "/vote/sg-moot-board" },
+  { label: "Another organization's activity", to: "/vote/sg-moot-board" },
   { label: "Sign-in required", to: "/vote/eng-council-2027?signedOut=1" },
 ]
 

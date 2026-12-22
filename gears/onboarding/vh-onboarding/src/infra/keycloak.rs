@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use async_trait::async_trait;
+use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
@@ -12,9 +13,14 @@ use toolkit_canonical_errors::CanonicalError;
 use toolkit_http::{HttpClient, HttpResponse};
 use uuid::Uuid;
 use vh_onboarding_sdk::models::SignedInIdentity;
-use vh_onboarding_sdk::{SelfSignupIdpV1, SignupResourceError};
+use vh_onboarding_sdk::{GithubIdentity, SelfSignupIdpV1, SignupResourceError};
 
 use crate::config::KeycloakConfig;
+
+/// Alias of the GitHub identity provider in the realm.
+const GITHUB: &str = "github";
+/// User searches at the same time.
+const SEARCHES: usize = 16;
 
 /// Keycloak behind [`SelfSignupIdpV1`].
 pub struct KeycloakSelfSignup {
@@ -148,6 +154,49 @@ impl KeycloakSelfSignup {
         accepted("user update", response).await.map(drop)
     }
 
+    /// The first user a search finds.
+    async fn search(
+        &self,
+        token: &str,
+        query: String,
+    ) -> Result<Option<UserRepresentation>, CanonicalError> {
+        let url = format!(
+            "{}/admin/realms/{}/users?{query}&briefRepresentation=false&max=1",
+            self.config.base_url, self.config.realm
+        );
+        let response = self
+            .http
+            .get(&url)
+            .bearer_auth(token)
+            .send()
+            .await
+            .map_err(|err| unavailable("user search", &err))?;
+        let found: Vec<UserRepresentation> = accepted("user search", response)
+            .await?
+            .json()
+            .await
+            .map_err(|err| unavailable("user search", &err))?;
+        Ok(found.into_iter().next())
+    }
+
+    /// The tenant of the user with this GitHub account, or else with this email.
+    async fn tenant_of(
+        &self,
+        token: &str,
+        person: GithubIdentity,
+    ) -> Result<Option<Uuid>, CanonicalError> {
+        let linked = format!("idpAlias={GITHUB}&idpUserId={}", person.id);
+        let mut user = self.search(token, linked).await?;
+        if let (None, Some(email)) = (&user, &person.email) {
+            let addressed = format!("email={}&exact=true", encode(email));
+            user = self.search(token, addressed).await?;
+        }
+        Ok(user.and_then(|user| {
+            let tenant = user.attributes.get("tenant_id")?.first()?;
+            Uuid::parse_str(tenant).ok()
+        }))
+    }
+
     /// Mails a link that runs `actions`, then leads back to the web app.
     async fn send_actions(&self, user_id: Uuid, actions: &[&str]) -> Result<(), CanonicalError> {
         let token = self.admin_token().await?;
@@ -270,6 +319,47 @@ impl SelfSignupIdpV1 for KeycloakSelfSignup {
         .await
     }
 
+    async fn tenants_of(
+        &self,
+        people: &[GithubIdentity],
+    ) -> Result<Vec<Option<Uuid>>, CanonicalError> {
+        let token = self.admin_token().await?;
+        let token = token.as_str();
+        // Built first: a closure over the borrowed slice is not general enough for `Send`.
+        let searches: Vec<_> = people
+            .iter()
+            .cloned()
+            .map(|person| self.tenant_of(token, person))
+            .collect();
+        stream::iter(searches)
+            .buffered(SEARCHES)
+            .try_collect()
+            .await
+    }
+
+    async fn link_github(
+        &self,
+        user_id: Uuid,
+        identity: &GithubIdentity,
+    ) -> Result<(), CanonicalError> {
+        let token = self.admin_token().await?;
+        let url = format!("{}/federated-identity/{GITHUB}", self.user_url(user_id));
+        let response = self
+            .http
+            .post(&url)
+            .bearer_auth(&token)
+            .json(&json!({
+                "identityProvider": GITHUB,
+                "userId": identity.id.to_string(),
+                "userName": identity.login,
+            }))
+            .map_err(|err| unavailable("github link", &err))?
+            .send()
+            .await
+            .map_err(|err| unavailable("github link", &err))?;
+        accepted("github link", response).await.map(drop)
+    }
+
     async fn mark_verified(&self, user_id: Uuid) -> Result<(), CanonicalError> {
         self.update_user(user_id, |user| {
             user.insert("emailVerified".to_owned(), json!(true));
@@ -311,6 +401,17 @@ impl SelfSignupIdpV1 for NoIdentityProvider {
     }
 
     async fn leave_organization(&self, _: Uuid, _: Uuid) -> Result<(), CanonicalError> {
+        Ok(())
+    }
+
+    async fn tenants_of(
+        &self,
+        people: &[GithubIdentity],
+    ) -> Result<Vec<Option<Uuid>>, CanonicalError> {
+        Ok(vec![None; people.len()])
+    }
+
+    async fn link_github(&self, _: Uuid, _: &GithubIdentity) -> Result<(), CanonicalError> {
         Ok(())
     }
 

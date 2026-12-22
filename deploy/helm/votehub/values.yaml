@@ -59,12 +59,16 @@ receiver:
 # until the file is removed: for the recovery demo.
 engineSwitch: false
 
-# Secrets, all required (Keycloak's only with signIn: keycloak); there are no defaults.
+# Secrets, all required (Keycloak's and platformAdminPassword only with signIn: keycloak);
+# there are no defaults.
 # Or put the same keys into a Secret of your own and name it here.
 existingSecret: ""
 secrets:
   # Letters and digits only: it is part of a database URL.
   postgresPassword: ""
+  # Encrypts the secret ballots of running elections: 32 characters or more. Keep it apart from
+  # database backups; if it is lost during an election, its secret ballots cannot be counted.
+  ballotSealingKey: ""
   keycloakAdminPassword: ""
   keycloakBootstrapSecret: ""
   keycloakRealmAdminSecret: ""

@@ -1,6 +1,6 @@
 import { Lock, Plus, Search, Vote } from "lucide-react"
 import { useState } from "react"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 
 import { COUNTS_TURNOUT, isMock } from "@/api/mode"
 import { EmptyState, PageHeader } from "@/components/common/page-header"
@@ -13,9 +13,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StatusBadge } from "@/features/elections/election-meta"
+import { KIND, KINDS } from "@/features/elections/kind"
 import { date, number } from "@/lib/format"
 import { tenantById } from "@/mocks/api"
-import type { ElectionStatus } from "@/mocks/types"
+import type { ElectionKind, ElectionStatus } from "@/mocks/types"
 
 import { Meter, useAdminContext } from "../common"
 import { useElections, useLicense } from "../queries"
@@ -36,9 +37,13 @@ export function ElectionsListPage() {
   const license = useLicense()
   const [status, setStatus] = useState<(typeof FILTERS)[number]["value"]>("all")
   const [collection, setCollection] = useState("all")
+  // In the address, so that the menu can link to each type.
+  const [params, setParams] = useSearchParams()
+  const kind = KINDS.find((k) => k === params.get("type")) ?? "all"
+  const setKind = (k: "all" | ElectionKind) => setParams(k === "all" ? {} : { type: k })
   const [q, setQ] = useState("")
 
-  const list = elections.data ?? []
+  const list = (elections.data ?? []).filter((e) => kind === "all" || e.kind === kind)
   const collectionNames = [...new Set(list.map((e) => e.collection).filter(Boolean))].sort()
   const rows = list
     .filter((e) => status === "all" || e.status === status)
@@ -50,14 +55,14 @@ export function ElectionsListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Elections"
-        description={isLimited ? "Elections in the collections assigned to you." : "Every election of your organization and its faculties."}
+        title={kind === "all" ? "Voting" : KIND[kind].plural}
+        description={kind !== "all" ? KIND[kind].body : isLimited ? "Activities in the collections assigned to you." : "Elections, polls and surveys of your organization and its units."}
         mock={isMock("elections")}
         actions={
           canManageElections && (
             <Button asChild>
-              <Link to="/admin/elections/new">
-                <Plus /> New election
+              <Link to={kind === "all" ? "/admin/elections/new" : `/admin/elections/new?type=${kind}`}>
+                <Plus /> New{kind !== "all" && ` ${KIND[kind].noun}`}
               </Link>
             </Button>
           )
@@ -68,10 +73,10 @@ export function ElectionsListPage() {
         <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center">
           <div className="flex-1">
             <p className="text-sm font-medium">
-              {lic.usage.activeElections} of {lic.plan.activeElections} active elections
+              {lic.usage.activeElections} of {lic.plan.activeElections} active activities
             </p>
             <p className="text-xs text-muted-foreground">
-              {lic.plan.name} plan · scheduled and open elections count against the limit
+              {lic.plan.name} plan · scheduled and open activities count against the limit
             </p>
           </div>
           <Meter value={lic.usage.activeElections} max={lic.plan.activeElections} className="sm:w-48" />
@@ -92,6 +97,19 @@ export function ElectionsListPage() {
           </TabsList>
         </Tabs>
         <div className="flex flex-1 gap-2 xl:justify-end">
+          <Select value={kind} onValueChange={(v) => setKind(v as typeof kind)}>
+            <SelectTrigger className="w-32" aria-label="Type">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All types</SelectItem>
+              {KINDS.map((k) => (
+                <SelectItem key={k} value={k}>
+                  {KIND[k].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {collectionNames.length > 0 && <Select value={collection} onValueChange={setCollection}>
             <SelectTrigger className="w-44" aria-label="Collection">
               <SelectValue />
@@ -107,7 +125,7 @@ export function ElectionsListPage() {
           </Select>}
           <div className="relative flex-1 xl:max-w-64">
             <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search elections" className="pl-8" aria-label="Search elections" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by title" className="pl-8" aria-label="Search activities" />
           </div>
         </div>
       </div>
@@ -115,19 +133,21 @@ export function ElectionsListPage() {
       {elections.isPending ? (
         <Skeleton className="h-80 rounded-xl" />
       ) : rows.length === 0 ? (
-        <EmptyState icon={<Vote className="size-5" />} title="No elections match">
-          Try another status or collection, or clear the search.
+        <EmptyState icon={<Vote className="size-5" />} title="Nothing matches">
+          Try another status, type or collection, or clear the search.
         </EmptyState>
       ) : (
         <Card className="overflow-hidden py-0">
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow>
-                <TableHead className="pl-6">Election</TableHead>
+                <TableHead className="pl-6">{kind === "all" ? "Title" : KIND[kind].label}</TableHead>
                 {collectionNames.length > 0 && <TableHead className="hidden md:table-cell">Collection</TableHead>}
                 <TableHead>Status</TableHead>
+                {kind === "election" && <TableHead className="hidden lg:table-cell">Quorum</TableHead>}
+                {kind === "poll" && <TableHead className="hidden lg:table-cell">Results</TableHead>}
                 <TableHead className="hidden xl:table-cell">Window</TableHead>
-                <TableHead className="hidden w-48 sm:table-cell">{COUNTS_TURNOUT ? "Turnout" : "Voters"}</TableHead>
+                <TableHead className="hidden w-48 sm:table-cell">{COUNTS_TURNOUT ? KIND[kind === "all" ? "election" : kind].turnout : "Voters"}</TableHead>
                 <TableHead className="w-12 pr-4" />
               </TableRow>
             </TableHeader>
@@ -139,6 +159,7 @@ export function ElectionsListPage() {
                       {e.title}
                     </Link>
                     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      {kind === "all" && `${KIND[e.kind].label} · `}
                       {tenantById(e.tenantId)?.name}
                       {e.secrecy === "secret" && <Lock className="size-3" aria-label="Secret ballot" />}
                     </p>
@@ -153,6 +174,12 @@ export function ElectionsListPage() {
                   <TableCell>
                     <StatusBadge status={e.status} />
                   </TableCell>
+                  {kind === "election" && (
+                    <TableCell className="tabular hidden text-xs text-muted-foreground lg:table-cell">{e.quorumPercent ? `${e.quorumPercent}%` : "None"}</TableCell>
+                  )}
+                  {kind === "poll" && (
+                    <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">{e.resultsVisibility === "live" ? "Live" : "After release"}</TableCell>
+                  )}
                   <TableCell className="hidden text-xs text-muted-foreground xl:table-cell">
                     {date(e.opensAt)} – {date(e.closesAt)}
                   </TableCell>

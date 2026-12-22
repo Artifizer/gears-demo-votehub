@@ -14,12 +14,13 @@ use tokio_util::sync::CancellationToken;
 use toolkit::api::OpenApiRegistry;
 use toolkit::client_hub::ClientHub;
 use toolkit::lifecycle::ReadySignal;
-use toolkit::{DatabaseCapability, Gear, GearCtx, RestApiCapability};
+use toolkit::{DatabaseCapability, Gear, GearCtx, Healthcheck, RestApiCapability};
 use toolkit_contract::policy::PolicyStack;
 use toolkit_db::{DBProvider, Db, DbError};
 use toolkit_security::SecurityContext;
 use vh_elections_sdk::ElectionsApi;
 use vh_gear_support::admin::Provider;
+use vh_gear_support::startup::StartupCheck;
 
 use crate::config::ElectionsConfig;
 use crate::contract::ElectionsLocalClient;
@@ -201,6 +202,14 @@ impl DatabaseCapability for Elections {
 }
 
 impl RestApiCapability for Elections {
+    /// Every write records an event, so there is no traffic before the outbox runs.
+    fn healthcheck(&self, _ctx: &GearCtx) -> Option<Arc<dyn Healthcheck>> {
+        let events = Arc::clone(&self.worker.get()?.events);
+        Some(Arc::new(StartupCheck::new("event-outbox", move || {
+            events.is_started()
+        })))
+    }
+
     fn register_rest(
         &self,
         ctx: &GearCtx,

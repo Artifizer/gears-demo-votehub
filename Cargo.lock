@@ -7386,6 +7386,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "async-trait",
+ "aws-lc-rs",
  "axum",
  "cf-gears-authz-resolver-sdk",
  "cf-gears-event-broker",
@@ -7746,6 +7747,7 @@ dependencies = [
  "cf-gears-toolkit-security",
  "cf-gears-types-registry-sdk",
  "chrono",
+ "futures-util",
  "gts",
  "serde",
  "serde_json",
@@ -7754,6 +7756,7 @@ dependencies = [
  "tracing",
  "uuid",
  "vh-access-sdk",
+ "vh-ballot-box-sdk",
  "vh-elections-sdk",
  "vh-gear-support",
  "vh-licensing-sdk",

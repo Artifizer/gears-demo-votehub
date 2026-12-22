@@ -187,14 +187,14 @@ plans:
     features: { secret_ballots: false }
   - id: town_hall
     name: "Town Hall"
-    positioning: "For a faculty or association"
+    positioning: "For a unit or association"
     list_price: { amount: 49, period: month }
     self_service: true
     limits: { voters_per_election: 200, active_elections: 2 }
     features: { secret_ballots: true }
   - id: referendum
     name: "Referendum"
-    positioning: "For a whole university"
+    positioning: "For a whole organization"
     list_price: { amount: 299, period: month }
     self_service: true
     limits: { voters_per_election: 10000, active_elections: 10 }

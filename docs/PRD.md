@@ -121,6 +121,8 @@ decided.
 * Native mobile apps (the web app is responsive).
 * Weighted, delegated or proxy voting; ranked-choice tabulation.
 * Data residency controls.
+* Full survey tooling: free-text answers (VH-QST-007, Later), sections, conditional questions,
+  saved progress, guest links and breakdowns across questions. Surveys have closed questions.
 
 ---
 
@@ -133,7 +135,7 @@ by its sub-tenants (DESIGN §6.3).
 |---------|------|-------|
 | **Voter** | `voter` | see elections sent to me, vote once, see released results |
 | **Election manager** | `election_manager`, scoped to election collections | build, open, close elections; watch turnout; release results |
-| **Tenant admin** | `tenant_admin` | manage faculties, users, groups, role assignments, webhooks and the plan |
+| **Tenant admin** | `tenant_admin` | manage units, users, groups, role assignments, webhooks and the plan |
 | **Observer** | `observer` | follow elections, live turnout and released results without changing anything |
 | **Auditor** | `auditor` | read audit records, event history and webhook deliveries (never choices) |
 | **Product administrator** | `product_admin` (root tenant) | find and support any tenant, change plans, edit metadata |
@@ -142,7 +144,7 @@ by its sub-tenants (DESIGN §6.3).
 | Id | Requirement | Priority |
 |----|-------------|----------|
 | VH-ROLE-001 | **An administrative role alone grants no vote**: voting needs the `voter` role in the election's tenant *and* membership in the election's eligibility snapshot (§4.3). | MVP |
-| VH-ROLE-002 | Roles granted at a university apply in its faculties (inheritance); roles granted in a faculty do not apply in the university or in other faculties. | MVP |
+| VH-ROLE-002 | Roles granted at an organization or unit apply in the units below it (inheritance); roles granted in a unit do not apply above it or in sibling units. | MVP |
 | VH-ROLE-003 | An election manager acts only on elections in the collections assigned to them (§4.7); a tenant admin acts on all elections of the tenant subtree. | MVP |
 | VH-ROLE-004 | Product roles exist only in the root tenant and give no access to tenant data through tenant APIs; cross-tenant access goes only through the Product Admin API (§5.4). | MVP |
 
@@ -152,10 +154,12 @@ by its sub-tenants (DESIGN §6.3).
 
 | Term | Meaning |
 |------|---------|
-| **Organization** | A tenant. A university is a top-level tenant; its faculties are sub-tenants. |
+| **Organization** | A tenant: a top-level organization (in the demo, a university) or one of its units. |
+| **Org unit** | A part of an organization, such as a faculty, department or branch: a managed sub-tenant with its own users and elections. Units can contain units. |
 | **Account** | A top-level tenant with its sub-tenants. The account holds the licence plan. |
 | **Root tenant** | The product operator's tenant at the top of the tree; its users administer the product. |
-| **Election** | Questions, a voting window, eligible groups, a quorum rule, a secrecy mode and a results visibility. A one-question election is shown as a *poll*. |
+| **Election** | Questions, a voting window, eligible groups, a quorum rule, a secrecy mode and a results visibility. In this document, unless a kind is named, it means all three kinds. The screens call the area *Voting*, the three together *activities*, and the role *voting manager*. |
+| **Kind** | What an election is for: a formal *election*, a *poll* or a *survey* (§4.1). It chooses the words and suggests the settings of a draft; no rule depends on it. |
 | **Voting method** | How a question is answered and counted: single choice, multiple choice, rating (§4.2). |
 | **Group** | A user group in Resource Group (e.g. *Engineering students*); elections are sent to groups. |
 | **Election collection** | A Resource Group group of elections; the scope of an election manager. |
@@ -198,6 +202,9 @@ stateDiagram-v2
 | VH-ELE-007 | A scheduled election can be **unscheduled** back to draft (frees its active slot). | MVP |
 | VH-ELE-008 | Closed and released elections can be archived (hidden from default lists, still searchable) and restored. | Next |
 | VH-ELE-009 | Templates (yes/no decision, council election, rating poll) and saving an election as a tenant template. | Next |
+| VH-ELE-010 | A draft has a **kind**: *election*, *poll* or *survey*. It is frozen with the other settings. Lists show it and filter by it; voters, product administrators and webhooks see it. | MVP |
+| VH-ELE-011 | The builder suggests settings by kind (election: 25% quorum, results after release; poll: no quorum, live results; survey: no quorum, results after release, questions may be skipped) and keeps what the manager has set. Surveys are worded as taking part, not as voting. | MVP |
+| VH-ELE-012 | Vote Admin has a *Voting* menu with an entry for all and one per kind; the list shows what matters for the kind (quorum of elections, results setting of polls, response rate of surveys). | MVP |
 
 ### 4.2 Questions and voting methods
 
@@ -217,6 +224,7 @@ settings, its voting form and its results (DESIGN §5, ADR-0013).
 | VH-QST-010 | Each question is required or optional. | MVP |
 | VH-QST-011 | Option order can be randomized per voter. | Next |
 | VH-QST-012 | Questions and options can be reordered in the builder. | MVP |
+| VH-QST-015 | A question may have a **longer text** under its title, written in Markdown (up to 10,000 characters): bold and italic text, headings, lists, tables, quotes and links. Managers preview it while they write; voters read it on the ballot. Raw HTML is never interpreted and nothing is loaded from other sites: an image is shown as a link, so no third party learns who opened a ballot. | MVP |
 | VH-QST-020 | A new method can be added as a plugin without changing Election Manager, Ballot Box or Results Engine. | MVP |
 
 ### 4.3 Eligibility
@@ -256,7 +264,7 @@ Only registered users vote. An election is **sent to groups** (§7).
 | VH-ANO-011 | Voters see the secrecy mode before voting, in plain words. | MVP |
 | VH-ANO-012 | The secrecy mode is frozen at opening. | MVP |
 | VH-ANO-013 | Small-group protection: in secret elections, any breakdown with fewer than *k* ballots (default 3, a deployment setting) is suppressed. | MVP |
-| VH-ANO-015 | The product makes **no claim of cryptographic anonymity**; the residual risk (a database superuser) is stated in the voter help and the presenter guide. | MVP |
+| VH-ANO-015 | The product makes **no claim of cryptographic anonymity**; the residual risk (an operator who holds both the database and the ballot sealing key) is stated in the voter help and the presenter guide. | MVP |
 
 ### 4.6 Results, reconciliation and release
 
@@ -319,13 +327,14 @@ All four panels live in one web app; a user sees the panels their roles allow.
 | VH-TA-004 | **Close, reconcile, release** screen: reconciliation outcome, quorum outcome, release button. | managers, admins | MVP |
 | VH-TA-005 | **Users**: list, invite by email, disable; roles held. | tenant admins | MVP |
 | VH-TA-006 | **Groups**: tree, members, nested groups, roles assigned to a group (§7). | tenant admins | MVP |
-| VH-TA-007 | **Role assignments**: assign roles to users and groups at the tenant or a faculty; collection scope for managers. | tenant admins | MVP |
-| VH-TA-008 | **Faculties**: create sub-tenants, see the tree, act in a faculty (organization switcher). | tenant admins | MVP |
+| VH-TA-007 | **Role assignments**: assign roles to users and groups at the organization or a unit; collection scope for managers. | tenant admins | MVP |
+| VH-TA-008 | **Org units**: create sub-tenants under the organization or another unit, see the tree, act in a unit (organization switcher). | tenant admins | MVP |
 | VH-TA-009 | **Collections**: create, rename, assign managers (§4.7). | tenant admins | MVP |
 | VH-TA-010 | **Licence and usage**: plan, limits, usage per metric, plan comparison, change plan. | tenant admins | MVP |
 | VH-TA-011 | **Webhooks**: endpoints, subscribed events, credential (stored in CredStore, never shown), test delivery, delivery history (§9). | tenant admins; auditors read history | MVP |
 | VH-TA-012 | **Audit and event history**: who created, opened, closed, released, changed roles, groups and webhooks; lifecycle events. | auditors, tenant admins | MVP |
 | VH-TA-013 | **Overview**: active elections, ballots this month, average turnout, usage against the plan. | admins, managers, observers | MVP |
+| VH-TA-014 | **Guide**: what the user's roles let them do in this panel, by category, in short steps. | all roles of the panel | MVP |
 
 ### 5.4 Product Admin panel — `/product`
 
@@ -343,6 +352,7 @@ schema.
 | VH-SA-006 | **Change plan** and set per-account overrides, with a reason. | `product_admin` | MVP |
 | VH-SA-007 | Suspend and reactivate a tenant, with a reason. | `product_admin` | Next |
 | VH-SA-011 | **Audit**: every product-admin write, filterable. | both (read) | MVP |
+| VH-SA-012 | **Guide**: what product staff can do in this panel, by category, in short steps. | both | MVP |
 | VH-SA-020 | The first product administrator (Platform Administrator) is provisioned by the deployment; others are invited from the panel. | — | MVP |
 
 ---
@@ -364,17 +374,18 @@ Users are managed by **Account Management** and sign in through **Keycloak** (OI
 | VH-AUTH-007 | Passwords: minimum length 12, checked against a common-password list (Keycloak password policy). | MVP |
 | VH-AUTH-008 | Sessions follow the realm settings (demo: 30 minutes idle, 10 hours maximum); signing out ends the session. | MVP |
 | VH-AUTH-009 | Two-factor authentication (TOTP) for product administrators. | Next |
+| VH-AUTH-010 | **Import from GitHub**: a tenant admin lists the members of a GitHub organization or team with a GitHub access token of their own, sees who is not in VoteHub yet, and invites the people they choose with one role. Many people hide their email on GitHub, so the admin can enter or correct it. The token is used for that one request and never stored or logged. Someone invited at the email GitHub shows for them can sign in with GitHub, where that sign-in is on, and confirms the email once unless the GitHub organization has verified its domain; others set a password from the mail. | MVP |
 
 ### 6.2 Organizations
 
 | Id | Requirement | Priority |
 |----|-------------|----------|
 | VH-ORG-003 | A self-registered user's organization is a new top-level tenant (an account). | MVP |
-| VH-ORG-004 | Tenant admins create faculties (managed sub-tenants) and administer them by inheritance. | MVP |
+| VH-ORG-004 | Tenant admins create units (managed sub-tenants, nested as needed) and administer them by inheritance. | MVP |
 | VH-ORG-005 | Tenants a user cannot access are never disclosed (*not found*, not *forbidden*). | MVP |
 | VH-ORG-008 | A user belongs to exactly one tenant; access elsewhere in the subtree comes from role assignments and groups. | MVP |
 | VH-ORG-009 | The organization switcher lets a user act in a sub-tenant where they hold a role. | MVP |
-| VH-ORG-006 | Rename an organization; delete a faculty with no active elections. | Next |
+| VH-ORG-006 | Rename an organization; delete a unit with no active elections. | Next |
 
 ### 6.3 Authorization
 
@@ -434,7 +445,7 @@ Users are managed by **Account Management** and sign in through **Keycloak** (OI
 | | **Show of Hands** | **Town Hall** | **Referendum** |
 |---|---|---|---|
 | Plan id | `show_of_hands` | `town_hall` | `referendum` |
-| Positioning | try it with one group | for a faculty or association | for a whole university |
+| Positioning | try it with one group | for a unit or association | for a whole organization |
 | Voters per election | **25** | **200** | **10,000** |
 | Active elections (per account) | **1** | **2** | **10** |
 | Secret ballots | — | ✓ | ✓ |
@@ -579,6 +590,7 @@ review; DESIGN and ADRs follow these decisions.
 | D7 | Data residency? | Out of scope for the first release (§1.4). | No residency requirement in the issue. |
 | D8 | Members per organization and organizations per account limits? | Dropped: users are managed by Account Management; licensing limits elections and voters only (§10). | The issue's tiers and AM's model. |
 | D9 | Keep many organizations per user and tab-pinned organizations? | No: one tenant per user; other access through roles and groups (VH-ORG-008). | Account Management's user model. |
+| D10 | Separate products for polls and surveys? | No: one model with a kind (VH-ELE-010); all kinds count towards the plan's limits. | They share the audience, one ballot per person, secrecy and counting ([ADR-0019](ADR/0019-elections-polls-and-surveys-one-model.md)). |
 
 ---
 

@@ -14,6 +14,8 @@ impl MigratorTrait for Migrator {
         all.extend(toolkit_db::outbox::outbox_migrations());
         all.extend(event_broker_sdk::producer_registration_migrations());
         all.push(Box::new(AddRequired));
+        all.push(Box::new(AddKind));
+        all.push(Box::new(AddQuestionDescription));
         all
     }
 }
@@ -105,6 +107,83 @@ impl MigrationTrait for AddRequired {
     }
 }
 
+/// The Markdown text under a question.
+struct AddQuestionDescription;
+
+impl MigrationName for AddQuestionDescription {
+    fn name(&self) -> &'static str {
+        "m0005_vh_elections_question_description"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddQuestionDescription {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsQuestions as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .add_column(ColumnDef::new(T::Description).text().not_null().default(""))
+                    .to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsQuestions as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .drop_column(T::Description)
+                    .to_owned(),
+            )
+            .await
+    }
+}
+
+/// Election, poll or survey (ADR-0019). Everything was an election before.
+struct AddKind;
+
+impl MigrationName for AddKind {
+    fn name(&self) -> &'static str {
+        "m0004_vh_elections_kind"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for AddKind {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsElections as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .add_column(
+                        ColumnDef::new(T::Kind)
+                            .string_len(16)
+                            .not_null()
+                            .default("election"),
+                    )
+                    .to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhElectionsElections as T;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(T::Table)
+                    .drop_column(T::Kind)
+                    .to_owned(),
+            )
+            .await
+    }
+}
+
 #[derive(DeriveIden)]
 enum VhElectionsElections {
     Table,
@@ -129,6 +208,7 @@ enum VhElectionsElections {
     ReleasedAt,
     ReleasedBy,
     LastAdminEdit,
+    Kind,
 }
 
 #[derive(DeriveIden)]
@@ -142,6 +222,7 @@ enum VhElectionsQuestions {
     MethodType,
     MethodConfig,
     Required,
+    Description,
 }
 
 #[derive(DeriveIden)]

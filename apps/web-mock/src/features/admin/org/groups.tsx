@@ -34,7 +34,7 @@ export function GroupsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Groups" description="Elections are sent to groups. Nested groups are included in their parents." mock={isMock("resource-group")} actions={<NewGroup groups={list} />} />
+      <PageHeader title="Groups" description="Activities are sent to groups. Nested groups are included in their parents." mock={isMock("resource-group")} actions={<NewGroup groups={list} />} />
       {groups.isPending ? (
         <Skeleton className="h-96 rounded-xl" />
       ) : (

@@ -66,13 +66,44 @@ pub mod open_ballot {
     impl ActiveModelBehavior for ActiveModel {}
 }
 
+/// `vh_ballot_box_ballots_pending`.
+pub mod pending_ballot {
+    use sea_orm::entity::prelude::*;
+    use toolkit_db::secure::Scopable;
+    use uuid::Uuid;
+
+    /// A secret ballot of a running election. The database can tell that it was written
+    /// with a participation, so its choices are encrypted.
+    #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Scopable)]
+    #[sea_orm(table_name = "vh_ballot_box_ballots_pending")]
+    #[secure(tenant_col = "owner_tenant_id", resource_col = "id", no_owner, no_type)]
+    pub struct Model {
+        /// Random id; the ballot gets another one when it is mixed.
+        #[sea_orm(primary_key, auto_increment = false)]
+        pub id: Uuid,
+        /// Tenant of the election.
+        pub owner_tenant_id: Uuid,
+        /// Election id.
+        pub election_id: Uuid,
+        /// The encrypted choices.
+        pub choices_sealed: Vec<u8>,
+    }
+
+    /// No relations.
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}
+
 /// `vh_ballot_box_ballots_sealed`.
 pub mod sealed_ballot {
     use sea_orm::entity::prelude::*;
     use toolkit_db::secure::Scopable;
     use uuid::Uuid;
 
-    /// A secret ballot. Nothing here may lead to its voter: no user, time or sequence
+    /// A secret ballot of an election that is over, written with all others of the election
+    /// in one transaction. Nothing here may lead to its voter: no user, time or sequence
     /// (VH-ANO-010).
     #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel, Scopable)]
     #[sea_orm(table_name = "vh_ballot_box_ballots_sealed")]

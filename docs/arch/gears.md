@@ -218,7 +218,7 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | Depends on | AuthZ Resolver, Event Broker, Types Registry; `vh-elections` (who may vote on what, asked in the caller's name), the voting methods |
 | Behaviour | participation, place in the voter limit, ballot and event are one transaction. The gear publishes as its own service identity, the configured `ballot_service` ([authorization.md](authorization.md#5-configuration)) |
 | Consumes | nothing: Election Manager is asked at every ballot |
-| Tables | `vh_ballot_box_participations` (unique `election_id, voter_id`), `vh_ballot_box_ballots_open`, `vh_ballot_box_ballots_sealed`, `vh_ballot_box_voter_counters`, the ToolKit outbox and the broker's producer registration |
+| Tables | `vh_ballot_box_participations` (unique `election_id, voter_id`), `vh_ballot_box_ballots_open`, `vh_ballot_box_ballots_pending`, `vh_ballot_box_ballots_sealed`, `vh_ballot_box_voter_counters`, the ToolKit outbox and the broker's producer registration |
 
 ### 2.3 Results Engine
 
@@ -263,11 +263,11 @@ event type:  cf.core.events.event.v1~vh.votehub.<namespace>.<event>.v1~
 | | |
 |---|---|
 | Crates | `vh-onboarding`, `vh-onboarding-sdk` (gear `onboarding`) |
-| Contract | `OnboardingApi`: `create_signup`, `complete_social_signup`, `get_signup_config` (all `#[anonymous]`), `invite_user`; `SelfSignupIdpV1` implemented for Keycloak (ADR-0018, PG-03). Passwords and tokens are write-only (`Debug` redacted) |
-| REST (`/cf/onboarding/v1`) | `POST /signups`, `POST /signups/social`, `POST /invitations`, `GET /config` |
-| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data (with collections and elections) at start when `demo_data` is set |
+| Contract | `OnboardingApi`: `create_signup`, `complete_social_signup`, `get_signup_config` (all `#[anonymous]`), `invite_user`, `create_github_import`, `invite_github_members`; `SelfSignupIdpV1` implemented for Keycloak (ADR-0018, PG-03). Passwords and tokens are write-only (`Debug` redacted) |
+| REST (`/cf/onboarding/v1`) | `POST /signups`, `POST /signups/social`, `POST /invitations`, `POST /github-imports`, `POST /github-imports/{id}/invitations`, `GET /config` |
+| Behaviour | creates tenant, user, roles and plan in order; a failed step removes what was created ([users-and-groups.md](users-and-groups.md)). Loads the demo data (with collections and elections) at start when `demo_data` is set: ballots are cast in the name of their voters, elections closed and released in that of the organization's manager, so `platform_operator` needs no right to either |
 | GTS types owned | `gts.vh.votehub.onboarding.signup.v1~`, `gts.vh.votehub.onboarding.invitation.v1~` |
-| PEP | invitation `create`; the anonymous routes are rate-limited per address and email, in memory. Acts on other gears as the configured `platform_operator` |
+| PEP | invitation `create`, also for imports from GitHub; the anonymous routes are rate-limited per address and email, in memory. Acts on other gears as the configured `platform_operator` |
 | Tables | none |
 
 ### 2.7 Licensing

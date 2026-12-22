@@ -35,14 +35,30 @@ test("a voter sees their organization, roles and groups, and no admin panel", as
   await expect(page).toHaveURL(/\/me$/)
 })
 
-test("an admin creates a faculty, a nested group with a member, and a role on it", async ({ page }) => {
-  const faculty = `Faculty ${stamp}`
+test("an admin creates a unit with a unit inside, a nested group with a member, and a role on it", async ({ page }) => {
+  const unit = `Faculty ${stamp}`
+  const inner = `Department ${stamp}`
   const group = `Society ${stamp}`
-  await signInAs(page, "Tara Allen", "/admin/faculties")
-  await page.getByRole("button", { name: "New faculty" }).click()
-  await page.getByLabel("Name").fill(faculty)
-  await page.getByRole("button", { name: "Create faculty" }).click()
-  await expect(page.getByRole("listitem").filter({ hasText: faculty })).toBeVisible()
+  await signInAs(page, "Tara Allen", "/admin/units")
+  await page.getByRole("button", { name: "New org unit" }).click()
+  await page.getByLabel("Name").fill(unit)
+  await page.getByRole("button", { name: "Create org unit" }).click()
+  await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: unit })).toHaveAttribute("data-depth", "1")
+
+  await page.getByRole("button", { name: "New org unit" }).click()
+  await page.getByLabel("Name").fill(inner)
+  await page.getByRole("combobox", { name: "Part of" }).click()
+  await page.getByRole("option", { name: unit }).click()
+  await page.getByRole("button", { name: "Create org unit" }).click()
+  const row = page.getByRole("main").getByRole("listitem").filter({ hasText: inner })
+  await expect(row).toHaveAttribute("data-depth", "2")
+  // The role at the organization reaches the inner unit, which reads the organization's plan.
+  await row.getByRole("button", { name: "Act here" }).click()
+  await expect(row.getByText("Acting here")).toBeVisible()
+  await page.getByRole("link", { name: "License & usage" }).click()
+  await expect(page.getByText("The plan of Northbridge University applies to all its units.")).toBeVisible()
+  await page.getByRole("link", { name: "Org Units" }).click()
+  await page.getByRole("main").getByRole("listitem").filter({ hasText: "Northbridge University" }).getByRole("button", { name: "Act here" }).click()
 
   await page.getByRole("link", { name: "Groups" }).click()
   await page.getByRole("button", { name: "New group" }).click()
@@ -83,7 +99,7 @@ test("an admin invites a user and removes them", async ({ page }) => {
   await expect(row).toHaveCount(0)
 })
 
-test("a faculty admin sees only the faculty", async ({ page }) => {
+test("a unit admin sees only the unit", async ({ page }) => {
   await signInAs(page, "Tina Archer", "/admin/users")
   await expect(page.getByText("vera.chen@northbridge.example")).toBeVisible()
   await expect(page.getByText("tara.allen@northbridge.example")).toHaveCount(0)

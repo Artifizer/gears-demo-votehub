@@ -13,7 +13,7 @@ import { turnoutOf, turnouts } from "./results"
 
 type Config = { min_choices?: number; max_choices?: number; scale_max?: number } | null
 
-type AnyQuestion = Pick<Schemas["Question"], "id" | "title" | "method_type" | "method_config" | "required"> & {
+type AnyQuestion = Pick<Schemas["Question"], "id" | "title" | "description" | "method_type" | "method_config" | "required"> & {
   options: { id: string; label: string }[]
 }
 
@@ -24,6 +24,7 @@ export function toQuestion(q: AnyQuestion): Question {
   return {
     id: q.id,
     title: q.title,
+    description: q.description || undefined,
     method: known,
     optional: !q.required,
     options: q.options.map((o) => ({ id: o.id, label: o.label })),
@@ -33,7 +34,7 @@ export function toQuestion(q: AnyQuestion): Question {
   }
 }
 
-type Known = Pick<Schemas["ElectionSummary"], "id" | "title" | "status" | "secrecy" | "opens_at" | "closes_at"> & Partial<Schemas["Election"]>
+type Known = Pick<Schemas["ElectionSummary"], "id" | "title" | "kind" | "status" | "secrecy" | "opens_at" | "closes_at"> & Partial<Schemas["Election"]>
 
 type Collections = Awaited<ReturnType<typeof electionCollections>>
 
@@ -46,6 +47,7 @@ function toElection(e: Known, collections: Collections = []): Election {
     tenantId: e.owner_tenant_id ?? "",
     collection: collections.find((c) => c.id === e.collection_group_id)?.name ?? "",
     collectionId: e.collection_group_id ?? undefined,
+    kind: e.kind,
     status: e.status,
     opensAt: e.opens_at,
     closesAt: e.closes_at,
@@ -75,6 +77,7 @@ function methodConfig(q: Question): unknown {
 function toBody(e: ElectionInput) {
   return {
     title: e.title,
+    kind: e.kind,
     description: e.description,
     secrecy: e.secrecy,
     opens_at: e.opensAt,
@@ -84,6 +87,7 @@ function toBody(e: ElectionInput) {
     eligible_groups: e.groupIds.map((id) => ({ group_id: id, include_subgroups: true })),
     questions: e.questions.map((q) => ({
       title: q.title,
+      description: q.description ?? "",
       method_type: VOTING_METHOD[q.method],
       method_config: methodConfig(q),
       required: !q.optional,

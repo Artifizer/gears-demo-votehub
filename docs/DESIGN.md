@@ -339,6 +339,25 @@ token lifetime from the realm). No VoteHub code.
 roles and asks Keycloak to email a link for *Verify email* + *Update password*. That mail is
 the only one: a second welcome message would say nothing new.
 
+**Import from GitHub** (VH-AUTH-010): a tenant admin invites members of a GitHub
+organization or team, in two calls.
+
+1. `POST /cf/onboarding/v1/github-imports` takes the organization, an optional team and the
+   admin's GitHub token. Onboarding reads up to 1,000 members from GitHub's GraphQL API,
+   drops the token, and answers with each member's name, email (when GitHub shows one) and
+   whether they are a user already. A wrong token is `400`, never `401`: the VoteHub session
+   is fine.
+2. `POST /cf/onboarding/v1/github-imports/{id}/invitations` invites up to 50 of them, each as
+   the invitation above. The outcome is reported per person.
+
+The list stays in memory for 30 minutes and belongs to the admin who loaded it. The server
+takes GitHub account numbers from this list only, never from the browser. It connects the
+GitHub account to the new user when the invitation goes to the email GitHub shows for that
+person; for any other email an admin could open an account in somebody else's name. The
+email counts as confirmed only if it is of a domain the GitHub organization has verified;
+otherwise Keycloak asks the person to confirm it at the first sign-in.
+A member who is a user of an organization the admin does not administer is not named as one.
+
 **Social login (GitHub, Google)** through Keycloak identity brokering:
 
 1. *Existing user*: Keycloak's first-broker-login flow links the provider identity to the
@@ -387,11 +406,14 @@ Group, Event Broker, CredStore, …).
 
 | Table | Key columns |
 |-------|-------------|
-| `elections` | id, owner_tenant_id, collection_group_id, title, description, status, secrecy (`open` / `secret`), opens_at, closes_at, quorum (`none` / `percent` / `count` + value), results_visibility (`after_release` / `live`), voter_limit (snapshot from plan at schedule/open; raised on upgrade), released_at, released_by |
-| `questions` | id, election_id, position, method_type (GTS id of a voting method), title, method_config_json (validated by the method's schema) |
+| `elections` | id, owner_tenant_id, collection_group_id, title, description, kind (`election` / `poll` / `survey`), status, secrecy (`open` / `secret`), opens_at, closes_at, quorum (`none` / `percent` / `count` + value), results_visibility (`after_release` / `live`), voter_limit (snapshot from plan at schedule/open; raised on upgrade), released_at, released_by |
+| `questions` | id, election_id, position, method_type (GTS id of a voting method), title, description (Markdown, VH-QST-015), method_config_json (validated by the method's schema) |
 | `options` | id, question_id, position, label |
 | `eligible_groups` | election_id, group_id (Resource Group), include_subgroups |
 | `eligibility_snapshot` | election_id, user_id — written once at opening; unique; the turnout denominator |
+
+`kind` chooses words and the defaults of a draft in the web UI; no rule reads it
+([ADR-0019](ADR/0019-elections-polls-and-surveys-one-model.md)).
 
 State machine:
 
@@ -415,7 +437,8 @@ same is told so.
 |-------|-------------|-------|
 | `participations` | id, election_id, owner_tenant_id, voter_id, accepted_on (date), accepted_at (open ballots only) | the receipt is made from the random id; **unique (election_id, voter_id)** — the database enforces one accepted ballot even under concurrent requests |
 | `ballots_open` | id, election_id, owner_tenant_id, voter_id, choices_json | open (non-secret) elections |
-| `ballots_sealed` | id (UUIDv4), election_id, owner_tenant_id, choices_json | secret elections: **no voter id, no timestamp, no sequence** |
+| `ballots_pending` | id (UUIDv4), election_id, owner_tenant_id, choices_sealed | running secret elections: choices **encrypted** with a key kept outside the database |
+| `ballots_sealed` | id (UUIDv4), election_id, owner_tenant_id, choices_json | secret elections that are over, mixed: **no voter id, no timestamp, no sequence** |
 | `voter_counters` | election_id, accepted, voter_limit | conditional increment enforces the plan's voter limit |
 | outbox | toolkit-db outbox tables | acceptance events committed with the ballot |
 
@@ -468,7 +491,7 @@ sequenceDiagram
     BB->>DB: BEGIN
     BB->>DB: INSERT participation — unique violation ⇒ 409 already_voted
     BB->>DB: UPDATE voter_counters … WHERE accepted < voter_limit — 0 rows ⇒ 429
-    BB->>DB: INSERT ballots_open | ballots_sealed
+    BB->>DB: INSERT ballots_open | ballots_pending (encrypted)
     BB->>DB: outbox ballot.accepted (open: with choices; secret: no choices, no voter)
     BB->>DB: COMMIT
     BB-->>V: 200 {participation receipt}
@@ -609,6 +632,8 @@ sequenceDiagram
 
 * participation (who voted) and choices (what was chosen) live in different tables with
   no shared key, and sealed ballots have random ids, no voter column, no timestamps;
+* until the election is over the choices are encrypted with a key kept outside the database;
+  then all ballots of the election are mixed and written anew in one transaction;
 * acceptance events for secret elections carry no choices and no voter id beyond what
   turnout needs; choices reach the Results Engine only after close, in random order;
 * choices never appear in notifications, logs, traces (VoteHub's tracing layer allow-lists span
@@ -616,9 +641,8 @@ sequenceDiagram
 * results with fewer than *k* ballots per breakdown are suppressed (*k* = 3, a deployment setting, PRD VH-ANO-013);
 * there is no resubmission at all (PRD D4); for secret ballots it would be impossible anyway, since nothing finds "your" sealed ballot.
 
-Residual risk, stated in the demo: a database superuser with access to storage internals
-(row order, WAL) could attempt correlation. Mitigation ideas (mixing pool) are listed in
-the ADR as future work.
+Residual risk, stated in the demo: whoever holds both the key and the database (or a backup)
+of a running election, or controls the server, could relate voters to choices.
 
 ---
 
@@ -708,6 +732,7 @@ Base `/cf/<gear>/v1`; JSON; RFC 9457 errors; OData lists; custom actions as
 | ballot-box | `GET /elections/{id}/ballot-form`; `POST /elections/{id}/ballots`; `GET /me/participations` |
 | results | `GET /elections/{id}/live-state` (figures + `seq`, the starting point for live updates); `GET /elections/{id}/live` (fallback SSE relay, ADR-0016); `GET /elections/{id}/turnout`; `GET /elections/{id}/results`; `GET /overview`; `POST /elections/{id}/exports` |
 | onboarding (public) | `POST /signups` (email + password); `POST /signups/social` (brokered token + organization name); `GET /config` (self-registration on/off, enabled social providers) |
+| onboarding (tenant admins) | `POST /invitations`; `POST /github-imports`; `POST /github-imports/{id}/invitations` |
 | event broker (platform, used by the SPA; base `/cf/event-broker/v1`) | `POST /consumer-groups` (anonymous), `POST /subscriptions`, `POST /subscriptions/{id}:seek` (`latest`), `GET /events:sse?subscription=…`, `DELETE /subscriptions/{id}` — see [arch/events-and-live-updates.md](arch/events-and-live-updates.md) |
 | notifications | `GET/POST/PATCH/DELETE /webhooks`; `POST /webhooks/{id}:test`; `GET /deliveries`; `GET /messages` |
 | licensing | `GET /catalog`; `GET/PUT /license` |
@@ -755,6 +780,12 @@ only VoteHub route that creates users, because it runs before the caller has a t
 * **Sign-up**: `/sign-up` (email, name, organization, password) and
   `/sign-up/organization` (organization name after a first social sign-in) are VoteHub pages; sign-in,
   email confirmation and password reset are Keycloak pages with the VoteHub theme.
+* **Text of a question** (VH-QST-015): the API stores and returns Markdown as it was typed.
+  The SPA renders it with `react-markdown` and `remark-gfm` in one component
+  (`components/common/markdown.tsx`), which ignores raw HTML and addresses with an unsafe
+  scheme, opens links in a new tab without a referrer, and shows an image as a link: a
+  remote image would tell its host who reads a ballot. Other clients have to follow the same
+  rules.
 * Mock mode: `VITE_API_<GEAR>=mock|live`; every mock-backed screen shows a `MOCK` badge.
   The mock includes a fake live stream (timer-driven) with the same event shapes.
 
@@ -768,7 +799,7 @@ only VoteHub route that creates users, because it runs before the caller has a t
 |---------|---------|------------|
 | Processes | `votehub-server` (all gears in-process) | **today**: the same server as one pod. Target: Flight Control pod; IAM, Event Broker, CredStore, OAGW pods; one pod per VoteHub gear (blocked by [PG-11](PLATFORM-GAPS.md#pg-11)) |
 | Launcher | `make prod` (no users, generated passwords), `make demo-accounts` (demo users with Keycloak sign-in) or `make demo-switch` (no Keycloak, switch between the demo users): Postgres, Keycloak (realm import), Mailpit, server, web; the demos add OpenBao and an HTTP receiver | Helm chart [`votehub`](../deploy/helm/votehub/README.md) with the same services; `make kind-up` on a local cluster. Target: umbrella chart depending on platform charts |
-| Seed | Onboarding loads `config/demo-data.json` (universities, users, groups, roles, plans, collections, elections) at the first start | same setting |
+| Seed | Onboarding loads `config/demo-world.json` (organizations, users, groups, roles, plans, collections, elections and their ballots) at the first start; generated by `make demo-data` around the demo users of `config/demo-data.json`, which `make run` and the tests load | same setting |
 | Event Broker | standalone topology (in-process cluster provider, Postgres storage backend) | **today**: as on the desktop. Target: cluster topology: ≥ 2 ingest, ≥ 2 delivery, 1 dispatcher; shared durable backend; Cluster provider |
 | Keycloak | container with realm import (VoteHub theme, verify email, forgot password, brute force, GitHub/Google IdPs off unless client ids set, a second realm as demo social provider); SMTP → Mailpit | the same container in the chart; SMTP relay. Target: also the customer's Keycloak |
 | Offline | images pulled once; no external calls (CDNs); social login is the one feature that needs the internet | — |

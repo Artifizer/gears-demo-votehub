@@ -22,6 +22,14 @@
     "title": {
       "type": "string"
     },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "election",
+        "poll",
+        "survey"
+      ]
+    },
     "status": {
       "type": "string",
       "enum": [

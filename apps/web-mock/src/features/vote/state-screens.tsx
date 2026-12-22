@@ -4,6 +4,7 @@ import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { KIND } from "@/features/elections/kind"
 import { ResultCard } from "@/features/me/results"
 import { dateTime, relativeTime, timeOrDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -60,22 +61,23 @@ export function StateScreen({
 /** Every state of VH-SP-005 except "ready", which is the ballot itself. */
 export function VotingStateScreen({ view }: { view: VotingView }) {
   const e = view.election
+  const noun = KIND[e?.kind ?? "election"].noun
   switch (view.state) {
     case "not_found":
       return (
-        <StateScreen icon={<SearchX />} title="Election not found">
-          This election does not exist or is not available to your organization.
+        <StateScreen icon={<SearchX />} title="Not found">
+          This page does not exist or is not available to your organization.
         </StateScreen>
       )
     case "not_eligible":
       return (
         <StateScreen icon={<Ban />} tone="danger" eyebrow={e?.title} title="You are not eligible to vote">
-          <p>This election was sent to groups you are not a member of. If you think this is a mistake, contact your election manager.</p>
+          <p>This {noun} was sent to groups you are not a member of. If you think this is a mistake, contact your voting manager.</p>
         </StateScreen>
       )
     case "already_voted":
       return (
-        <StateScreen icon={<CheckCircle2 />} tone="success" eyebrow={e?.title} title="You have already voted">
+        <StateScreen icon={<CheckCircle2 />} tone="success" eyebrow={e?.title} title={noun === "survey" ? "You have already taken part" : "You have already voted"}>
           <p>Each voter casts one ballot. Yours was recorded on {view.participation && timeOrDay(view.participation.votedAt)}.</p>
           {view.participation && <ReceiptBox receipt={view.participation.receipt} />}
         </StateScreen>
@@ -102,7 +104,7 @@ export function VotingStateScreen({ view }: { view: VotingView }) {
       )
     case "voter_limit":
       return (
-        <StateScreen icon={<Gauge />} tone="warning" eyebrow={e?.title} title="This election is full">
+        <StateScreen icon={<Gauge />} tone="warning" eyebrow={e?.title} title={`This ${noun} is full`}>
           <p>
             It reached {e?.voterLimit ? `its limit of ${e.voterLimit} voters` : "the voter limit of its plan"}, so no more ballots can be accepted. Your organization's admin can
             raise the limit or upgrade the plan.
@@ -119,7 +121,7 @@ export function VotingStateScreen({ view }: { view: VotingView }) {
             <div>
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Results released</p>
               <p className="text-sm text-muted-foreground">
-                {view.participation ? "You voted in this election." : "You did not vote in this election."}
+                {view.participation ? `You ${noun === "survey" ? "took part" : "voted"} in this ${noun}.` : `You did not ${noun === "survey" ? "take part" : "vote"} in this ${noun}.`}
               </p>
             </div>
           </div>

@@ -16,8 +16,8 @@ use toolkit_security::{AccessScope, SecurityContext};
 use uuid::Uuid;
 use vh_elections_sdk::gts::events;
 use vh_elections_sdk::models::{
-    Election, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind, ResultsVisibility,
-    Secrecy,
+    Election, ElectionKind, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind,
+    ResultsVisibility, Secrecy,
 };
 use vh_gear_support::testing::RecordingPdp;
 use vh_notifications_sdk::models::{Delivery, ListQuery, Message, Webhook};
@@ -75,6 +75,7 @@ pub fn election() -> Election {
         owner_tenant_id: DEPARTMENT,
         title: "Library board".to_owned(),
         description: String::new(),
+        kind: ElectionKind::Poll,
         status: ElectionStatus::Released,
         secrecy: Secrecy::Open,
         results_visibility: ResultsVisibility::AfterRelease,
@@ -87,6 +88,7 @@ pub fn election() -> Election {
         questions: vec![Question {
             id: Uuid::from_u128(0x10),
             title: "Chair".to_owned(),
+            description: String::new(),
             position: 0,
             method_type: String::new(),
             method_config: json!({}),

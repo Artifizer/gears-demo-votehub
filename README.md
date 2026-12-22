@@ -105,8 +105,8 @@ and updates to the same setup.
 
 Mail (confirmations, invitations) waits in Mailpit, <http://localhost:8075>, until you set a
 mail provider: fill in the `SMTP_` settings in `.env.prod` and run `make prod` again. The
-file also holds the settings for GitHub and Google sign-in, which must be there before the
-first start; `make prod-env` creates the file without starting VoteHub.
+file also holds the settings for sign-in with GitHub and Google;
+[Settings](deploy/compose/README.md#settings) explains how to get a client id.
 
 ### Troubleshoot
 
@@ -145,18 +145,32 @@ first start; `make prod-env` creates the file without starting VoteHub.
 |----------|------|--------------|-------|
 | `platform.admin` | Paul Adams | VoteHub Platform | product admin |
 | `nb.admin` | Tara Allen | Northbridge University | tenant admin, voter |
-| `nb.manager` | Marcus Okafor | Northbridge University | election manager, voter |
+| `nb.manager` | Marcus Okafor | Northbridge University | voting manager, voter |
 | `nb.eng.admin` | Tina Archer | Faculty of Engineering (Northbridge) | tenant admin, voter |
 | `nb.voter1` | Vera Chen | Faculty of Engineering (Northbridge) | voter |
 | `nb.voter2` | Victor Patel | Faculty of Engineering (Northbridge) | voter |
 | `nb.voter3` | Vincent Garcia | Faculty of Engineering (Northbridge) | voter |
-| `sg.admin` | Tom Abbott | Southgate University | tenant admin, election manager |
+| `sg.admin` | Tom Abbott | Southgate University | tenant admin, voting manager |
+
+The demos also hold people nobody can sign in as, so that VoteHub looks used from the first
+minute: colleagues and students in the two universities, and four organizations of their own,
+such as Lakeside Housing Cooperative. They have voted in elections in every state: open, waiting
+for their release, and released.
+
+* As `nb.manager`, open a running election to see its turnout, or release the results of
+  *Student budget allocation*.
+* As `nb.voter1`, vote where others already have, and read released results.
+* As `platform.admin`, look at all organizations.
+
+All of them voted when the demo first started, so every date is from that day. The data appears
+within about a minute of the first start. To change it, see the
+[launcher guide](deploy/compose/README.md#demo-data).
 
 What each role is for:
 
 * **voter**: takes part in elections.
-* **election manager**: creates and manages elections.
-* **tenant admin**: manages an organization's users, groups, faculties, roles and license.
+* **voting manager** (`election_manager` in the API): creates and manages elections, polls and surveys.
+* **tenant admin**: manages an organization's users, groups, units, roles and license.
 * **product admin**: administers the platform across organizations.
 
 ## More

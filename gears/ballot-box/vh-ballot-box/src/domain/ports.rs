@@ -136,7 +136,8 @@ pub trait BallotStore: Send + Sync {
         secret: bool,
     ) -> Result<Counts, StoreError>;
 
-    /// Up to `limit` ballots in the order of their random ids, after `after`.
+    /// Up to `limit` ballots in the order of their random ids, after `after`. Secret ballots
+    /// may be read only once their election is over: reading the first page mixes them.
     async fn ballots(
         &self,
         scope: &AccessScope,

@@ -33,11 +33,46 @@ VoteHub reaches the webhook receiver as `http://receiver:8074` in both demos.
 ## Settings
 
 * **prod**: edit `.env.prod` and run `make prod`. [`prod.env.example`](prod.env.example)
-  describes every setting. The generated passwords and the GitHub and Google settings are
-  fixed at the first start.
+  describes every setting. The generated passwords are fixed at the first start.
+* **Sign-in with GitHub**: create an OAuth app on GitHub (*Settings → Developer settings →
+  OAuth Apps*) with the callback URL
+  `http://localhost:8076/realms/votehub/broker/github/endpoint` (port 8066 for
+  `make demo-accounts`), then set in the env file:
+
+  ```ini
+  SOCIAL_PROVIDERS=["github"]
+  GITHUB_ENABLED=true
+  GITHUB_CLIENT_ID=<client id>
+  GITHUB_CLIENT_SECRET=<client secret>
+  ```
+
+  Run `make prod` (or `make demo-accounts`) again. This works on a running VoteHub too:
+  [`social-sign-in.sh`](social-sign-in.sh) hands the settings to Keycloak after each start.
+  Google works the same way with the `GOOGLE_` settings.
 * **demos**: a variable of your shell wins over the `.env` file, for example
   `VOTEHUB_WEB_PORT=9058 make demo-switch`. The addresses that `make` prints stay the
   default ones.
+
+## Demo data
+
+Both demos load `config/demo-world.json` (`DEMO_DATA`) when the server starts: the demo users
+of `config/demo-data.json` and an invented population around them. What exists is kept, so
+your changes survive a restart.
+
+The population comes from
+[`tools/scripts/generate_demo_data.py`](../../tools/scripts/generate_demo_data.py). To change
+names, organizations, elections or turnout, edit the script and run `make demo-data`;
+`make ci` checks that the file is up to date. To load the new data, start over with
+`make <demo>-clean`, which **deletes the demo's data**, then `make <demo>`.
+
+* The invented users have no password. In `demo-accounts` all mail is in Mailpit, so somebody
+  could still give one of them a password with *Forgot password?*.
+* The ballots are cast through Ballot Box in the name of each voter, and the results released
+  by the organization's election manager, so events and mails are the real ones.
+  Mailpit therefore holds invitations to all of them; it keeps the newest 500 mails.
+* A demo started before this data existed gets the new people and elections at its next start.
+  Its elections that were already open keep the voters they opened with.
+* `DEMO_DATA=/etc/votehub/demo-data.json make demo-switch` starts with the demo users alone.
 
 ## The platform administrator
 
@@ -56,6 +91,8 @@ user's password in the Keycloak admin console.
 * **Sign up**: *Create an organization* on the sign-in page, open the confirmation mail in
   Mailpit, then sign in as the administrator of the new organization.
 * **Invite**: Vote Admin → Users → *Invite user*; the mail in Mailpit sets the password.
+* **Import from GitHub**: Vote Admin → Users → *Import from GitHub* lists the members of a
+  GitHub organization or team with an access token of yours and invites those you choose.
 * **Forgotten password**: the link on Keycloak's sign-in page.
 * **Social login**: *Continue with Demo social account* (`olive.octo` / `votehub-demo`), a
   second local realm that plays the social provider.

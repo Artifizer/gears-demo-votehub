@@ -10,15 +10,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
 use uuid::Uuid;
-use vh_elections_sdk::models::{ElectionStatus, ResultsVisibility};
+use vh_elections_sdk::models::{ElectionKind, ElectionStatus, ResultsVisibility};
 
 /// One question of a ballot form.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct FormQuestion {
     /// Question id.
     pub id: Uuid,
-    /// Question text.
+    /// Question text, plain.
     pub title: String,
+    /// Longer text under it, in Markdown.
+    #[serde(default)]
+    pub description: String,
     /// Voting method plugin instance (`gts.cf.toolkit.plugins.plugin.v1~…`).
     pub method_type: String,
     /// The method's settings for this question (its `config_schema`).
@@ -52,6 +55,8 @@ pub struct BallotForm {
     pub description: String,
     /// Tenant that owns the election.
     pub owner_tenant_id: Uuid,
+    /// Election, poll or survey.
+    pub kind: ElectionKind,
     /// Lifecycle state; ballots are accepted only while `open`.
     pub status: ElectionStatus,
     /// Whether the ballot is secret.

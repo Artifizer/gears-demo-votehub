@@ -82,7 +82,7 @@ export function ResourceListPage() {
         <div className="relative flex-1 md:max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label={`Search ${def.plural.toLowerCase()}`}
+            aria-label={`Search ${def.noun ?? def.plural.toLowerCase()}`}
             placeholder={`Search by ${def.search.slice(0, 3).map((k) => fieldDef(def, k).label.toLowerCase()).join(", ")}`}
             className="pl-8"
             value={q}
@@ -165,7 +165,7 @@ export function ResourceListPage() {
         </Table>
         {data && rows.length === 0 && (
           <div className="p-8">
-            <EmptyState icon={<SearchX />} title={`No ${def.plural.toLowerCase()} match`}>
+            <EmptyState icon={<SearchX />} title={`No ${def.noun ?? def.plural.toLowerCase()} match`}>
               Try another search or clear the filters.
             </EmptyState>
           </div>

@@ -39,6 +39,7 @@ import type { Role } from "@/mocks/types"
 
 import { PersonChip, useAdminContext, useAdminMutation } from "../common"
 import { useDirectory } from "../queries"
+import { ImportFromGitHub } from "./github-import"
 
 /** Account Management has no status or last sign-in of a user, and removes instead of disabling. */
 const LIVE = isLive("account-management")
@@ -61,9 +62,14 @@ export function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Users"
-        description="People in your organization and its faculties. Invitations send a set-password email from the identity provider."
+        description="People in your organization and its units. Invitations send a set-password email from the identity provider."
         mock={!LIVE}
-        actions={<InviteUser />}
+        actions={
+          <>
+            <ImportFromGitHub />
+            <InviteUser />
+          </>
+        }
       />
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1 sm:max-w-72">

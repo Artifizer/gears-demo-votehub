@@ -9,7 +9,8 @@ use uuid::Uuid;
 use vh_elections_sdk::ElectionsApi;
 use vh_elections_sdk::gts::actions;
 use vh_elections_sdk::models::{
-    ElectionPatch, ElectionStatus, EligibilityQuery, EligibleGroup, ListQuery, Secrecy,
+    ElectionKind, ElectionPatch, ElectionStatus, EligibilityQuery, EligibleGroup, ListQuery,
+    Secrecy,
 };
 use vh_gear_support::testing::{RecordingPdp, user_context};
 
@@ -284,6 +285,38 @@ async fn the_plan_limits_active_elections_and_secret_ballots() {
     api.transition(&ctx, secret, actions::SCHEDULE)
         .await
         .unwrap();
+}
+
+#[tokio::test]
+async fn the_kind_of_a_draft_can_change_until_it_is_scheduled() {
+    let world = World::new().await;
+    let (api, ctx) = (&world.service, user_context());
+    let id = api.create(&ctx, council()).await.unwrap().id;
+    let to = |kind| ElectionPatch {
+        kind: Some(kind),
+        ..ElectionPatch::default()
+    };
+    api.update(&ctx, id, to(ElectionKind::Survey))
+        .await
+        .unwrap();
+    assert_eq!(
+        api.get(&ctx, id).await.unwrap().kind,
+        ElectionKind::Survey,
+        "it is stored"
+    );
+    api.transition(&ctx, id, actions::OPEN).await.unwrap();
+    let refused = api.update(&ctx, id, to(ElectionKind::Poll)).await;
+    precondition(refused, "kind");
+    let form = api.for_voting(&ctx, id).await.unwrap();
+    assert_eq!(form.kind, ElectionKind::Survey);
+}
+
+#[test]
+fn a_new_election_without_a_kind_is_an_election() {
+    let mut new = serde_json::to_value(council()).unwrap();
+    new.as_object_mut().unwrap().remove("kind");
+    let new: vh_elections_sdk::models::NewElection = serde_json::from_value(new).unwrap();
+    assert_eq!(new.kind, ElectionKind::Election);
 }
 
 #[tokio::test]

@@ -44,6 +44,8 @@ ADDRESS = "127.0.0.1:8194"
 RECEIVER = "http://127.0.0.1:8189"
 # Seconds until every consumer hears an organization.
 NEW = 25
+# Ballots of the scenario. The server it starts itself has no other students.
+VOTES = 3
 
 
 class Engine:
@@ -91,7 +93,7 @@ def wait_until_heard(api: Api) -> None:
         time.sleep(NEW - age)
 
 
-def scenario(api: Api, engine: Engine, receiver: str, inside: str) -> None:
+def scenario(api: Api, engine: Engine, receiver: str, inside: str, members: int | None = None) -> None:
     title = f"Faculty council {int(time.time()):x}"
     hook_path = f"/{title.replace(' ', '-').lower()}"
     hooks = [
@@ -103,7 +105,7 @@ def scenario(api: Api, engine: Engine, receiver: str, inside: str) -> None:
     ]
     chart = Listener(api, "nb.manager", *STAFF)
     try:
-        election_id = walk(api, engine, chart, title)
+        election_id = walk(api, engine, chart, title, members)
         step("8. the results reach the organization's webhook, signed, and no other's")
         # After a fresh start the events of the demo elections may arrive here as well.
         told = lambda: [r for r in received(receiver, hook_path) if election_id in json.dumps(r["body"])]  # noqa: E731
@@ -123,12 +125,20 @@ def scenario(api: Api, engine: Engine, receiver: str, inside: str) -> None:
             api.call(user, "DELETE", f"{HOOKS}/{hook}")
 
 
-def walk(api: Api, engine: Engine, chart: Listener, title: str) -> str:
+def walk(api: Api, engine: Engine, chart: Listener, title: str, members: int | None) -> str:
+    """`members` is the size of the group where it is known; otherwise the server tells."""
     step("1. a manager opens an election for a group")
     draft = election(title, quorum={"kind": "percent", "value": 50})
     election_id = api.call("nb.manager", "POST", ELECTIONS, draft).get("id")
+    if members is None:
+        path = f"{ELECTIONS}/{election_id}"
+        members = api.call("nb.manager", "GET", f"{path}/eligibility").get("eligible_count", 0)
+        api.expect("enough voters in the group", members >= VOTES, True)
+        # The highest quorum that the votes of the scenario reach.
+        value = max(1, min(50, 100 * VOTES // max(members, 1)))
+        api.call("nb.manager", "PATCH", path, {"quorum": {"kind": "percent", "value": value}})
     opened = api.call("nb.manager", "POST", f"{ELECTIONS}/{election_id}:open")
-    api.expect("the voters of the group", (opened.get("status"), opened.get("eligible_count")), ("open", 3))
+    api.expect("the voters of the group", (opened.get("status"), opened.get("eligible_count")), ("open", members))
 
     step("2. a student votes, and the manager's chart follows")
     form = vote(api, "nb.voter1", election_id, 0)
@@ -227,7 +237,7 @@ def main() -> int:
     else:
         with own_server() as (api, engine):
             wait_until_heard(api)
-            scenario(api, engine, receiver, inside)
+            scenario(api, engine, receiver, inside, members=VOTES)
     for failure in api.failures:
         print(f"FAIL {failure}")
     if not api.failures:

@@ -61,6 +61,8 @@ Chosen option 1 (flows in DESIGN §6.5).
 * Onboarding's Keycloak client secret comes from the environment, not from CredStore,
   whose Vault / OpenBao plugin is not published (PG-09).
 * Onboarding also sends invitations, because Account Management has no invitation email.
+* Onboarding links a GitHub account to a user it invites from a GitHub organization
+  (VH-AUTH-010), again behind `SelfSignupIdpV1`.
 
 ### Consequences
 

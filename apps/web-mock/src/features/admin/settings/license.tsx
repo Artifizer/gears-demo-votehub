@@ -44,13 +44,13 @@ export function LicensePage() {
   const rank = (p: Plan) => plans.findIndex((x) => x.id === p.id)
 
   const meters = [
-    { label: "Active elections", value: usage.activeElections, max: plan.activeElections, hint: "Scheduled and open" },
-    { label: "Largest active electorate", value: usage.largestElection, max: plan.votersPerElection, hint: "Voters per election" },
+    { label: "Active activities", value: usage.activeElections, max: plan.activeElections, hint: "Scheduled and open" },
+    { label: "Largest active electorate", value: usage.largestElection, max: plan.votersPerElection, hint: "Voters per activity" },
   ]
 
   return (
     <div className="space-y-8">
-      <PageHeader title="License & usage" description={`The plan of ${account?.name} applies to all its faculties.`} mock={isMock("licensing")} />
+      <PageHeader title="License & usage" description={`The plan of ${account?.name} applies to all its units.`} mock={isMock("licensing")} />
 
       <Card className="overflow-hidden">
         <div className="grid gap-6 p-6 md:grid-cols-[1fr_2fr]">
@@ -80,14 +80,14 @@ export function LicensePage() {
             <div className="space-y-1 rounded-xl border p-4">
               <p className="text-sm text-muted-foreground">Secret ballots</p>
               <p className="text-xl font-semibold">{plan.secretBallots ? "Included" : "Not included"}</p>
-              <p className="text-xs text-muted-foreground">{usage.secretElections} active secret elections</p>
+              <p className="text-xs text-muted-foreground">{usage.secretElections} active secret activities</p>
             </div>
             <div className="space-y-1 rounded-xl border p-4">
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 Ballots cast {!isMock("elections") && isMock("results") && <MockBadge compact />}
               </p>
               <p className="tabular text-xl font-semibold">{number(usage.ballotsThisMonth)}</p>
-              <p className="text-xs text-muted-foreground">All elections, not metered</p>
+              <p className="text-xs text-muted-foreground">All activities, not metered</p>
             </div>
           </div>
         </div>
@@ -116,9 +116,9 @@ export function LicensePage() {
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-2 text-sm">
-                    <Feature ok>{number(p.votersPerElection)} voters per election</Feature>
+                    <Feature ok>{number(p.votersPerElection)} voters per activity</Feature>
                     <Feature ok>
-                      {p.activeElections} active election{p.activeElections > 1 ? "s" : ""}
+                      {p.activeElections} active {p.activeElections > 1 ? "activities" : "activity"}
                     </Feature>
                     <Feature ok={p.secretBallots}>Secret ballots</Feature>
                     <Feature ok>Live turnout dashboards</Feature>
@@ -149,8 +149,8 @@ export function LicensePage() {
             <AlertDialogTitle>Change plan to {target?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               {target && rank(target) < rank(plan)
-                ? "Limits drop immediately for new elections. Elections already open keep running under the old limits."
-                : "New limits apply immediately to the account and all its faculties."}
+                ? "Limits drop immediately for new activities. Activities already open keep running under the old limits."
+                : "New limits apply immediately to the account and all its units."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -7,8 +7,11 @@ is covered by the browser suite against the launcher.
 """
 from __future__ import annotations
 
+import contextlib
 import copy
+import http.server
 import json
+import threading
 import urllib.error
 import urllib.request
 import uuid
@@ -21,6 +24,9 @@ SOUTH = "736f7574-6867-4000-8000-000000000001"
 DEPARTMENT = "gts.cf.core.am.tenant_type.v1~vh.votehub.admin.department.v1~"
 USER_GROUP = "gts.cf.core.rg.group.v1~cf.core.am.user_group.v1~"
 USER = "gts.cf.core.am.user.v1~"
+# config/e2e.yaml asks this address for the members of GitHub organizations.
+GITHUB = ("127.0.0.1", 8191)
+GITHUB_TOKEN = "token-of-the-api-test"
 
 
 class Api:
@@ -156,6 +162,60 @@ def administration(api: Api) -> None:
     }, want=400)
 
 
+class GithubStandIn(http.server.BaseHTTPRequestHandler):
+    """Answers the GraphQL query of vh-onboarding with two members, on two pages."""
+
+    def do_POST(self) -> None:  # noqa: N802
+        query = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        known = self.headers["authorization"] == f"Bearer {GITHUB_TOKEN}"
+        second = query["variables"]["after"] == "next"
+        node = {"databaseId": 7, "login": "hidden-hal", "name": None, "email": ""} if second else {
+            "databaseId": 6, "login": "Amy-Admin", "name": "Amy Adams", "email": "Amy.Adams@northbridge.example"}
+        members = {"pageInfo": {"hasNextPage": not second, "endCursor": "next"},
+                   "nodes": [node | {"organizationVerifiedDomainEmails": []}]}
+        body = json.dumps({"data": {"organization": {"membersWithRole": members}}} if known else {}).encode()
+        self.send_response(200 if known else 401)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args) -> None:
+        pass
+
+
+@contextlib.contextmanager
+def github_stand_in():
+    with http.server.ThreadingHTTPServer(GITHUB, GithubStandIn) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield
+        finally:
+            server.shutdown()
+
+
+def github_import(api: Api) -> None:
+    imports = "/onboarding/v1/github-imports"
+    source = {"tenant_id": NORTH, "organization": "octo-org", "token": GITHUB_TOKEN}
+    with github_stand_in():
+        api.call("nb.voter1", "POST", imports, source, want=403)
+        api.call("nb.admin", "POST", imports, source | {"tenant_id": SOUTH}, want=403)
+        # Never 401: the user is signed in, GitHub's token is what is wrong.
+        refused = api.call("nb.admin", "POST", imports, source | {"token": "ghp-mistyped"}, want=400)
+        api.expect("the token is not repeated", "ghp-mistyped" in json.dumps(refused), False)
+        found = api.call("nb.admin", "POST", imports, source)
+        api.expect("the members", [(m["login"], m["status"], m.get("email")) for m in found.get("members", [])],
+                   [("Amy-Admin", "uninvited", "amy.adams@northbridge.example"), ("hidden-hal", "uninvited", None)])
+        amy = {"login": "Amy-Admin", "email": "amy.adams@northbridge.example", "first_name": "Amy", "last_name": "Adams"}
+        path = f"{imports}/{found.get('id')}/invitations"
+        api.call("sg.admin", "POST", path, {"people": [amy]}, want=404)
+        api.call("nb.admin", "POST", path, {"people": []}, want=400)
+        sent = api.call("nb.admin", "POST", path, {"people": [amy, amy | {"login": "stranger"}], "roles": ["voter"]})
+        api.expect("the outcomes", [r["status"] for r in sent.get("results", [])], ["invited", "failed"])
+        found = api.call("nb.admin", "POST", imports, source)
+        api.expect("the invited member is known", [m["status"] for m in found.get("members", [])], ["member", "uninvited"])
+
+
 def licences(api: Api) -> None:
     catalog = api.call("nb.voter1", "GET", "/licensing/v1/catalog")
     api.expect("plans", [p["id"] for p in catalog.get("plans", [])], ["show_of_hands", "town_hall", "referendum"])
@@ -189,7 +249,7 @@ def sign_up(api: Api) -> None:
 
 def checks(base: str) -> list[str]:
     api = Api(base)
-    for part in (sign_in, roles, isolation, administration, licences, sign_up):
+    for part in (sign_in, roles, isolation, administration, github_import, licences, sign_up):
         before = len(api.failures)
         part(api)
         api.failures[before:] = [f"{part.__name__}: {text}" for text in api.failures[before:]]

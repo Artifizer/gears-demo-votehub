@@ -2,11 +2,12 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertTriangle, ArrowLeft, Check, CornerDownRight, Lock, Plus, Sparkles, Trash2, UsersRound, X } from "lucide-react"
 import { useMemo } from "react"
 import { Controller, useFieldArray, useForm, useWatch, type Control, type UseFormRegister } from "react-hook-form"
-import { Link, useNavigate, useParams } from "react-router"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { toast } from "sonner"
 import { z } from "zod"
 
 import { isMock } from "@/api/mode"
+import { Markdown } from "@/components/common/markdown"
 import { MockBadge } from "@/components/common/mock-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -19,15 +20,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Slider } from "@/components/ui/slider"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { KIND, KINDS } from "@/features/elections/kind"
 import { number } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { adminApi } from "@/api/admin"
 import { memberCount, planOf, subtree, accountOf } from "@/mocks/admin-api"
 import { tenantById, tenantPath } from "@/mocks/api"
 import { tenants } from "@/mocks/data"
-import type { Election, Group } from "@/mocks/types"
+import type { Election, ElectionKind, Group } from "@/mocks/types"
 
 import { Meter, useAdminContext, useAdminMutation } from "../common"
 import { useCollections, useElection, useGroups } from "../queries"
@@ -40,7 +43,8 @@ const optionSchema = z.object({ id: z.string(), label: z.string().trim().min(1, 
 const questionSchema = z
   .object({
     id: z.string(),
-    title: z.string().trim().min(3, "Write the question"),
+    title: z.string().trim().min(3, "Write the question").max(500, "At most 500 characters"),
+    description: z.string().trim().max(10_000, "At most 10,000 characters").optional(),
     method: z.enum(["single", "multiple", "rating"]),
     options: z.array(optionSchema).min(2, "Add at least two options"),
     optional: z.boolean().optional(),
@@ -54,6 +58,7 @@ const questionSchema = z
 
 const schema = z
   .object({
+    kind: z.enum(["election", "poll", "survey"]),
     title: z.string().trim().min(3, "At least 3 characters"),
     description: z.string().trim().max(500),
     tenantId: z.string().min(1),
@@ -63,7 +68,7 @@ const schema = z
     secrecy: z.enum(["open", "secret"]),
     resultsVisibility: z.enum(["after_release", "live"]),
     quorumPercent: z.number().min(0).max(100),
-    groupIds: z.array(z.string()).min(1, "Send the election to at least one group"),
+    groupIds: z.array(z.string()).min(1, "Send it to at least one group"),
     questions: z.array(questionSchema).min(1, "Add a question"),
   })
   .refine((v) => new Date(v.closesAt) > new Date(v.opensAt), { message: "Voting must close after it opens", path: ["closesAt"] })
@@ -79,12 +84,14 @@ const toLocal = (iso: string) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
-function blankQuestion(): FormValues["questions"][number] {
-  return { id: `q-${uid()}`, title: "", method: "single", options: [{ id: `o-${uid()}`, label: "" }, { id: `o-${uid()}`, label: "" }] }
+/** Voters may skip the questions of a survey unless its manager says otherwise. */
+function blankQuestion(kind: ElectionKind = "election"): FormValues["questions"][number] {
+  return { id: `q-${uid()}`, title: "", description: "", method: "single", optional: kind === "survey", options: [{ id: `o-${uid()}`, label: "" }, { id: `o-${uid()}`, label: "" }] }
 }
 
 function fromElection(e: Election): FormValues {
   return {
+    kind: e.kind,
     title: e.title,
     description: e.description,
     tenantId: e.tenantId,
@@ -108,6 +115,8 @@ export function ElectionBuilderPage() {
 
 function Builder({ election }: { election?: Election }) {
   const { org, user, isLimited } = useAdminContext()
+  const [params] = useSearchParams()
+  const kind = KINDS.find((k) => k === params.get("type")) ?? "election"
   const navigate = useNavigate()
   const collections = useCollections()
   const groups = useGroups()
@@ -119,17 +128,16 @@ function Builder({ election }: { election?: Election }) {
     defaultValues: election
       ? fromElection(election)
       : {
+          kind,
           title: "",
           description: "",
           tenantId: org.id,
           collectionId: undefined,
           opensAt: toLocal(new Date(Date.now() + 86_400_000).toISOString()),
           closesAt: toLocal(new Date(Date.now() + 8 * 86_400_000).toISOString()),
-          secrecy: "open",
-          resultsVisibility: "after_release",
-          quorumPercent: 25,
+          ...KIND[kind].defaults,
           groupIds: [],
-          questions: [blankQuestion()],
+          questions: [blankQuestion(kind)],
         },
     mode: "onTouched",
   })
@@ -141,6 +149,21 @@ function Builder({ election }: { election?: Election }) {
   const overLimit = eligible > plan.votersPerElection
   // Said, not repaired: a secret election must never become open without its manager's doing.
   const secretRefused = values.secrecy === "secret" && !plan.secretBallots
+
+  /** A new draft starts from the defaults of its kind; what the manager has set stays. */
+  const chooseKind = (kind: ElectionKind) => {
+    form.setValue("kind", kind, { shouldDirty: true })
+    if (election) return
+    const { secrecy, resultsVisibility, quorumPercent } = KIND[kind].defaults
+    const { dirtyFields } = form.formState
+    if (!dirtyFields.secrecy) form.setValue("secrecy", secrecy)
+    if (!dirtyFields.quorumPercent) form.setValue("quorumPercent", quorumPercent)
+    // A secret ballot shows nothing before the release.
+    if (!dirtyFields.resultsVisibility) form.setValue("resultsVisibility", form.getValues("secrecy") === "secret" ? "after_release" : resultsVisibility)
+    form.getValues("questions").forEach((q, i) => {
+      if (!q.title) form.setValue(`questions.${i}.optional`, kind === "survey")
+    })
+  }
 
   /** An election goes to groups of its own organization and of those below it (VH-AUD-012). */
   const usable = (tenantId: string) => (groups.data ?? []).filter((g) => subtree(tenantId).includes(g.tenantId))
@@ -168,7 +191,7 @@ function Builder({ election }: { election?: Election }) {
         return { e, schedule }
       } catch (refusal) {
         // The draft is saved: go to it, so that another try does not create a second one.
-        toast.error(refusal instanceof Error ? refusal.message : "The election was not scheduled")
+        toast.error(refusal instanceof Error ? refusal.message : "It was not scheduled")
         return { e, schedule: false }
       }
     },
@@ -192,11 +215,11 @@ function Builder({ election }: { election?: Election }) {
       <div className="space-y-3">
         <Button variant="ghost" size="sm" asChild className="-ml-2 text-muted-foreground">
           <Link to={election ? `/admin/elections/${election.id}` : "/admin/elections"}>
-            <ArrowLeft /> {election ? election.title : "Elections"}
+            <ArrowLeft /> {election ? election.title : "Voting"}
           </Link>
         </Button>
         <div className="flex items-center gap-2">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{election ? "Edit election" : "New election"}</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">{election ? "Edit" : "New"} {KIND[values.kind ?? "election"].noun}</h1>
           {isMock("elections") && <MockBadge />}
         </div>
       </div>
@@ -204,6 +227,13 @@ function Builder({ election }: { election?: Election }) {
       <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
         <div className="min-w-0 space-y-6">
           <Section n={1} title="Details" description="What voters see first.">
+            <Field label="Type" hint="Sets the wording and suggests rules; you can change every rule">
+              <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Type">
+                {KINDS.map((k) => (
+                  <ChoiceCard key={k} selected={values.kind === k} onSelect={() => chooseKind(k)} title={KIND[k].label} body={KIND[k].body} />
+                ))}
+              </div>
+            </Field>
             <Field label="Title" error={formState.errors.title?.message} htmlFor="title">
               <Input id="title" placeholder="e.g. Engineering Faculty Council 2027" {...register("title")} />
             </Field>
@@ -273,7 +303,7 @@ function Builder({ election }: { election?: Election }) {
             title="Questions"
             description="Each question uses a voting method; its editor follows the method's schema."
             footer={
-              <Button type="button" variant="outline" onClick={() => questions.append(blankQuestion())}>
+              <Button type="button" variant="outline" onClick={() => questions.append(blankQuestion(values.kind))}>
                 <Plus /> Add question
               </Button>
             }
@@ -319,7 +349,7 @@ function Builder({ election }: { election?: Election }) {
                 <AlertTitle>Over your plan's voter limit</AlertTitle>
                 <AlertDescription>
                   <span>
-                    {plan.name} allows {number(plan.votersPerElection)} voters per election. Choose smaller groups, or{" "}
+                    {plan.name} allows {number(plan.votersPerElection)} voters per activity. Choose smaller groups, or{" "}
                     <Link to="/admin/license" className="font-medium underline">
                       upgrade the plan
                     </Link>
@@ -343,7 +373,7 @@ function Builder({ election }: { election?: Election }) {
               control={control}
               name="quorumPercent"
               render={({ field }) => (
-                <Field label={`Quorum: ${field.value}% turnout`} hint={eligible ? `${number(Math.ceil((field.value / 100) * eligible))} of ${number(eligible)} voters` : undefined}>
+                <Field label={field.value ? `Quorum: ${field.value}% turnout` : "No quorum"} hint={eligible && field.value ? `${number(Math.ceil((field.value / 100) * eligible))} of ${number(eligible)} voters` : undefined}>
                   <Slider value={[field.value]} min={0} max={100} step={5} onValueChange={([v]) => field.onChange(v)} aria-label="Quorum percent" />
                 </Field>
               )}
@@ -358,7 +388,10 @@ function Builder({ election }: { election?: Election }) {
                     <ChoiceCard selected={field.value === "open"} onSelect={() => field.onChange("open")} title="Open ballot" body="Voters can review their own answers; live counts per option." />
                     <ChoiceCard
                       selected={field.value === "secret"}
-                      onSelect={() => field.onChange("secret")}
+                      onSelect={() => {
+                        field.onChange("secret")
+                        form.setValue("resultsVisibility", "after_release")
+                      }}
                       locked={!plan.secretBallots}
                       title="Secret ballot"
                       body="Choices stored apart from participation; only turnout is live."
@@ -409,6 +442,8 @@ function Builder({ election }: { election?: Election }) {
               </ul>
               <Separator />
               <dl className="grid grid-cols-2 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">Type</dt>
+                <dd className="text-right">{KIND[values.kind ?? "election"].label}</dd>
                 <dt className="text-muted-foreground">Questions</dt>
                 <dd className="tabular text-right">{values.questions?.length ?? 0}</dd>
                 <dt className="text-muted-foreground">Eligible</dt>
@@ -538,6 +573,42 @@ function GroupPicker({ groups, value, onChange }: { groups: Group[]; value: stri
   )
 }
 
+/** The longer text of a question, written in Markdown and shown as voters will see it. */
+function QuestionText({ index, control, register, error }: { index: number; control: Control<FormValues>; register: UseFormRegister<FormValues>; error?: string }) {
+  const name = `questions.${index}.description` as const
+  const text = useWatch({ control, name }) ?? ""
+  return (
+    <Tabs defaultValue="write" className="pl-12">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-muted-foreground">Details for voters</p>
+        <TabsList>
+          <TabsTrigger value="write">Write</TabsTrigger>
+          <TabsTrigger value="preview">Preview</TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="write" className="space-y-1">
+        <Textarea
+          rows={3}
+          className="max-h-96 bg-card"
+          placeholder="Background, arguments, links…"
+          aria-label={`Details of question ${index + 1}`}
+          aria-invalid={!!error}
+          {...register(name)}
+        />
+        <p className="text-xs text-muted-foreground">
+          Markdown works here: **bold**, *italic*, lists, tables and [links](https://example.org).
+        </p>
+      </TabsContent>
+      <TabsContent value="preview">
+        <div className="min-h-16 rounded-lg border bg-card px-3 py-2">
+          {text.trim() ? <Markdown>{text}</Markdown> : <p className="text-sm text-muted-foreground">Nothing to preview yet</p>}
+        </div>
+      </TabsContent>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </Tabs>
+  )
+}
+
 function QuestionEditor({
   index,
   control,
@@ -548,7 +619,7 @@ function QuestionEditor({
   index: number
   control: Control<FormValues>
   register: UseFormRegister<FormValues>
-  errors?: { title?: { message?: string }; options?: { message?: string; root?: { message?: string } } & Record<number, { label?: { message?: string } } | undefined>; maxChoices?: { message?: string } }
+  errors?: { title?: { message?: string }; description?: { message?: string }; options?: { message?: string; root?: { message?: string } } & Record<number, { label?: { message?: string } } | undefined>; maxChoices?: { message?: string } }
   onRemove?: () => void
 }) {
   const options = useFieldArray({ control, name: `questions.${index}.options`, keyName: "key" })
@@ -585,6 +656,8 @@ function QuestionEditor({
           </Button>
         )}
       </div>
+
+      <QuestionText index={index} control={control} register={register} error={errors?.description?.message} />
 
       <div className="space-y-2 pl-12">
         <p className="text-xs font-medium text-muted-foreground">{method === "rating" ? "Items to rate" : "Options"}</p>

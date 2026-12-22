@@ -125,7 +125,8 @@ export function ProfilePage() {
             <p className="font-medium">Your votes are private</p>
             <p className="text-muted-foreground">
               VoteHub never logs, traces or notifies ballot choices. For secret ballots your participation and your choices
-              are stored apart, so no one — including administrators — can link them.
+              are stored apart, so managers and administrators cannot link them. Only someone who runs the VoteHub server
+              itself, with its encryption key, could.
             </p>
           </div>
           <Button variant="ghost" size="sm" className="ml-auto shrink-0">

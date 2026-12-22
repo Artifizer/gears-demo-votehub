@@ -14,7 +14,7 @@ const notMocked = (page: Page) => expect(page.locator("main [data-mock]")).toHav
 
 test("a product administrator edits an election and a licence, and both are audited", async ({ page }) => {
   await signInAs(page, "Paul Adams", "/product/elections")
-  await page.getByLabel("Search elections").fill("engineering lab")
+  await page.getByLabel("Search activities").fill("engineering lab")
   await notMocked(page)
   await page.getByRole("link", { name: /Engineering lab/ }).click()
   await expect(page.getByText("Student council", { exact: true })).toBeVisible()
@@ -34,13 +34,13 @@ test("a product administrator edits an election and a licence, and both are audi
   await page.goto("/product/licenses")
   await page.getByRole("link", { name: /Southgate University/ }).click()
   await page.getByRole("button", { name: "Change plan" }).click()
-  const voters = page.getByLabel("Voters per election")
+  const voters = page.getByLabel("Voters per activity")
   const wanted = (await voters.inputValue()) === "40" ? "41" : "40"
   await voters.fill(wanted)
   await page.getByLabel("Reason").fill(`Ticket ${stamp}: more voters agreed`)
   await save.click()
   await expect(page.getByRole("main").getByText(wanted, { exact: true })).toBeVisible()
-  await expect(page.getByRole("main").getByText("Voters per election").last()).toBeVisible()
+  await expect(page.getByRole("main").getByText("Voters per activity").last()).toBeVisible()
 
   await page.goto("/product/audit")
   await page.getByLabel("Search audit").fill(stamp)

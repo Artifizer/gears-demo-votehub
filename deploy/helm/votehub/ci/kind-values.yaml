@@ -14,6 +14,7 @@ postgres:
   storage: 1Gi
 secrets:
   postgresPassword: votehub-local
+  ballotSealingKey: votehub-local-ballot-sealing-key-not-secret
   keycloakAdminPassword: admin-local
   keycloakBootstrapSecret: bootstrap-local
   keycloakRealmAdminSecret: realm-admin-local

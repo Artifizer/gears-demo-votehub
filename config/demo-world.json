@@ -1,0 +1,3306 @@
+{
+  "password": "votehub-demo",
+  "organizations": [
+    {
+      "id": "6e6f7274-6862-4000-8000-000000000001",
+      "name": "Northbridge University",
+      "plan": "referendum",
+      "departments": [
+        {"id": "6e6f7274-6862-4000-8000-000000000002", "name": "Faculty of Engineering"},
+        {"id": "6e6f7274-6862-4000-8000-000000000003", "name": "Faculty of Sciences"}
+      ],
+      "groups": [
+        {
+          "id": "67726f75-7000-4000-8000-000000000001",
+          "name": "Students",
+          "roles": [{"role": "voter", "tenant_id": "6e6f7274-6862-4000-8000-000000000001"}]
+        },
+        {
+          "id": "67726f75-7000-4000-8000-000000000002",
+          "name": "First-year students",
+          "parent_id": "67726f75-7000-4000-8000-000000000001"
+        },
+        {
+          "id": "67726f75-7000-4000-8000-000000000003",
+          "name": "Staff",
+          "roles": [{"role": "voter", "tenant_id": "6e6f7274-6862-4000-8000-000000000001"}]
+        },
+        {
+          "id": "67726f75-7000-4000-8000-000000000004",
+          "name": "Election office",
+          "parent_id": "67726f75-7000-4000-8000-000000000003",
+          "roles": [{"role": "election_manager", "tenant_id": "6e6f7274-6862-4000-8000-000000000001"}]
+        },
+        {
+          "id": "2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3",
+          "name": "Graduate students",
+          "parent_id": "67726f75-7000-4000-8000-000000000001"
+        },
+        {
+          "id": "9ce83281-6c71-55c3-9bd9-ba87502feb9e",
+          "name": "Teaching staff",
+          "parent_id": "67726f75-7000-4000-8000-000000000003"
+        },
+        {
+          "id": "528c5b51-508b-5524-a2b7-6234da940e59",
+          "name": "Library staff",
+          "parent_id": "67726f75-7000-4000-8000-000000000003"
+        }
+      ],
+      "users": [
+        {
+          "username": "nb.admin",
+          "email": "tara.allen@northbridge.example",
+          "first_name": "Tara",
+          "last_name": "Allen",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "roles": [{"role": "tenant_admin", "tenant_id": "6e6f7274-6862-4000-8000-000000000001"}],
+          "groups": ["67726f75-7000-4000-8000-000000000003"]
+        },
+        {
+          "username": "nb.manager",
+          "email": "marcus.okafor@northbridge.example",
+          "first_name": "Marcus",
+          "last_name": "Okafor",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000004"]
+        },
+        {
+          "username": "nb.eng.admin",
+          "email": "tina.archer@northbridge.example",
+          "first_name": "Tina",
+          "last_name": "Archer",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "roles": [
+            {"role": "tenant_admin", "tenant_id": "6e6f7274-6862-4000-8000-000000000002"},
+            {"role": "voter", "tenant_id": "6e6f7274-6862-4000-8000-000000000002"}
+          ],
+          "groups": []
+        },
+        {
+          "username": "nb.voter1",
+          "email": "vera.chen@northbridge.example",
+          "first_name": "Vera",
+          "last_name": "Chen",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "nb.voter2",
+          "email": "victor.patel@northbridge.example",
+          "first_name": "Victor",
+          "last_name": "Patel",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "nb.voter3",
+          "email": "vincent.garcia@northbridge.example",
+          "first_name": "Vincent",
+          "last_name": "Garcia",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "beatriz.costa",
+          "email": "beatriz.costa@northbridge.example",
+          "first_name": "Beatriz",
+          "last_name": "Costa",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "lars.baker",
+          "email": "lars.baker@northbridge.example",
+          "first_name": "Lars",
+          "last_name": "Baker",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "theo.costa",
+          "email": "theo.costa@northbridge.example",
+          "first_name": "Theo",
+          "last_name": "Costa",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "lars.larsen",
+          "email": "lars.larsen@northbridge.example",
+          "first_name": "Lars",
+          "last_name": "Larsen",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "oliver.ferreira",
+          "email": "oliver.ferreira@northbridge.example",
+          "first_name": "Oliver",
+          "last_name": "Ferreira",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "mateo.hoffmann",
+          "email": "mateo.hoffmann@northbridge.example",
+          "first_name": "Mateo",
+          "last_name": "Hoffmann",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "amelia.torres",
+          "email": "amelia.torres@northbridge.example",
+          "first_name": "Amelia",
+          "last_name": "Torres",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "mateo.petrov",
+          "email": "mateo.petrov@northbridge.example",
+          "first_name": "Mateo",
+          "last_name": "Petrov",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "ida.vargas",
+          "email": "ida.vargas@northbridge.example",
+          "first_name": "Ida",
+          "last_name": "Vargas",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "zoe.carvalho",
+          "email": "zoe.carvalho@northbridge.example",
+          "first_name": "Zoe",
+          "last_name": "Carvalho",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "sofia.vogel",
+          "email": "sofia.vogel@northbridge.example",
+          "first_name": "Sofia",
+          "last_name": "Vogel",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "farah.gomez",
+          "email": "farah.gomez@northbridge.example",
+          "first_name": "Farah",
+          "last_name": "Gomez",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "ruben.iyer",
+          "email": "ruben.iyer@northbridge.example",
+          "first_name": "Ruben",
+          "last_name": "Iyer",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "leon.torres",
+          "email": "leon.torres@northbridge.example",
+          "first_name": "Leon",
+          "last_name": "Torres",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "benedikt.osei",
+          "email": "benedikt.osei@northbridge.example",
+          "first_name": "Benedikt",
+          "last_name": "Osei",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "emil.gomez",
+          "email": "emil.gomez@northbridge.example",
+          "first_name": "Emil",
+          "last_name": "Gomez",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "magnus.bauer",
+          "email": "magnus.bauer@northbridge.example",
+          "first_name": "Magnus",
+          "last_name": "Bauer",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "leon.nakamura",
+          "email": "leon.nakamura@northbridge.example",
+          "first_name": "Leon",
+          "last_name": "Nakamura",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "xenia.hussain",
+          "email": "xenia.hussain@northbridge.example",
+          "first_name": "Xenia",
+          "last_name": "Hussain",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "ingrid.fujita",
+          "email": "ingrid.fujita@northbridge.example",
+          "first_name": "Ingrid",
+          "last_name": "Fujita",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "uma.osei",
+          "email": "uma.osei@northbridge.example",
+          "first_name": "Uma",
+          "last_name": "Osei",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "zoe.farouk",
+          "email": "zoe.farouk@northbridge.example",
+          "first_name": "Zoe",
+          "last_name": "Farouk",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "mina.ahlberg",
+          "email": "mina.ahlberg@northbridge.example",
+          "first_name": "Mina",
+          "last_name": "Ahlberg",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "ayumi.rahman",
+          "email": "ayumi.rahman@northbridge.example",
+          "first_name": "Ayumi",
+          "last_name": "Rahman",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "noor.nilsson",
+          "email": "noor.nilsson@northbridge.example",
+          "first_name": "Noor",
+          "last_name": "Nilsson",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "marta.banerjee",
+          "email": "marta.banerjee@northbridge.example",
+          "first_name": "Marta",
+          "last_name": "Banerjee",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "imani.ricci",
+          "email": "imani.ricci@northbridge.example",
+          "first_name": "Imani",
+          "last_name": "Ricci",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "dalia.abrams",
+          "email": "dalia.abrams@northbridge.example",
+          "first_name": "Dalia",
+          "last_name": "Abrams",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "laila.larsen",
+          "email": "laila.larsen@northbridge.example",
+          "first_name": "Laila",
+          "last_name": "Larsen",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "sofia.lambert",
+          "email": "sofia.lambert@northbridge.example",
+          "first_name": "Sofia",
+          "last_name": "Lambert",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "omar.hayashi",
+          "email": "omar.hayashi@northbridge.example",
+          "first_name": "Omar",
+          "last_name": "Hayashi",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "lars.winter",
+          "email": "lars.winter@northbridge.example",
+          "first_name": "Lars",
+          "last_name": "Winter",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "paula.stein",
+          "email": "paula.stein@northbridge.example",
+          "first_name": "Paula",
+          "last_name": "Stein",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "jasmin.marin",
+          "email": "jasmin.marin@northbridge.example",
+          "first_name": "Jasmin",
+          "last_name": "Marin",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "maja.park",
+          "email": "maja.park@northbridge.example",
+          "first_name": "Maja",
+          "last_name": "Park",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "uma.torres",
+          "email": "uma.torres@northbridge.example",
+          "first_name": "Uma",
+          "last_name": "Torres",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "hannah.marin",
+          "email": "hannah.marin@northbridge.example",
+          "first_name": "Hannah",
+          "last_name": "Marin",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "ida.banerjee",
+          "email": "ida.banerjee@northbridge.example",
+          "first_name": "Ida",
+          "last_name": "Banerjee",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "tomas.hussain",
+          "email": "tomas.hussain@northbridge.example",
+          "first_name": "Tomas",
+          "last_name": "Hussain",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "hugo.carvalho",
+          "email": "hugo.carvalho@northbridge.example",
+          "first_name": "Hugo",
+          "last_name": "Carvalho",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000002"]
+        },
+        {
+          "username": "zara.forsberg",
+          "email": "zara.forsberg@northbridge.example",
+          "first_name": "Zara",
+          "last_name": "Forsberg",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "dalia.castellan",
+          "email": "dalia.castellan@northbridge.example",
+          "first_name": "Dalia",
+          "last_name": "Castellan",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "freya.sato",
+          "email": "freya.sato@northbridge.example",
+          "first_name": "Freya",
+          "last_name": "Sato",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "selma.blanchet",
+          "email": "selma.blanchet@northbridge.example",
+          "first_name": "Selma",
+          "last_name": "Blanchet",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "laila.sorensen",
+          "email": "laila.sorensen@northbridge.example",
+          "first_name": "Laila",
+          "last_name": "Sorensen",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "daniel.gomez",
+          "email": "daniel.gomez@northbridge.example",
+          "first_name": "Daniel",
+          "last_name": "Gomez",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "mina.lindqvist",
+          "email": "mina.lindqvist@northbridge.example",
+          "first_name": "Mina",
+          "last_name": "Lindqvist",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "freya.nwosu",
+          "email": "freya.nwosu@northbridge.example",
+          "first_name": "Freya",
+          "last_name": "Nwosu",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "ida.gomez",
+          "email": "ida.gomez@northbridge.example",
+          "first_name": "Ida",
+          "last_name": "Gomez",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "marta.dubois",
+          "email": "marta.dubois@northbridge.example",
+          "first_name": "Marta",
+          "last_name": "Dubois",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000001"]
+        },
+        {
+          "username": "greta.meyer",
+          "email": "greta.meyer@northbridge.example",
+          "first_name": "Greta",
+          "last_name": "Meyer",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "valerie.acheson",
+          "email": "valerie.acheson@northbridge.example",
+          "first_name": "Valerie",
+          "last_name": "Acheson",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "emeka.ricci",
+          "email": "emeka.ricci@northbridge.example",
+          "first_name": "Emeka",
+          "last_name": "Ricci",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "dalia.banerjee",
+          "email": "dalia.banerjee@northbridge.example",
+          "first_name": "Dalia",
+          "last_name": "Banerjee",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "ida.ferreira",
+          "email": "ida.ferreira@northbridge.example",
+          "first_name": "Ida",
+          "last_name": "Ferreira",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "mina.nakamura",
+          "email": "mina.nakamura@northbridge.example",
+          "first_name": "Mina",
+          "last_name": "Nakamura",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2ab7852f-75d6-58d3-a1de-fecfa9a7b6e3"]
+        },
+        {
+          "username": "ivo.fontaine",
+          "email": "ivo.fontaine@northbridge.example",
+          "first_name": "Ivo",
+          "last_name": "Fontaine",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [{"role": "tenant_admin", "tenant_id": "6e6f7274-6862-4000-8000-000000000003"}],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "mina.bergstrom",
+          "email": "mina.bergstrom@northbridge.example",
+          "first_name": "Mina",
+          "last_name": "Bergstrom",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "isabel.danso",
+          "email": "isabel.danso@northbridge.example",
+          "first_name": "Isabel",
+          "last_name": "Danso",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "felix.kapoor",
+          "email": "felix.kapoor@northbridge.example",
+          "first_name": "Felix",
+          "last_name": "Kapoor",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "sofia.morita",
+          "email": "sofia.morita@northbridge.example",
+          "first_name": "Sofia",
+          "last_name": "Morita",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "clara.fujita",
+          "email": "clara.fujita@northbridge.example",
+          "first_name": "Clara",
+          "last_name": "Fujita",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "soren.chaudhry",
+          "email": "soren.chaudhry@northbridge.example",
+          "first_name": "Soren",
+          "last_name": "Chaudhry",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "ida.adeyemi",
+          "email": "ida.adeyemi@northbridge.example",
+          "first_name": "Ida",
+          "last_name": "Adeyemi",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "tomas.baker",
+          "email": "tomas.baker@northbridge.example",
+          "first_name": "Tomas",
+          "last_name": "Baker",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "teresa.cho",
+          "email": "teresa.cho@northbridge.example",
+          "first_name": "Teresa",
+          "last_name": "Cho",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "lars.hoffmann",
+          "email": "lars.hoffmann@northbridge.example",
+          "first_name": "Lars",
+          "last_name": "Hoffmann",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "theo.thorne",
+          "email": "theo.thorne@northbridge.example",
+          "first_name": "Theo",
+          "last_name": "Thorne",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000003",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["9ce83281-6c71-55c3-9bd9-ba87502feb9e"]
+        },
+        {
+          "username": "carlos.dubois",
+          "email": "carlos.dubois@northbridge.example",
+          "first_name": "Carlos",
+          "last_name": "Dubois",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["528c5b51-508b-5524-a2b7-6234da940e59"]
+        },
+        {
+          "username": "camille.rahman",
+          "email": "camille.rahman@northbridge.example",
+          "first_name": "Camille",
+          "last_name": "Rahman",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["528c5b51-508b-5524-a2b7-6234da940e59"]
+        },
+        {
+          "username": "stella.stein",
+          "email": "stella.stein@northbridge.example",
+          "first_name": "Stella",
+          "last_name": "Stein",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["528c5b51-508b-5524-a2b7-6234da940e59"]
+        },
+        {
+          "username": "elena.rahman",
+          "email": "elena.rahman@northbridge.example",
+          "first_name": "Elena",
+          "last_name": "Rahman",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["528c5b51-508b-5524-a2b7-6234da940e59"]
+        },
+        {
+          "username": "petra.walsh",
+          "email": "petra.walsh@northbridge.example",
+          "first_name": "Petra",
+          "last_name": "Walsh",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000003"]
+        },
+        {
+          "username": "zoe.kapoor",
+          "email": "zoe.kapoor@northbridge.example",
+          "first_name": "Zoe",
+          "last_name": "Kapoor",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000003"]
+        },
+        {
+          "username": "amelia.navarro",
+          "email": "amelia.navarro@northbridge.example",
+          "first_name": "Amelia",
+          "last_name": "Navarro",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000003"]
+        },
+        {
+          "username": "omar.walsh",
+          "email": "omar.walsh@northbridge.example",
+          "first_name": "Omar",
+          "last_name": "Walsh",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000003"]
+        },
+        {
+          "username": "rafael.nilsson",
+          "email": "rafael.nilsson@northbridge.example",
+          "first_name": "Rafael",
+          "last_name": "Nilsson",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000003"]
+        },
+        {
+          "username": "tariq.schaefer",
+          "email": "tariq.schaefer@northbridge.example",
+          "first_name": "Tariq",
+          "last_name": "Schaefer",
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000003"]
+        }
+      ],
+      "collections": [
+        {"id": "636f6c6c-6563-4000-8000-000000000001", "name": "Student council"},
+        {"id": "636f6c6c-6563-4000-8000-000000000002", "name": "Campus services"},
+        {"id": "636f6c6c-6563-4000-8000-000000000003", "name": "Staff board"},
+        {"id": "61c5647b-4431-50d6-b537-de62c76f8b02", "name": "Academic affairs"}
+      ],
+      "elections": [
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000001",
+          "title": "Student budget allocation",
+          "description": "The voting has ended; the results wait for their release.",
+          "stage": "closed",
+          "kind": "election",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000001"],
+          "questions": [
+            {
+              "title": "Which projects should the council fund?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
+              "method_config": {"min_choices": 1, "max_choices": 2},
+              "options": [
+                {"label": "Repair workshop"},
+                {"label": "Open-air cinema"},
+                {"label": "Textbook exchange"},
+                {"label": "Community garden"}
+              ]
+            }
+          ],
+          "quorum_percent": 30,
+          "ballots": [
+            {"voter": "emeka.ricci", "answers": [[0, 1]]},
+            {"voter": "lars.larsen", "answers": [[1]]},
+            {"voter": "sofia.lambert", "answers": [[1]]},
+            {"voter": "laila.sorensen", "answers": [[1]]},
+            {"voter": "leon.nakamura", "answers": [[1, 2]]},
+            {"voter": "tomas.hussain", "answers": [[0, 1]]},
+            {"voter": "hannah.marin", "answers": [[3]]},
+            {"voter": "amelia.torres", "answers": [[0, 3]]},
+            {"voter": "imani.ricci", "answers": [[1, 2]]},
+            {"voter": "ida.gomez", "answers": [[0]]},
+            {"voter": "beatriz.costa", "answers": [[2, 3]]},
+            {"voter": "daniel.gomez", "answers": [[1]]},
+            {"voter": "ida.banerjee", "answers": [[0, 1]]},
+            {"voter": "freya.sato", "answers": [[2]]},
+            {"voter": "farah.gomez", "answers": [[0, 1]]},
+            {"voter": "sofia.vogel", "answers": [[0, 1]]},
+            {"voter": "paula.stein", "answers": [[2]]},
+            {"voter": "selma.blanchet", "answers": [[2]]},
+            {"voter": "mina.lindqvist", "answers": [[3]]},
+            {"voter": "ayumi.rahman", "answers": [[1]]},
+            {"voter": "dalia.abrams", "answers": [[3]]},
+            {"voter": "mateo.hoffmann", "answers": [[1, 3]]},
+            {"voter": "ruben.iyer", "answers": [[1]]},
+            {"voter": "marta.dubois", "answers": [[1, 2]]},
+            {"voter": "lars.winter", "answers": [[0, 1]]},
+            {"voter": "ida.ferreira", "answers": [[1, 3]]},
+            {"voter": "xenia.hussain", "answers": [[2, 3]]},
+            {"voter": "zara.forsberg", "answers": [[0, 2]]},
+            {"voter": "jasmin.marin", "answers": [[0, 2]]},
+            {"voter": "mateo.petrov", "answers": [[0, 1]]},
+            {"voter": "omar.hayashi", "answers": [[1, 3]]},
+            {"voter": "dalia.castellan", "answers": [[1]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000002",
+          "title": "Bicycle parking",
+          "description": "Where the new covered stands are built.",
+          "stage": "released",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000001", "67726f75-7000-4000-8000-000000000003"],
+          "questions": [
+            {
+              "title": "Where should the new stands go?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [
+                {"label": "Main library"},
+                {"label": "Engineering building"},
+                {"label": "Sports hall"},
+                {"label": "Train station gate"}
+              ]
+            }
+          ],
+          "ballots": [
+            {"voter": "mina.nakamura", "answers": [[1]]},
+            {"voter": "beatriz.costa", "answers": [[1]]},
+            {"voter": "zoe.farouk", "answers": [[1]]},
+            {"voter": "magnus.bauer", "answers": [[0]]},
+            {"voter": "lars.hoffmann", "answers": [[0]]},
+            {"voter": "xenia.hussain", "answers": [[0]]},
+            {"voter": "felix.kapoor", "answers": [[2]]},
+            {"voter": "paula.stein", "answers": [[1]]},
+            {"voter": "zara.forsberg", "answers": [[1]]},
+            {"voter": "lars.winter", "answers": [[3]]},
+            {"voter": "amelia.torres", "answers": [[0]]},
+            {"voter": "stella.stein", "answers": [[3]]},
+            {"voter": "valerie.acheson", "answers": [[3]]},
+            {"voter": "noor.nilsson", "answers": [[1]]},
+            {"voter": "laila.sorensen", "answers": [[0]]},
+            {"voter": "lars.larsen", "answers": [[1]]},
+            {"voter": "mina.lindqvist", "answers": [[1]]},
+            {"voter": "teresa.cho", "answers": [[1]]},
+            {"voter": "tomas.hussain", "answers": [[1]]},
+            {"voter": "ida.vargas", "answers": [[1]]},
+            {"voter": "farah.gomez", "answers": [[3]]},
+            {"voter": "tariq.schaefer", "answers": [[1]]},
+            {"voter": "dalia.abrams", "answers": [[1]]},
+            {"voter": "ida.banerjee", "answers": [[0]]},
+            {"voter": "uma.torres", "answers": [[0]]},
+            {"voter": "isabel.danso", "answers": [[3]]},
+            {"voter": "theo.thorne", "answers": [[3]]},
+            {"voter": "mina.ahlberg", "answers": [[3]]},
+            {"voter": "hugo.carvalho", "answers": [[1]]},
+            {"voter": "imani.ricci", "answers": [[0]]},
+            {"voter": "carlos.dubois", "answers": [[1]]},
+            {"voter": "oliver.ferreira", "answers": [[0]]},
+            {"voter": "rafael.nilsson", "answers": [[0]]},
+            {"voter": "uma.osei", "answers": [[0]]},
+            {"voter": "ayumi.rahman", "answers": [[2]]},
+            {"voter": "sofia.lambert", "answers": [[1]]},
+            {"voter": "tomas.baker", "answers": [[3]]},
+            {"voter": "daniel.gomez", "answers": [[1]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000001",
+          "title": "Orientation week feedback",
+          "description": "How the first week went, for the team that plans the next one.",
+          "stage": "released",
+          "kind": "survey",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000002"],
+          "questions": [
+            {
+              "title": "How did you like each part?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1",
+              "method_config": {"scale_min": 1, "scale_max": 5},
+              "options": [
+                {"label": "Campus tour"},
+                {"label": "Welcome party"},
+                {"label": "Study skills workshop"},
+                {"label": "City rally"}
+              ]
+            },
+            {
+              "title": "What was missing?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
+              "method_config": {"min_choices": 1, "max_choices": 2},
+              "options": [
+                {"label": "More time to meet people"},
+                {"label": "Help with housing"},
+                {"label": "Information in English"}
+              ],
+              "required": false
+            }
+          ],
+          "ballots": [
+            {"voter": "farah.gomez", "answers": [[3, 5, 2, 3], [1]]},
+            {"voter": "ida.vargas", "answers": [[4, 5, 4, 4], [0, 1]]},
+            {"voter": "uma.torres", "answers": [[5, 4, 3, 3], [0]]},
+            {"voter": "beatriz.costa", "answers": [[4, 5, 2, 4], [2]]},
+            {"voter": "theo.costa", "answers": [[5, 5, 2, 4], [1, 2]]},
+            {"voter": "mateo.petrov", "answers": [[4, 5, 3, 5], []]},
+            {"voter": "emil.gomez", "answers": [[3, 5, 4, 5], [0]]},
+            {"voter": "hannah.marin", "answers": [[4, 4, 4, 5], [0, 2]]},
+            {"voter": "sofia.vogel", "answers": [[4, 4, 2, 3], [1]]},
+            {"voter": "jasmin.marin", "answers": [[4, 5, 3, 4], [0, 1]]},
+            {"voter": "lars.winter", "answers": [[5, 4, 2, 5], []]},
+            {"voter": "oliver.ferreira", "answers": [[3, 5, 3, 4], [1]]},
+            {"voter": "amelia.torres", "answers": [[4, 5, 4, 3], [0, 2]]},
+            {"voter": "paula.stein", "answers": [[4, 5, 2, 3], [1, 2]]},
+            {"voter": "tomas.hussain", "answers": [[4, 5, 3, 3], [1, 2]]},
+            {"voter": "ruben.iyer", "answers": [[4, 5, 3, 4], [0, 1]]},
+            {"voter": "maja.park", "answers": [[3, 5, 2, 5], [1, 2]]},
+            {"voter": "mateo.hoffmann", "answers": [[5, 5, 3, 3], []]},
+            {"voter": "benedikt.osei", "answers": [[4, 5, 4, 5], [2]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000001",
+          "title": "Autumn council presidency",
+          "description": "The election before this one.",
+          "stage": "released",
+          "kind": "election",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000001"],
+          "questions": [
+            {
+              "title": "Who should be president?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Ravi Menon"}, {"label": "Clara Lindgren"}, {"label": "Samuel Osborne"}]
+            }
+          ],
+          "quorum_percent": 30,
+          "ballots": [
+            {"voter": "dalia.abrams", "answers": [[1]]},
+            {"voter": "laila.sorensen", "answers": [[1]]},
+            {"voter": "sofia.lambert", "answers": [[0]]},
+            {"voter": "farah.gomez", "answers": [[1]]},
+            {"voter": "omar.hayashi", "answers": [[0]]},
+            {"voter": "hugo.carvalho", "answers": [[1]]},
+            {"voter": "lars.larsen", "answers": [[0]]},
+            {"voter": "daniel.gomez", "answers": [[1]]},
+            {"voter": "uma.osei", "answers": [[0]]},
+            {"voter": "ida.banerjee", "answers": [[2]]},
+            {"voter": "lars.winter", "answers": [[0]]},
+            {"voter": "amelia.torres", "answers": [[1]]},
+            {"voter": "beatriz.costa", "answers": [[0]]},
+            {"voter": "theo.costa", "answers": [[0]]},
+            {"voter": "selma.blanchet", "answers": [[0]]},
+            {"voter": "freya.sato", "answers": [[1]]},
+            {"voter": "lars.baker", "answers": [[1]]},
+            {"voter": "magnus.bauer", "answers": [[1]]},
+            {"voter": "oliver.ferreira", "answers": [[1]]},
+            {"voter": "emil.gomez", "answers": [[1]]},
+            {"voter": "paula.stein", "answers": [[0]]},
+            {"voter": "mateo.hoffmann", "answers": [[0]]},
+            {"voter": "maja.park", "answers": [[0]]},
+            {"voter": "jasmin.marin", "answers": [[0]]},
+            {"voter": "dalia.castellan", "answers": [[1]]},
+            {"voter": "leon.torres", "answers": [[1]]},
+            {"voter": "zoe.carvalho", "answers": [[2]]},
+            {"voter": "ayumi.rahman", "answers": [[2]]},
+            {"voter": "noor.nilsson", "answers": [[1]]},
+            {"voter": "mateo.petrov", "answers": [[2]]},
+            {"voter": "ruben.iyer", "answers": [[0]]},
+            {"voter": "laila.larsen", "answers": [[0]]},
+            {"voter": "ida.vargas", "answers": [[0]]},
+            {"voter": "mina.nakamura", "answers": [[1]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000003",
+          "title": "Remote work policy",
+          "description": "The staff board asks before it negotiates.",
+          "stage": "released",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000003"],
+          "questions": [
+            {
+              "title": "How many days a week should staff be able to work from home?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "One"}, {"label": "Two"}, {"label": "Three"}, {"label": "No fixed limit"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "soren.chaudhry", "answers": [[2]]},
+            {"voter": "carlos.dubois", "answers": [[2]]},
+            {"voter": "mina.bergstrom", "answers": [[2]]},
+            {"voter": "ida.adeyemi", "answers": [[2]]},
+            {"voter": "elena.rahman", "answers": [[3]]},
+            {"voter": "clara.fujita", "answers": [[2]]},
+            {"voter": "sofia.morita", "answers": [[0]]},
+            {"voter": "isabel.danso", "answers": [[2]]},
+            {"voter": "amelia.navarro", "answers": [[2]]},
+            {"voter": "tariq.schaefer", "answers": [[2]]},
+            {"voter": "theo.thorne", "answers": [[1]]},
+            {"voter": "omar.walsh", "answers": [[2]]},
+            {"voter": "tomas.baker", "answers": [[3]]},
+            {"voter": "stella.stein", "answers": [[2]]},
+            {"voter": "zoe.kapoor", "answers": [[2]]},
+            {"voter": "ivo.fontaine", "answers": [[0]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000003",
+          "title": "Parking permit fees",
+          "description": "Too few took part: the quorum was missed.",
+          "stage": "released",
+          "kind": "election",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000003"],
+          "questions": [
+            {
+              "title": "Should the fee depend on income?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Yes"}, {"label": "No"}, {"label": "Abstain"}]
+            }
+          ],
+          "quorum_percent": 50,
+          "ballots": [
+            {"voter": "amelia.navarro", "answers": [[0]]},
+            {"voter": "petra.walsh", "answers": [[0]]},
+            {"voter": "teresa.cho", "answers": [[1]]},
+            {"voter": "rafael.nilsson", "answers": [[0]]},
+            {"voter": "soren.chaudhry", "answers": [[0]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000001",
+          "title": "Student council presidency",
+          "description": "Choose who speaks for the students this year. The second question is optional.",
+          "stage": "open",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "closes_in_hours": 168,
+          "quorum_percent": 30,
+          "groups": ["67726f75-7000-4000-8000-000000000001"],
+          "questions": [
+            {
+              "title": "Who should be president?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Amara Diallo"}, {"label": "Jonas Weber"}, {"label": "Yuki Tanaka"}]
+            },
+            {
+              "title": "What should the council work on first?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
+              "method_config": {"min_choices": 1, "max_choices": 2},
+              "required": false,
+              "options": [
+                {"label": "Affordable housing"},
+                {"label": "Night buses"},
+                {"label": "Mental health support"},
+                {"label": "Study spaces"}
+              ]
+            }
+          ],
+          "ballots": [
+            {"voter": "theo.costa", "answers": [[1], [0, 2]]},
+            {"voter": "mina.ahlberg", "answers": [[1], [0, 3]]},
+            {"voter": "hugo.carvalho", "answers": [[1], [0]]},
+            {"voter": "beatriz.costa", "answers": [[0], [3]]},
+            {"voter": "laila.sorensen", "answers": [[1], [0, 3]]},
+            {"voter": "noor.nilsson", "answers": [[1], []]},
+            {"voter": "ayumi.rahman", "answers": [[2], [0]]},
+            {"voter": "sofia.vogel", "answers": [[0], []]},
+            {"voter": "ruben.iyer", "answers": [[1], [0, 1]]},
+            {"voter": "lars.larsen", "answers": [[2], [0, 1]]},
+            {"voter": "mina.nakamura", "answers": [[2], []]},
+            {"voter": "mina.lindqvist", "answers": [[0], []]},
+            {"voter": "leon.nakamura", "answers": [[0], [2, 3]]},
+            {"voter": "zoe.carvalho", "answers": [[1], [2]]},
+            {"voter": "tomas.hussain", "answers": [[1], [3]]},
+            {"voter": "zara.forsberg", "answers": [[1], [1, 3]]},
+            {"voter": "freya.nwosu", "answers": [[2], []]},
+            {"voter": "ida.vargas", "answers": [[0], [0, 3]]},
+            {"voter": "dalia.abrams", "answers": [[0], [2, 3]]},
+            {"voter": "dalia.castellan", "answers": [[2], [2]]},
+            {"voter": "marta.banerjee", "answers": [[1], [0]]},
+            {"voter": "jasmin.marin", "answers": [[1], [0, 1]]},
+            {"voter": "oliver.ferreira", "answers": [[1], [1, 3]]},
+            {"voter": "uma.osei", "answers": [[0], [0, 2]]},
+            {"voter": "imani.ricci", "answers": [[0], []]},
+            {"voter": "emeka.ricci", "answers": [[0], [2, 3]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000002",
+          "title": "Library opening hours",
+          "description": "Rate each proposal. The results are live while voting runs.",
+          "stage": "open",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "live",
+          "closes_in_hours": 72,
+          "groups": ["67726f75-7000-4000-8000-000000000001", "67726f75-7000-4000-8000-000000000003"],
+          "questions": [
+            {
+              "title": "How useful is each proposal to you?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1",
+              "method_config": {"scale_min": 1, "scale_max": 5},
+              "options": [
+                {"label": "Open until midnight"},
+                {"label": "Open on Sundays"},
+                {"label": "24 hours before exams"}
+              ]
+            }
+          ],
+          "ballots": [
+            {"voter": "teresa.cho", "answers": [[4, 3, 4]]},
+            {"voter": "ruben.iyer", "answers": [[3, 4, 5]]},
+            {"voter": "mateo.petrov", "answers": [[4, 3, 5]]},
+            {"voter": "zara.forsberg", "answers": [[3, 4, 5]]},
+            {"voter": "valerie.acheson", "answers": [[5, 3, 4]]},
+            {"voter": "xenia.hussain", "answers": [[4, 2, 5]]},
+            {"voter": "omar.hayashi", "answers": [[4, 3, 4]]},
+            {"voter": "laila.sorensen", "answers": [[3, 3, 5]]},
+            {"voter": "omar.walsh", "answers": [[4, 2, 4]]},
+            {"voter": "benedikt.osei", "answers": [[5, 3, 5]]},
+            {"voter": "farah.gomez", "answers": [[4, 4, 5]]},
+            {"voter": "sofia.vogel", "answers": [[5, 3, 5]]},
+            {"voter": "mateo.hoffmann", "answers": [[5, 3, 5]]},
+            {"voter": "elena.rahman", "answers": [[3, 2, 5]]},
+            {"voter": "tariq.schaefer", "answers": [[3, 2, 4]]},
+            {"voter": "leon.nakamura", "answers": [[5, 3, 5]]},
+            {"voter": "dalia.castellan", "answers": [[5, 4, 5]]},
+            {"voter": "maja.park", "answers": [[3, 3, 5]]},
+            {"voter": "petra.walsh", "answers": [[3, 3, 5]]},
+            {"voter": "ingrid.fujita", "answers": [[5, 3, 5]]},
+            {"voter": "ida.ferreira", "answers": [[5, 3, 4]]},
+            {"voter": "greta.meyer", "answers": [[4, 3, 4]]},
+            {"voter": "ida.vargas", "answers": [[5, 3, 5]]},
+            {"voter": "ayumi.rahman", "answers": [[4, 3, 5]]},
+            {"voter": "imani.ricci", "answers": [[4, 4, 5]]},
+            {"voter": "carlos.dubois", "answers": [[4, 3, 5]]},
+            {"voter": "ida.adeyemi", "answers": [[3, 4, 5]]},
+            {"voter": "zoe.carvalho", "answers": [[4, 2, 5]]},
+            {"voter": "sofia.morita", "answers": [[3, 3, 5]]},
+            {"voter": "freya.sato", "answers": [[5, 4, 4]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000003",
+          "title": "Staff board representative",
+          "description": "One seat on the staff board.",
+          "stage": "scheduled",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "opens_in_hours": 48,
+          "closes_in_hours": 216,
+          "groups": ["67726f75-7000-4000-8000-000000000003"],
+          "questions": [
+            {
+              "title": "Who should represent the staff?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Hana Suzuki"}, {"label": "Marco Rossi"}]
+            }
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000002",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000001",
+          "title": "Engineering lab equipment",
+          "description": "A draft of the faculty: change it, send it to a group and open it.",
+          "stage": "draft",
+          "kind": "survey",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "opens_in_hours": 24,
+          "closes_in_hours": 96,
+          "groups": [],
+          "questions": [
+            {
+              "title": "What should the lab buy next?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "3D printer"}, {"label": "Laser cutter"}, {"label": "Oscilloscopes"}]
+            }
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "636f6c6c-6563-4000-8000-000000000002",
+          "title": "Cafeteria menu survey",
+          "description": "Tell the kitchen what to cook next term. Results are live.",
+          "stage": "open",
+          "kind": "survey",
+          "secrecy": "open",
+          "results_visibility": "live",
+          "closes_in_hours": 240,
+          "groups": ["67726f75-7000-4000-8000-000000000001", "67726f75-7000-4000-8000-000000000003"],
+          "questions": [
+            {
+              "title": "Which cuisines should we serve more often?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
+              "method_config": {"min_choices": 1, "max_choices": 3},
+              "options": [
+                {"label": "Mediterranean"},
+                {"label": "Indian"},
+                {"label": "East Asian"},
+                {"label": "Mexican"},
+                {"label": "Local classics"}
+              ]
+            },
+            {
+              "title": "How satisfied are you with the cafeteria?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1",
+              "method_config": {"scale_min": 1, "scale_max": 5},
+              "options": [{"label": "Taste"}, {"label": "Price"}, {"label": "Waiting time"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "freya.sato", "answers": [[3], [3, 2, 2]]},
+            {"voter": "hannah.marin", "answers": [[0], [2, 1, 3]]},
+            {"voter": "theo.thorne", "answers": [[0, 3], [4, 3, 3]]},
+            {"voter": "tomas.hussain", "answers": [[1, 2], [4, 2, 3]]},
+            {"voter": "farah.gomez", "answers": [[2], [4, 2, 1]]},
+            {"voter": "mateo.hoffmann", "answers": [[0], [2, 2, 3]]},
+            {"voter": "mina.lindqvist", "answers": [[0], [3, 3, 1]]},
+            {"voter": "mina.ahlberg", "answers": [[0, 1, 4], [4, 2, 3]]},
+            {"voter": "ida.adeyemi", "answers": [[2], [3, 1, 2]]},
+            {"voter": "elena.rahman", "answers": [[0, 3], [2, 2, 3]]},
+            {"voter": "paula.stein", "answers": [[0], [4, 3, 1]]},
+            {"voter": "imani.ricci", "answers": [[0, 1, 2], [4, 2, 2]]},
+            {"voter": "dalia.banerjee", "answers": [[0, 1, 2], [4, 3, 2]]},
+            {"voter": "dalia.abrams", "answers": [[0, 1, 4], [3, 1, 1]]},
+            {"voter": "rafael.nilsson", "answers": [[3], [2, 3, 2]]},
+            {"voter": "freya.nwosu", "answers": [[1, 2], [4, 2, 1]]},
+            {"voter": "stella.stein", "answers": [[0, 1, 3], [4, 2, 1]]},
+            {"voter": "ida.banerjee", "answers": [[0, 1, 4], [3, 3, 2]]},
+            {"voter": "mateo.petrov", "answers": [[0], [2, 3, 2]]},
+            {"voter": "ruben.iyer", "answers": [[3, 4], [3, 2, 1]]},
+            {"voter": "beatriz.costa", "answers": [[0], [2, 3, 2]]},
+            {"voter": "zara.forsberg", "answers": [[0, 1, 2], [3, 2, 2]]},
+            {"voter": "ivo.fontaine", "answers": [[3], [2, 3, 2]]},
+            {"voter": "valerie.acheson", "answers": [[4], [2, 1, 1]]},
+            {"voter": "lars.hoffmann", "answers": [[0, 1], [4, 2, 3]]},
+            {"voter": "benedikt.osei", "answers": [[0, 1, 2], [2, 3, 2]]},
+            {"voter": "ida.ferreira", "answers": [[1], [3, 1, 2]]},
+            {"voter": "amelia.torres", "answers": [[0, 1, 4], [4, 3, 2]]},
+            {"voter": "isabel.danso", "answers": [[0, 1, 2], [3, 1, 1]]},
+            {"voter": "selma.blanchet", "answers": [[1], [4, 1, 3]]},
+            {"voter": "teresa.cho", "answers": [[0], [3, 3, 1]]},
+            {"voter": "maja.park", "answers": [[3], [2, 2, 2]]},
+            {"voter": "clara.fujita", "answers": [[3], [4, 1, 2]]},
+            {"voter": "emeka.ricci", "answers": [[3], [2, 2, 2]]},
+            {"voter": "jasmin.marin", "answers": [[1], [4, 3, 3]]},
+            {"voter": "hugo.carvalho", "answers": [[0], [2, 1, 1]]},
+            {"voter": "laila.sorensen", "answers": [[0, 2, 4], [3, 2, 3]]},
+            {"voter": "leon.nakamura", "answers": [[1, 2, 3], [3, 2, 2]]},
+            {"voter": "zoe.carvalho", "answers": [[0, 2, 4], [2, 1, 2]]},
+            {"voter": "mina.nakamura", "answers": [[2], [4, 3, 2]]},
+            {"voter": "leon.torres", "answers": [[0, 2, 3], [4, 3, 1]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "61c5647b-4431-50d6-b537-de62c76f8b02",
+          "title": "Exam timetable",
+          "description": "Two models for the summer exams. The examination board follows the result.",
+          "stage": "open",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 504,
+          "groups": ["67726f75-7000-4000-8000-000000000001"],
+          "questions": [
+            {
+              "title": "Which timetable do you prefer?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [
+                {"label": "Two weeks, one exam a day"},
+                {"label": "Three weeks with free days"},
+                {"label": "No preference"}
+              ]
+            }
+          ],
+          "quorum_percent": 25,
+          "ballots": [
+            {"voter": "ida.ferreira", "answers": [[2]]},
+            {"voter": "oliver.ferreira", "answers": [[0]]},
+            {"voter": "emil.gomez", "answers": [[1]]},
+            {"voter": "paula.stein", "answers": [[1]]},
+            {"voter": "benedikt.osei", "answers": [[2]]},
+            {"voter": "ingrid.fujita", "answers": [[1]]},
+            {"voter": "dalia.castellan", "answers": [[1]]},
+            {"voter": "ayumi.rahman", "answers": [[0]]},
+            {"voter": "omar.hayashi", "answers": [[1]]},
+            {"voter": "sofia.vogel", "answers": [[0]]},
+            {"voter": "jasmin.marin", "answers": [[1]]},
+            {"voter": "noor.nilsson", "answers": [[1]]},
+            {"voter": "mina.ahlberg", "answers": [[1]]},
+            {"voter": "maja.park", "answers": [[0]]},
+            {"voter": "uma.torres", "answers": [[1]]},
+            {"voter": "dalia.banerjee", "answers": [[1]]},
+            {"voter": "marta.dubois", "answers": [[0]]},
+            {"voter": "hugo.carvalho", "answers": [[0]]}
+          ]
+        },
+        {
+          "tenant_id": "6e6f7274-6862-4000-8000-000000000001",
+          "collection_id": "61c5647b-4431-50d6-b537-de62c76f8b02",
+          "title": "Teaching award",
+          "description": "One lecturer receives the award at the summer ceremony.",
+          "stage": "open",
+          "kind": "election",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "closes_in_hours": 144,
+          "groups": ["67726f75-7000-4000-8000-000000000001"],
+          "questions": [
+            {
+              "title": "Who deserves this year's teaching award?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [
+                {"label": "Dr. Ingrid Solberg"},
+                {"label": "Prof. Tomas Havel"},
+                {"label": "Dr. Chidi Amadi"},
+                {"label": "Dr. Lucia Ferrante"}
+              ]
+            }
+          ],
+          "ballots": [
+            {"voter": "sofia.vogel", "answers": [[0]]},
+            {"voter": "uma.osei", "answers": [[0]]},
+            {"voter": "laila.sorensen", "answers": [[3]]},
+            {"voter": "laila.larsen", "answers": [[3]]},
+            {"voter": "dalia.banerjee", "answers": [[0]]},
+            {"voter": "freya.nwosu", "answers": [[1]]},
+            {"voter": "uma.torres", "answers": [[0]]},
+            {"voter": "amelia.torres", "answers": [[1]]},
+            {"voter": "jasmin.marin", "answers": [[1]]},
+            {"voter": "ida.gomez", "answers": [[0]]},
+            {"voter": "zoe.carvalho", "answers": [[2]]},
+            {"voter": "ida.banerjee", "answers": [[0]]},
+            {"voter": "ida.vargas", "answers": [[1]]},
+            {"voter": "dalia.abrams", "answers": [[0]]},
+            {"voter": "imani.ricci", "answers": [[3]]},
+            {"voter": "emil.gomez", "answers": [[3]]},
+            {"voter": "hugo.carvalho", "answers": [[2]]},
+            {"voter": "ingrid.fujita", "answers": [[2]]},
+            {"voter": "ayumi.rahman", "answers": [[1]]},
+            {"voter": "lars.larsen", "answers": [[2]]},
+            {"voter": "beatriz.costa", "answers": [[1]]},
+            {"voter": "zoe.farouk", "answers": [[1]]},
+            {"voter": "omar.hayashi", "answers": [[2]]}
+          ]
+        }
+      ],
+      "manager": "nb.manager"
+    },
+    {
+      "id": "736f7574-6867-4000-8000-000000000001",
+      "name": "Southgate University",
+      "plan": "show_of_hands",
+      "departments": [{"id": "736f7574-6867-4000-8000-000000000002", "name": "School of Law"}],
+      "groups": [
+        {
+          "id": "67726f75-7000-4000-8000-000000000011",
+          "name": "Members",
+          "roles": [{"role": "voter", "tenant_id": "736f7574-6867-4000-8000-000000000001"}]
+        }
+      ],
+      "users": [
+        {
+          "username": "sg.admin",
+          "email": "tom.abbott@southgate.example",
+          "first_name": "Tom",
+          "last_name": "Abbott",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "roles": [
+            {"role": "tenant_admin", "tenant_id": "736f7574-6867-4000-8000-000000000001"},
+            {"role": "election_manager", "tenant_id": "736f7574-6867-4000-8000-000000000001"}
+          ],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "ivo.ahlberg",
+          "email": "ivo.ahlberg@southgate.example",
+          "first_name": "Ivo",
+          "last_name": "Ahlberg",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "alma.danso",
+          "email": "alma.danso@southgate.example",
+          "first_name": "Alma",
+          "last_name": "Danso",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "ruben.nilsson",
+          "email": "ruben.nilsson@southgate.example",
+          "first_name": "Ruben",
+          "last_name": "Nilsson",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "uma.ibarra",
+          "email": "uma.ibarra@southgate.example",
+          "first_name": "Uma",
+          "last_name": "Ibarra",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "esther.winter",
+          "email": "esther.winter@southgate.example",
+          "first_name": "Esther",
+          "last_name": "Winter",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "elena.zhou",
+          "email": "elena.zhou@southgate.example",
+          "first_name": "Elena",
+          "last_name": "Zhou",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "hugo.grant",
+          "email": "hugo.grant@southgate.example",
+          "first_name": "Hugo",
+          "last_name": "Grant",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "beatriz.mwangi",
+          "email": "beatriz.mwangi@southgate.example",
+          "first_name": "Beatriz",
+          "last_name": "Mwangi",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "edda.meyer",
+          "email": "edda.meyer@southgate.example",
+          "first_name": "Edda",
+          "last_name": "Meyer",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "benedikt.grant",
+          "email": "benedikt.grant@southgate.example",
+          "first_name": "Benedikt",
+          "last_name": "Grant",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "soren.conti",
+          "email": "soren.conti@southgate.example",
+          "first_name": "Soren",
+          "last_name": "Conti",
+          "tenant_id": "736f7574-6867-4000-8000-000000000002",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "silas.thorne",
+          "email": "silas.thorne@southgate.example",
+          "first_name": "Silas",
+          "last_name": "Thorne",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "lina.dahl",
+          "email": "lina.dahl@southgate.example",
+          "first_name": "Lina",
+          "last_name": "Dahl",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "sanjay.zhou",
+          "email": "sanjay.zhou@southgate.example",
+          "first_name": "Sanjay",
+          "last_name": "Zhou",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "julia.hoffmann",
+          "email": "julia.hoffmann@southgate.example",
+          "first_name": "Julia",
+          "last_name": "Hoffmann",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "chiara.vogel",
+          "email": "chiara.vogel@southgate.example",
+          "first_name": "Chiara",
+          "last_name": "Vogel",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "oskar.forsberg",
+          "email": "oskar.forsberg@southgate.example",
+          "first_name": "Oskar",
+          "last_name": "Forsberg",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        },
+        {
+          "username": "diego.forsberg",
+          "email": "diego.forsberg@southgate.example",
+          "first_name": "Diego",
+          "last_name": "Forsberg",
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["67726f75-7000-4000-8000-000000000011"]
+        }
+      ],
+      "collections": [{"id": "8272caca-e135-5271-ba51-f2eba3b13437", "name": "Student life"}],
+      "elections": [
+        {
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "collection_id": "8272caca-e135-5271-ba51-f2eba3b13437",
+          "title": "Moot court topic",
+          "description": "The topic of the spring competition.",
+          "stage": "released",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000011"],
+          "questions": [
+            {
+              "title": "Which case should we argue?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Platform liability"}, {"label": "Climate litigation"}, {"label": "Art restitution"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "silas.thorne", "answers": [[1]]},
+            {"voter": "soren.conti", "answers": [[1]]},
+            {"voter": "esther.winter", "answers": [[0]]},
+            {"voter": "uma.ibarra", "answers": [[1]]},
+            {"voter": "hugo.grant", "answers": [[2]]},
+            {"voter": "beatriz.mwangi", "answers": [[0]]},
+            {"voter": "ruben.nilsson", "answers": [[2]]},
+            {"voter": "oskar.forsberg", "answers": [[0]]},
+            {"voter": "julia.hoffmann", "answers": [[0]]},
+            {"voter": "edda.meyer", "answers": [[2]]},
+            {"voter": "diego.forsberg", "answers": [[1]]},
+            {"voter": "ivo.ahlberg", "answers": [[1]]},
+            {"voter": "benedikt.grant", "answers": [[1]]},
+            {"voter": "chiara.vogel", "answers": [[1]]}
+          ]
+        },
+        {
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "collection_id": "8272caca-e135-5271-ba51-f2eba3b13437",
+          "title": "Reading room rules",
+          "description": "The voting has ended; the results wait for their release.",
+          "stage": "closed",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000011"],
+          "questions": [
+            {
+              "title": "What should be allowed in the reading room?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
+              "method_config": {"min_choices": 1, "max_choices": 3},
+              "options": [
+                {"label": "Drinks in closed bottles"},
+                {"label": "Quiet group work"},
+                {"label": "Phone calls"},
+                {"label": "Laptops"}
+              ]
+            }
+          ],
+          "ballots": [
+            {"voter": "chiara.vogel", "answers": [[2, 3]]},
+            {"voter": "beatriz.mwangi", "answers": [[0, 2]]},
+            {"voter": "elena.zhou", "answers": [[0, 2]]},
+            {"voter": "benedikt.grant", "answers": [[3]]},
+            {"voter": "hugo.grant", "answers": [[1, 3]]},
+            {"voter": "soren.conti", "answers": [[0, 1, 3]]},
+            {"voter": "sanjay.zhou", "answers": [[0, 2, 3]]},
+            {"voter": "diego.forsberg", "answers": [[0, 1, 2]]},
+            {"voter": "esther.winter", "answers": [[0, 1, 3]]},
+            {"voter": "ivo.ahlberg", "answers": [[2]]},
+            {"voter": "julia.hoffmann", "answers": [[0, 1, 2]]}
+          ]
+        },
+        {
+          "tenant_id": "736f7574-6867-4000-8000-000000000001",
+          "collection_id": "8272caca-e135-5271-ba51-f2eba3b13437",
+          "title": "Summer trip",
+          "description": "Still being written.",
+          "stage": "draft",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["67726f75-7000-4000-8000-000000000011"],
+          "questions": [
+            {
+              "title": "Where should we go?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "The Hague"}, {"label": "Strasbourg"}, {"label": "Luxembourg"}]
+            }
+          ]
+        }
+      ],
+      "manager": "sg.admin"
+    },
+    {
+      "id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+      "name": "Lakeside Housing Cooperative",
+      "plan": "town_hall",
+      "departments": [],
+      "groups": [
+        {
+          "id": "e0e115f7-00e8-5430-9aca-3f8c0a9505d3",
+          "name": "Residents",
+          "roles": [{"role": "voter", "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96"}]
+        },
+        {
+          "id": "5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16",
+          "name": "North building",
+          "parent_id": "e0e115f7-00e8-5430-9aca-3f8c0a9505d3"
+        },
+        {
+          "id": "11053f8b-8147-5f80-a960-3411ae6a9009",
+          "name": "South building",
+          "parent_id": "e0e115f7-00e8-5430-9aca-3f8c0a9505d3"
+        },
+        {
+          "id": "31755ff4-db80-5e8a-badb-9e4d1d3c3446",
+          "name": "Office",
+          "roles": [{"role": "election_manager", "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96"}]
+        }
+      ],
+      "users": [
+        {
+          "username": "thandi.park",
+          "email": "thandi.park@lakeside-housing.example",
+          "first_name": "Thandi",
+          "last_name": "Park",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [{"role": "tenant_admin", "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96"}],
+          "groups": ["31755ff4-db80-5e8a-badb-9e4d1d3c3446"]
+        },
+        {
+          "username": "oliver.engel",
+          "email": "oliver.engel@lakeside-housing.example",
+          "first_name": "Oliver",
+          "last_name": "Engel",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["31755ff4-db80-5e8a-badb-9e4d1d3c3446"]
+        },
+        {
+          "username": "freya.hansen",
+          "email": "freya.hansen@lakeside-housing.example",
+          "first_name": "Freya",
+          "last_name": "Hansen",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "tomas.dahl",
+          "email": "tomas.dahl@lakeside-housing.example",
+          "first_name": "Tomas",
+          "last_name": "Dahl",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "lars.bondar",
+          "email": "lars.bondar@lakeside-housing.example",
+          "first_name": "Lars",
+          "last_name": "Bondar",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "lucia.vogel",
+          "email": "lucia.vogel@lakeside-housing.example",
+          "first_name": "Lucia",
+          "last_name": "Vogel",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "freya.sorensen",
+          "email": "freya.sorensen@lakeside-housing.example",
+          "first_name": "Freya",
+          "last_name": "Sorensen",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "mila.meyer",
+          "email": "mila.meyer@lakeside-housing.example",
+          "first_name": "Mila",
+          "last_name": "Meyer",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "silas.marin",
+          "email": "silas.marin@lakeside-housing.example",
+          "first_name": "Silas",
+          "last_name": "Marin",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "kenji.ramos",
+          "email": "kenji.ramos@lakeside-housing.example",
+          "first_name": "Kenji",
+          "last_name": "Ramos",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "oskar.nwosu",
+          "email": "oskar.nwosu@lakeside-housing.example",
+          "first_name": "Oskar",
+          "last_name": "Nwosu",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "rosa.hayashi",
+          "email": "rosa.hayashi@lakeside-housing.example",
+          "first_name": "Rosa",
+          "last_name": "Hayashi",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "samira.nwosu",
+          "email": "samira.nwosu@lakeside-housing.example",
+          "first_name": "Samira",
+          "last_name": "Nwosu",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "oskar.park",
+          "email": "oskar.park@lakeside-housing.example",
+          "first_name": "Oskar",
+          "last_name": "Park",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "rosa.lambert",
+          "email": "rosa.lambert@lakeside-housing.example",
+          "first_name": "Rosa",
+          "last_name": "Lambert",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5f7dc6ad-3b6f-58d6-baf5-5d3f6e8aec16"]
+        },
+        {
+          "username": "milan.ferreira",
+          "email": "milan.ferreira@lakeside-housing.example",
+          "first_name": "Milan",
+          "last_name": "Ferreira",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "ayumi.ghosh",
+          "email": "ayumi.ghosh@lakeside-housing.example",
+          "first_name": "Ayumi",
+          "last_name": "Ghosh",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "lars.hayashi",
+          "email": "lars.hayashi@lakeside-housing.example",
+          "first_name": "Lars",
+          "last_name": "Hayashi",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "elias.bekele",
+          "email": "elias.bekele@lakeside-housing.example",
+          "first_name": "Elias",
+          "last_name": "Bekele",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "edda.lambert",
+          "email": "edda.lambert@lakeside-housing.example",
+          "first_name": "Edda",
+          "last_name": "Lambert",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "oskar.bekele",
+          "email": "oskar.bekele@lakeside-housing.example",
+          "first_name": "Oskar",
+          "last_name": "Bekele",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "ayumi.bauer",
+          "email": "ayumi.bauer@lakeside-housing.example",
+          "first_name": "Ayumi",
+          "last_name": "Bauer",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "hugo.iyer",
+          "email": "hugo.iyer@lakeside-housing.example",
+          "first_name": "Hugo",
+          "last_name": "Iyer",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "selma.stein",
+          "email": "selma.stein@lakeside-housing.example",
+          "first_name": "Selma",
+          "last_name": "Stein",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "wei.quinn",
+          "email": "wei.quinn@lakeside-housing.example",
+          "first_name": "Wei",
+          "last_name": "Quinn",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "xenia.ahlberg",
+          "email": "xenia.ahlberg@lakeside-housing.example",
+          "first_name": "Xenia",
+          "last_name": "Ahlberg",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        },
+        {
+          "username": "omar.engel",
+          "email": "omar.engel@lakeside-housing.example",
+          "first_name": "Omar",
+          "last_name": "Engel",
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"]
+        }
+      ],
+      "collections": [{"id": "b3e396ce-7838-5d49-a00b-3276eb36b79b", "name": "House meetings"}],
+      "elections": [
+        {
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "collection_id": "b3e396ce-7838-5d49-a00b-3276eb36b79b",
+          "title": "Board of directors",
+          "description": "Three-year term.",
+          "stage": "released",
+          "kind": "election",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["e0e115f7-00e8-5430-9aca-3f8c0a9505d3"],
+          "questions": [
+            {
+              "title": "Who should chair the board?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Edith Marlowe"}, {"label": "Pavel Dvorak"}]
+            }
+          ],
+          "quorum_percent": 50,
+          "ballots": [
+            {"voter": "freya.hansen", "answers": [[0]]},
+            {"voter": "ayumi.ghosh", "answers": [[1]]},
+            {"voter": "rosa.hayashi", "answers": [[0]]},
+            {"voter": "lucia.vogel", "answers": [[1]]},
+            {"voter": "xenia.ahlberg", "answers": [[0]]},
+            {"voter": "kenji.ramos", "answers": [[1]]},
+            {"voter": "wei.quinn", "answers": [[1]]},
+            {"voter": "oskar.nwosu", "answers": [[0]]},
+            {"voter": "lars.hayashi", "answers": [[1]]},
+            {"voter": "mila.meyer", "answers": [[1]]},
+            {"voter": "tomas.dahl", "answers": [[0]]},
+            {"voter": "freya.sorensen", "answers": [[0]]},
+            {"voter": "hugo.iyer", "answers": [[1]]},
+            {"voter": "omar.engel", "answers": [[1]]},
+            {"voter": "elias.bekele", "answers": [[0]]},
+            {"voter": "ayumi.bauer", "answers": [[0]]},
+            {"voter": "oskar.park", "answers": [[0]]},
+            {"voter": "milan.ferreira", "answers": [[0]]},
+            {"voter": "edda.lambert", "answers": [[1]]},
+            {"voter": "lars.bondar", "answers": [[0]]},
+            {"voter": "samira.nwosu", "answers": [[0]]}
+          ]
+        },
+        {
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "collection_id": "b3e396ce-7838-5d49-a00b-3276eb36b79b",
+          "title": "Quiet hours",
+          "description": "Applies to both buildings.",
+          "stage": "released",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["e0e115f7-00e8-5430-9aca-3f8c0a9505d3"],
+          "questions": [
+            {
+              "title": "When should quiet hours start?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "21:00"}, {"label": "22:00"}, {"label": "23:00"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "oskar.park", "answers": [[2]]},
+            {"voter": "kenji.ramos", "answers": [[2]]},
+            {"voter": "wei.quinn", "answers": [[1]]},
+            {"voter": "rosa.hayashi", "answers": [[1]]},
+            {"voter": "samira.nwosu", "answers": [[1]]},
+            {"voter": "mila.meyer", "answers": [[1]]},
+            {"voter": "edda.lambert", "answers": [[0]]},
+            {"voter": "freya.sorensen", "answers": [[2]]},
+            {"voter": "milan.ferreira", "answers": [[0]]},
+            {"voter": "rosa.lambert", "answers": [[1]]},
+            {"voter": "xenia.ahlberg", "answers": [[2]]},
+            {"voter": "lars.hayashi", "answers": [[2]]},
+            {"voter": "hugo.iyer", "answers": [[1]]},
+            {"voter": "omar.engel", "answers": [[2]]},
+            {"voter": "tomas.dahl", "answers": [[1]]},
+            {"voter": "freya.hansen", "answers": [[1]]},
+            {"voter": "oskar.nwosu", "answers": [[1]]}
+          ]
+        },
+        {
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "collection_id": "b3e396ce-7838-5d49-a00b-3276eb36b79b",
+          "title": "Annual renovation plan",
+          "description": "What the reserve fund pays for next year.",
+          "stage": "open",
+          "kind": "election",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 480,
+          "groups": ["e0e115f7-00e8-5430-9aca-3f8c0a9505d3"],
+          "questions": [
+            {
+              "title": "Which works come first?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
+              "method_config": {"min_choices": 1, "max_choices": 2},
+              "options": [
+                {"label": "Roof insulation"},
+                {"label": "Lift modernization"},
+                {"label": "Solar panels"},
+                {"label": "New bicycle cellar"}
+              ]
+            }
+          ],
+          "quorum_percent": 50,
+          "ballots": [
+            {"voter": "elias.bekele", "answers": [[0, 2]]},
+            {"voter": "oskar.park", "answers": [[1, 2]]},
+            {"voter": "rosa.lambert", "answers": [[0, 1]]},
+            {"voter": "edda.lambert", "answers": [[0]]},
+            {"voter": "hugo.iyer", "answers": [[0]]},
+            {"voter": "freya.sorensen", "answers": [[2, 3]]},
+            {"voter": "rosa.hayashi", "answers": [[3]]},
+            {"voter": "lars.hayashi", "answers": [[1, 2]]},
+            {"voter": "ayumi.bauer", "answers": [[0]]},
+            {"voter": "xenia.ahlberg", "answers": [[0, 2]]},
+            {"voter": "wei.quinn", "answers": [[0, 2]]},
+            {"voter": "oskar.bekele", "answers": [[0, 1]]},
+            {"voter": "silas.marin", "answers": [[0, 1]]},
+            {"voter": "selma.stein", "answers": [[0]]},
+            {"voter": "lars.bondar", "answers": [[0, 1]]}
+          ]
+        },
+        {
+          "tenant_id": "b0f92d3b-adad-58cb-9c34-96b3bc6f4d96",
+          "collection_id": "b3e396ce-7838-5d49-a00b-3276eb36b79b",
+          "title": "Garden redesign",
+          "description": "Only the south building has a garden.",
+          "stage": "scheduled",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 456,
+          "groups": ["11053f8b-8147-5f80-a960-3411ae6a9009"],
+          "questions": [
+            {
+              "title": "How do you like each design?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1",
+              "method_config": {"scale_min": 1, "scale_max": 5},
+              "options": [{"label": "Wildflower meadow"}, {"label": "Playground"}, {"label": "Vegetable beds"}]
+            }
+          ],
+          "opens_in_hours": 120
+        }
+      ],
+      "manager": "oliver.engel"
+    },
+    {
+      "id": "adffe425-f0ce-5668-b779-7a5a9d892ea1",
+      "name": "Harborview Medical Association",
+      "plan": "referendum",
+      "departments": [
+        {"id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e", "name": "Surgery Chapter"},
+        {"id": "7dd39369-8516-50e6-bd14-4130489c6b8e", "name": "Family Medicine Chapter"}
+      ],
+      "groups": [
+        {
+          "id": "5129d972-f139-5fdf-b46f-360ac9a1491a",
+          "name": "Members",
+          "roles": [{"role": "voter", "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1"}]
+        },
+        {
+          "id": "d12169fa-3ba1-51dc-b6e6-b1cc6e462084",
+          "name": "Secretariat",
+          "roles": [
+            {"role": "election_manager", "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1"},
+            {"role": "voter", "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1"}
+          ]
+        }
+      ],
+      "users": [
+        {
+          "username": "ivo.petrov",
+          "email": "ivo.petrov@harborview-medical.example",
+          "first_name": "Ivo",
+          "last_name": "Petrov",
+          "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1",
+          "sign_in": false,
+          "roles": [{"role": "tenant_admin", "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1"}],
+          "groups": ["d12169fa-3ba1-51dc-b6e6-b1cc6e462084"]
+        },
+        {
+          "username": "aisha.ricci",
+          "email": "aisha.ricci@harborview-medical.example",
+          "first_name": "Aisha",
+          "last_name": "Ricci",
+          "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["d12169fa-3ba1-51dc-b6e6-b1cc6e462084"]
+        },
+        {
+          "username": "tariq.petrov",
+          "email": "tariq.petrov@harborview-medical.example",
+          "first_name": "Tariq",
+          "last_name": "Petrov",
+          "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["d12169fa-3ba1-51dc-b6e6-b1cc6e462084"]
+        },
+        {
+          "username": "valerie.walsh",
+          "email": "valerie.walsh@harborview-medical.example",
+          "first_name": "Valerie",
+          "last_name": "Walsh",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "selma.yilmaz",
+          "email": "selma.yilmaz@harborview-medical.example",
+          "first_name": "Selma",
+          "last_name": "Yilmaz",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "lars.vogel",
+          "email": "lars.vogel@harborview-medical.example",
+          "first_name": "Lars",
+          "last_name": "Vogel",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "mei.fischer",
+          "email": "mei.fischer@harborview-medical.example",
+          "first_name": "Mei",
+          "last_name": "Fischer",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "benedikt.marin",
+          "email": "benedikt.marin@harborview-medical.example",
+          "first_name": "Benedikt",
+          "last_name": "Marin",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "thandi.costa",
+          "email": "thandi.costa@harborview-medical.example",
+          "first_name": "Thandi",
+          "last_name": "Costa",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "rania.nakamura",
+          "email": "rania.nakamura@harborview-medical.example",
+          "first_name": "Rania",
+          "last_name": "Nakamura",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "paula.nakamura",
+          "email": "paula.nakamura@harborview-medical.example",
+          "first_name": "Paula",
+          "last_name": "Nakamura",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "silas.ricci",
+          "email": "silas.ricci@harborview-medical.example",
+          "first_name": "Silas",
+          "last_name": "Ricci",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "theo.cho",
+          "email": "theo.cho@harborview-medical.example",
+          "first_name": "Theo",
+          "last_name": "Cho",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "ingrid.zeman",
+          "email": "ingrid.zeman@harborview-medical.example",
+          "first_name": "Ingrid",
+          "last_name": "Zeman",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "kenji.bauer",
+          "email": "kenji.bauer@harborview-medical.example",
+          "first_name": "Kenji",
+          "last_name": "Bauer",
+          "tenant_id": "09a9cf48-c1fc-5611-a7e2-7c8b70fcfd9e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "noor.adeyemi",
+          "email": "noor.adeyemi@harborview-medical.example",
+          "first_name": "Noor",
+          "last_name": "Adeyemi",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "wanda.petrov",
+          "email": "wanda.petrov@harborview-medical.example",
+          "first_name": "Wanda",
+          "last_name": "Petrov",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "omar.cho",
+          "email": "omar.cho@harborview-medical.example",
+          "first_name": "Omar",
+          "last_name": "Cho",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "benedikt.almeida",
+          "email": "benedikt.almeida@harborview-medical.example",
+          "first_name": "Benedikt",
+          "last_name": "Almeida",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "luka.jensen",
+          "email": "luka.jensen@harborview-medical.example",
+          "first_name": "Luka",
+          "last_name": "Jensen",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "oskar.bauer",
+          "email": "oskar.bauer@harborview-medical.example",
+          "first_name": "Oskar",
+          "last_name": "Bauer",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "selma.larsen",
+          "email": "selma.larsen@harborview-medical.example",
+          "first_name": "Selma",
+          "last_name": "Larsen",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "sofia.kim",
+          "email": "sofia.kim@harborview-medical.example",
+          "first_name": "Sofia",
+          "last_name": "Kim",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "priya.gomez",
+          "email": "priya.gomez@harborview-medical.example",
+          "first_name": "Priya",
+          "last_name": "Gomez",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "elena.kapoor",
+          "email": "elena.kapoor@harborview-medical.example",
+          "first_name": "Elena",
+          "last_name": "Kapoor",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "viktor.jansen",
+          "email": "viktor.jansen@harborview-medical.example",
+          "first_name": "Viktor",
+          "last_name": "Jansen",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "mina.jensen",
+          "email": "mina.jensen@harborview-medical.example",
+          "first_name": "Mina",
+          "last_name": "Jensen",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "maja.castellan",
+          "email": "maja.castellan@harborview-medical.example",
+          "first_name": "Maja",
+          "last_name": "Castellan",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "bruno.nguyen",
+          "email": "bruno.nguyen@harborview-medical.example",
+          "first_name": "Bruno",
+          "last_name": "Nguyen",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "benedikt.walsh",
+          "email": "benedikt.walsh@harborview-medical.example",
+          "first_name": "Benedikt",
+          "last_name": "Walsh",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        },
+        {
+          "username": "bruno.ibarra",
+          "email": "bruno.ibarra@harborview-medical.example",
+          "first_name": "Bruno",
+          "last_name": "Ibarra",
+          "tenant_id": "7dd39369-8516-50e6-bd14-4130489c6b8e",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"]
+        }
+      ],
+      "collections": [
+        {"id": "1bcbde97-905f-5d36-ba07-282cf5122f0d", "name": "Governance"},
+        {"id": "ec1f3252-ae3a-5125-bb37-0ba03a11dc9a", "name": "Annual congress"}
+      ],
+      "elections": [
+        {
+          "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1",
+          "collection_id": "1bcbde97-905f-5d36-ba07-282cf5122f0d",
+          "title": "Membership fee",
+          "description": "Adjustment for the next two years.",
+          "stage": "released",
+          "kind": "election",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"],
+          "questions": [
+            {
+              "title": "Do you accept a fee increase of 3 percent?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Yes"}, {"label": "No"}, {"label": "Abstain"}]
+            }
+          ],
+          "quorum_percent": 40,
+          "ballots": [
+            {"voter": "omar.cho", "answers": [[0]]},
+            {"voter": "benedikt.walsh", "answers": [[2]]},
+            {"voter": "priya.gomez", "answers": [[0]]},
+            {"voter": "benedikt.almeida", "answers": [[0]]},
+            {"voter": "viktor.jansen", "answers": [[2]]},
+            {"voter": "sofia.kim", "answers": [[0]]},
+            {"voter": "bruno.ibarra", "answers": [[1]]},
+            {"voter": "noor.adeyemi", "answers": [[1]]},
+            {"voter": "elena.kapoor", "answers": [[0]]},
+            {"voter": "kenji.bauer", "answers": [[1]]},
+            {"voter": "lars.vogel", "answers": [[0]]},
+            {"voter": "oskar.bauer", "answers": [[0]]},
+            {"voter": "selma.yilmaz", "answers": [[0]]},
+            {"voter": "rania.nakamura", "answers": [[1]]},
+            {"voter": "benedikt.marin", "answers": [[2]]},
+            {"voter": "selma.larsen", "answers": [[1]]},
+            {"voter": "maja.castellan", "answers": [[0]]},
+            {"voter": "bruno.nguyen", "answers": [[0]]},
+            {"voter": "valerie.walsh", "answers": [[1]]},
+            {"voter": "luka.jensen", "answers": [[0]]}
+          ]
+        },
+        {
+          "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1",
+          "collection_id": "ec1f3252-ae3a-5125-bb37-0ba03a11dc9a",
+          "title": "Congress city",
+          "description": "The voting has ended.",
+          "stage": "closed",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"],
+          "questions": [
+            {
+              "title": "Where should we meet next year?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Lisbon"}, {"label": "Tallinn"}, {"label": "Ljubljana"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "luka.jensen", "answers": [[0]]},
+            {"voter": "selma.larsen", "answers": [[1]]},
+            {"voter": "paula.nakamura", "answers": [[0]]},
+            {"voter": "selma.yilmaz", "answers": [[2]]},
+            {"voter": "rania.nakamura", "answers": [[1]]},
+            {"voter": "benedikt.walsh", "answers": [[1]]},
+            {"voter": "elena.kapoor", "answers": [[1]]},
+            {"voter": "mei.fischer", "answers": [[0]]},
+            {"voter": "thandi.costa", "answers": [[0]]},
+            {"voter": "lars.vogel", "answers": [[2]]},
+            {"voter": "noor.adeyemi", "answers": [[0]]},
+            {"voter": "oskar.bauer", "answers": [[0]]},
+            {"voter": "silas.ricci", "answers": [[0]]},
+            {"voter": "benedikt.marin", "answers": [[2]]},
+            {"voter": "ingrid.zeman", "answers": [[2]]},
+            {"voter": "maja.castellan", "answers": [[0]]},
+            {"voter": "omar.cho", "answers": [[0]]},
+            {"voter": "sofia.kim", "answers": [[0]]}
+          ]
+        },
+        {
+          "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1",
+          "collection_id": "1bcbde97-905f-5d36-ba07-282cf5122f0d",
+          "title": "President of the association",
+          "description": "Two-year term; the vote is secret.",
+          "stage": "open",
+          "kind": "election",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "closes_in_hours": 288,
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a"],
+          "questions": [
+            {
+              "title": "Who should lead the association?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [
+                {"label": "Dr. Miriam Castellanos"},
+                {"label": "Dr. Johan Ekstrom"},
+                {"label": "Dr. Neha Raghavan"}
+              ]
+            }
+          ],
+          "quorum_percent": 40,
+          "ballots": [
+            {"voter": "benedikt.walsh", "answers": [[1]]},
+            {"voter": "kenji.bauer", "answers": [[2]]},
+            {"voter": "luka.jensen", "answers": [[0]]},
+            {"voter": "paula.nakamura", "answers": [[2]]},
+            {"voter": "mina.jensen", "answers": [[2]]},
+            {"voter": "thandi.costa", "answers": [[0]]},
+            {"voter": "maja.castellan", "answers": [[0]]},
+            {"voter": "benedikt.marin", "answers": [[2]]},
+            {"voter": "elena.kapoor", "answers": [[1]]},
+            {"voter": "bruno.nguyen", "answers": [[0]]},
+            {"voter": "valerie.walsh", "answers": [[1]]},
+            {"voter": "sofia.kim", "answers": [[2]]},
+            {"voter": "lars.vogel", "answers": [[1]]},
+            {"voter": "oskar.bauer", "answers": [[1]]},
+            {"voter": "rania.nakamura", "answers": [[1]]}
+          ]
+        },
+        {
+          "tenant_id": "adffe425-f0ce-5668-b779-7a5a9d892ea1",
+          "collection_id": "ec1f3252-ae3a-5125-bb37-0ba03a11dc9a",
+          "title": "Congress programme",
+          "description": "Rate the proposed tracks.",
+          "stage": "open",
+          "kind": "survey",
+          "secrecy": "open",
+          "results_visibility": "live",
+          "closes_in_hours": 600,
+          "groups": ["5129d972-f139-5fdf-b46f-360ac9a1491a", "d12169fa-3ba1-51dc-b6e6-b1cc6e462084"],
+          "questions": [
+            {
+              "title": "How interesting is each track?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1",
+              "method_config": {"scale_min": 1, "scale_max": 5},
+              "options": [
+                {"label": "Telemedicine"},
+                {"label": "Rural care"},
+                {"label": "Medical ethics"},
+                {"label": "Practice management"}
+              ]
+            }
+          ],
+          "ballots": [
+            {"voter": "elena.kapoor", "answers": [[4, 4, 3, 1]]},
+            {"voter": "kenji.bauer", "answers": [[5, 2, 3, 3]]},
+            {"voter": "ivo.petrov", "answers": [[4, 2, 3, 2]]},
+            {"voter": "bruno.ibarra", "answers": [[5, 2, 5, 2]]},
+            {"voter": "benedikt.almeida", "answers": [[4, 3, 5, 2]]},
+            {"voter": "mina.jensen", "answers": [[5, 3, 4, 2]]},
+            {"voter": "oskar.bauer", "answers": [[3, 3, 4, 3]]},
+            {"voter": "selma.yilmaz", "answers": [[4, 2, 5, 3]]},
+            {"voter": "aisha.ricci", "answers": [[4, 2, 5, 2]]},
+            {"voter": "viktor.jansen", "answers": [[3, 3, 3, 2]]},
+            {"voter": "silas.ricci", "answers": [[4, 2, 4, 3]]},
+            {"voter": "benedikt.marin", "answers": [[4, 2, 3, 1]]},
+            {"voter": "theo.cho", "answers": [[4, 3, 4, 2]]},
+            {"voter": "selma.larsen", "answers": [[4, 4, 4, 3]]}
+          ]
+        }
+      ],
+      "manager": "tariq.petrov"
+    },
+    {
+      "id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+      "name": "Lantern Software Foundation",
+      "plan": "town_hall",
+      "departments": [],
+      "groups": [
+        {
+          "id": "ad998647-601a-59cc-87b0-50e54355621a",
+          "name": "Contributors",
+          "roles": [{"role": "voter", "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412"}]
+        },
+        {
+          "id": "2c3681ac-69d9-54c8-9669-bf735360a6ef",
+          "name": "Maintainers",
+          "parent_id": "ad998647-601a-59cc-87b0-50e54355621a",
+          "roles": [{"role": "election_manager", "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412"}]
+        }
+      ],
+      "users": [
+        {
+          "username": "ruben.castellan",
+          "email": "ruben.castellan@lantern-foundation.example",
+          "first_name": "Ruben",
+          "last_name": "Castellan",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [{"role": "tenant_admin", "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412"}],
+          "groups": ["2c3681ac-69d9-54c8-9669-bf735360a6ef"]
+        },
+        {
+          "username": "ayumi.keller",
+          "email": "ayumi.keller@lantern-foundation.example",
+          "first_name": "Ayumi",
+          "last_name": "Keller",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2c3681ac-69d9-54c8-9669-bf735360a6ef"]
+        },
+        {
+          "username": "anton.silva",
+          "email": "anton.silva@lantern-foundation.example",
+          "first_name": "Anton",
+          "last_name": "Silva",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2c3681ac-69d9-54c8-9669-bf735360a6ef"]
+        },
+        {
+          "username": "malik.adeyemi",
+          "email": "malik.adeyemi@lantern-foundation.example",
+          "first_name": "Malik",
+          "last_name": "Adeyemi",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2c3681ac-69d9-54c8-9669-bf735360a6ef"]
+        },
+        {
+          "username": "bianca.lambert",
+          "email": "bianca.lambert@lantern-foundation.example",
+          "first_name": "Bianca",
+          "last_name": "Lambert",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2c3681ac-69d9-54c8-9669-bf735360a6ef"]
+        },
+        {
+          "username": "tariq.vogel",
+          "email": "tariq.vogel@lantern-foundation.example",
+          "first_name": "Tariq",
+          "last_name": "Vogel",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["2c3681ac-69d9-54c8-9669-bf735360a6ef"]
+        },
+        {
+          "username": "nils.marin",
+          "email": "nils.marin@lantern-foundation.example",
+          "first_name": "Nils",
+          "last_name": "Marin",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "elias.costa",
+          "email": "elias.costa@lantern-foundation.example",
+          "first_name": "Elias",
+          "last_name": "Costa",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "hugo.stein",
+          "email": "hugo.stein@lantern-foundation.example",
+          "first_name": "Hugo",
+          "last_name": "Stein",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "luka.lambert",
+          "email": "luka.lambert@lantern-foundation.example",
+          "first_name": "Luka",
+          "last_name": "Lambert",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "joel.farouk",
+          "email": "joel.farouk@lantern-foundation.example",
+          "first_name": "Joel",
+          "last_name": "Farouk",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "edda.eklund",
+          "email": "edda.eklund@lantern-foundation.example",
+          "first_name": "Edda",
+          "last_name": "Eklund",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "oskar.baker",
+          "email": "oskar.baker@lantern-foundation.example",
+          "first_name": "Oskar",
+          "last_name": "Baker",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "adrian.silva",
+          "email": "adrian.silva@lantern-foundation.example",
+          "first_name": "Adrian",
+          "last_name": "Silva",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "felix.sorensen",
+          "email": "felix.sorensen@lantern-foundation.example",
+          "first_name": "Felix",
+          "last_name": "Sorensen",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "soren.abrams",
+          "email": "soren.abrams@lantern-foundation.example",
+          "first_name": "Soren",
+          "last_name": "Abrams",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "chiara.ortega",
+          "email": "chiara.ortega@lantern-foundation.example",
+          "first_name": "Chiara",
+          "last_name": "Ortega",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "xenia.zeman",
+          "email": "xenia.zeman@lantern-foundation.example",
+          "first_name": "Xenia",
+          "last_name": "Zeman",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "leila.kapoor",
+          "email": "leila.kapoor@lantern-foundation.example",
+          "first_name": "Leila",
+          "last_name": "Kapoor",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        },
+        {
+          "username": "jasmin.kapoor",
+          "email": "jasmin.kapoor@lantern-foundation.example",
+          "first_name": "Jasmin",
+          "last_name": "Kapoor",
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"]
+        }
+      ],
+      "collections": [
+        {"id": "f9b928b7-537b-5eba-9998-be544945af70", "name": "Council"},
+        {"id": "8e746105-726d-5037-80f0-28c31c1c0b4b", "name": "Technical decisions"}
+      ],
+      "elections": [
+        {
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "collection_id": "f9b928b7-537b-5eba-9998-be544945af70",
+          "title": "Technical council seats",
+          "description": "Two seats.",
+          "stage": "released",
+          "kind": "election",
+          "secrecy": "secret",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"],
+          "questions": [
+            {
+              "title": "Who should join the council?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.multiple_choice.v1",
+              "method_config": {"min_choices": 1, "max_choices": 2},
+              "options": [
+                {"label": "Astrid Holm"},
+                {"label": "Dewi Pranata"},
+                {"label": "Goran Ilic"},
+                {"label": "Noemi Barta"}
+              ]
+            }
+          ],
+          "ballots": [
+            {"voter": "adrian.silva", "answers": [[0]]},
+            {"voter": "malik.adeyemi", "answers": [[1]]},
+            {"voter": "luka.lambert", "answers": [[1]]},
+            {"voter": "tariq.vogel", "answers": [[1, 2]]},
+            {"voter": "joel.farouk", "answers": [[1, 2]]},
+            {"voter": "hugo.stein", "answers": [[3]]},
+            {"voter": "soren.abrams", "answers": [[0]]},
+            {"voter": "ayumi.keller", "answers": [[2]]},
+            {"voter": "bianca.lambert", "answers": [[1, 3]]},
+            {"voter": "ruben.castellan", "answers": [[2]]},
+            {"voter": "edda.eklund", "answers": [[0, 1]]},
+            {"voter": "jasmin.kapoor", "answers": [[1, 3]]},
+            {"voter": "elias.costa", "answers": [[1]]},
+            {"voter": "oskar.baker", "answers": [[1]]},
+            {"voter": "felix.sorensen", "answers": [[2]]},
+            {"voter": "nils.marin", "answers": [[1]]}
+          ]
+        },
+        {
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "collection_id": "8e746105-726d-5037-80f0-28c31c1c0b4b",
+          "title": "Conference hoodie colour",
+          "description": "The important questions.",
+          "stage": "released",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"],
+          "questions": [
+            {
+              "title": "Which colour?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Midnight blue"}, {"label": "Lantern yellow"}, {"label": "Forest green"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "chiara.ortega", "answers": [[2]]},
+            {"voter": "luka.lambert", "answers": [[2]]},
+            {"voter": "oskar.baker", "answers": [[0]]},
+            {"voter": "joel.farouk", "answers": [[0]]},
+            {"voter": "adrian.silva", "answers": [[2]]},
+            {"voter": "elias.costa", "answers": [[0]]},
+            {"voter": "hugo.stein", "answers": [[0]]},
+            {"voter": "edda.eklund", "answers": [[0]]},
+            {"voter": "leila.kapoor", "answers": [[1]]},
+            {"voter": "nils.marin", "answers": [[0]]},
+            {"voter": "malik.adeyemi", "answers": [[0]]},
+            {"voter": "ayumi.keller", "answers": [[1]]},
+            {"voter": "bianca.lambert", "answers": [[2]]},
+            {"voter": "ruben.castellan", "answers": [[0]]},
+            {"voter": "soren.abrams", "answers": [[2]]},
+            {"voter": "felix.sorensen", "answers": [[1]]},
+            {"voter": "xenia.zeman", "answers": [[2]]},
+            {"voter": "jasmin.kapoor", "answers": [[2]]}
+          ]
+        },
+        {
+          "tenant_id": "60196c0e-418f-5bdf-a924-4be0fcb9a412",
+          "collection_id": "8e746105-726d-5037-80f0-28c31c1c0b4b",
+          "title": "Release cadence",
+          "description": "Maintainers follow the result.",
+          "stage": "open",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "live",
+          "closes_in_hours": 360,
+          "groups": ["ad998647-601a-59cc-87b0-50e54355621a"],
+          "questions": [
+            {
+              "title": "How often should we release?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Every 6 weeks"}, {"label": "Quarterly"}, {"label": "Twice a year"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "malik.adeyemi", "answers": [[1]]},
+            {"voter": "oskar.baker", "answers": [[0]]},
+            {"voter": "felix.sorensen", "answers": [[1]]},
+            {"voter": "chiara.ortega", "answers": [[2]]},
+            {"voter": "leila.kapoor", "answers": [[1]]},
+            {"voter": "ruben.castellan", "answers": [[1]]},
+            {"voter": "tariq.vogel", "answers": [[1]]},
+            {"voter": "anton.silva", "answers": [[2]]},
+            {"voter": "edda.eklund", "answers": [[0]]},
+            {"voter": "hugo.stein", "answers": [[0]]},
+            {"voter": "nils.marin", "answers": [[0]]},
+            {"voter": "bianca.lambert", "answers": [[0]]},
+            {"voter": "xenia.zeman", "answers": [[1]]},
+            {"voter": "jasmin.kapoor", "answers": [[2]]}
+          ]
+        }
+      ],
+      "manager": "tariq.vogel"
+    },
+    {
+      "id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+      "name": "Cedar & Stone Architects",
+      "plan": "show_of_hands",
+      "departments": [],
+      "groups": [
+        {
+          "id": "f39bd5d5-77f0-5f18-a242-2afcbe563af1",
+          "name": "Everyone",
+          "roles": [{"role": "voter", "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d"}]
+        }
+      ],
+      "users": [
+        {
+          "username": "soren.ramos",
+          "email": "soren.ramos@cedar-stone.example",
+          "first_name": "Soren",
+          "last_name": "Ramos",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [
+            {"role": "tenant_admin", "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d"},
+            {"role": "election_manager", "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d"}
+          ],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "elias.adeyemi",
+          "email": "elias.adeyemi@cedar-stone.example",
+          "first_name": "Elias",
+          "last_name": "Adeyemi",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "yusuf.gallo",
+          "email": "yusuf.gallo@cedar-stone.example",
+          "first_name": "Yusuf",
+          "last_name": "Gallo",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "karin.mwangi",
+          "email": "karin.mwangi@cedar-stone.example",
+          "first_name": "Karin",
+          "last_name": "Mwangi",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "soren.keller",
+          "email": "soren.keller@cedar-stone.example",
+          "first_name": "Soren",
+          "last_name": "Keller",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "nadine.conti",
+          "email": "nadine.conti@cedar-stone.example",
+          "first_name": "Nadine",
+          "last_name": "Conti",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "mila.bondar",
+          "email": "mila.bondar@cedar-stone.example",
+          "first_name": "Mila",
+          "last_name": "Bondar",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "soren.bergstrom",
+          "email": "soren.bergstrom@cedar-stone.example",
+          "first_name": "Soren",
+          "last_name": "Bergstrom",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "bruno.holloway",
+          "email": "bruno.holloway@cedar-stone.example",
+          "first_name": "Bruno",
+          "last_name": "Holloway",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        },
+        {
+          "username": "malik.dlamini",
+          "email": "malik.dlamini@cedar-stone.example",
+          "first_name": "Malik",
+          "last_name": "Dlamini",
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "sign_in": false,
+          "roles": [],
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"]
+        }
+      ],
+      "collections": [{"id": "830c7a63-1fa7-55cf-96cb-8f71a9dae6a0", "name": "Office"}],
+      "elections": [
+        {
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "collection_id": "830c7a63-1fa7-55cf-96cb-8f71a9dae6a0",
+          "title": "Coffee supplier",
+          "description": "We tried all three for a week.",
+          "stage": "released",
+          "kind": "survey",
+          "secrecy": "open",
+          "results_visibility": "after_release",
+          "closes_in_hours": 336,
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"],
+          "questions": [
+            {
+              "title": "How was the coffee?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.rating.v1",
+              "method_config": {"scale_min": 1, "scale_max": 5},
+              "options": [{"label": "Red Kettle"}, {"label": "Harbour Roast"}, {"label": "Bean Union"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "bruno.holloway", "answers": [[5, 4, 1]]},
+            {"voter": "soren.bergstrom", "answers": [[5, 2, 3]]},
+            {"voter": "yusuf.gallo", "answers": [[5, 3, 2]]},
+            {"voter": "mila.bondar", "answers": [[3, 2, 1]]},
+            {"voter": "nadine.conti", "answers": [[5, 4, 3]]},
+            {"voter": "soren.keller", "answers": [[3, 3, 2]]},
+            {"voter": "elias.adeyemi", "answers": [[4, 3, 2]]},
+            {"voter": "karin.mwangi", "answers": [[4, 3, 1]]},
+            {"voter": "malik.dlamini", "answers": [[3, 2, 2]]}
+          ]
+        },
+        {
+          "tenant_id": "cc026675-5c9f-55dc-968a-0b9afd39d78d",
+          "collection_id": "830c7a63-1fa7-55cf-96cb-8f71a9dae6a0",
+          "title": "Team retreat",
+          "description": "Three days in June.",
+          "stage": "open",
+          "kind": "poll",
+          "secrecy": "open",
+          "results_visibility": "live",
+          "closes_in_hours": 216,
+          "groups": ["f39bd5d5-77f0-5f18-a242-2afcbe563af1"],
+          "questions": [
+            {
+              "title": "Where should we go?",
+              "method_type": "gts.cf.toolkit.plugins.plugin.v1~vh.votehub.methods.voting_method.v1~vh.votehub.methods.single_choice.v1",
+              "options": [{"label": "Mountain cabin"}, {"label": "Seaside town"}, {"label": "City trip"}]
+            }
+          ],
+          "ballots": [
+            {"voter": "karin.mwangi", "answers": [[2]]},
+            {"voter": "soren.bergstrom", "answers": [[1]]},
+            {"voter": "soren.ramos", "answers": [[2]]},
+            {"voter": "soren.keller", "answers": [[1]]},
+            {"voter": "nadine.conti", "answers": [[0]]},
+            {"voter": "elias.adeyemi", "answers": [[1]]}
+          ]
+        }
+      ],
+      "manager": "soren.ramos"
+    }
+  ]
+}

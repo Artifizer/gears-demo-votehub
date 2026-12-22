@@ -9,7 +9,8 @@ pub struct Migrator;
 #[async_trait::async_trait]
 impl MigratorTrait for Migrator {
     fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        let mut all: Vec<Box<dyn MigrationTrait>> = vec![Box::new(CreateBallots)];
+        let mut all: Vec<Box<dyn MigrationTrait>> =
+            vec![Box::new(CreateBallots), Box::new(CreatePending)];
         all.extend(toolkit_db::outbox::outbox_migrations());
         all.extend(event_broker_sdk::producer_registration_migrations());
         all
@@ -207,5 +208,75 @@ impl MigrationTrait for CreateBallots {
         drop_table(manager, VhBallotBoxBallotsSealed::Table).await?;
         drop_table(manager, VhBallotBoxBallotsOpen::Table).await?;
         drop_table(manager, VhBallotBoxParticipations::Table).await
+    }
+}
+
+#[derive(DeriveIden)]
+enum VhBallotBoxBallotsPending {
+    Table,
+    Id,
+    OwnerTenantId,
+    ElectionId,
+    ChoicesSealed,
+}
+
+/// Encrypted ballots of running elections (ADR-0006). Ballots stored before are written
+/// anew in random order, because each was written together with its participation.
+struct CreatePending;
+
+impl MigrationName for CreatePending {
+    fn name(&self) -> &'static str {
+        "m0002_vh_ballot_box_pending"
+    }
+}
+
+/// Every sealed ballot leaves its transaction and its place in the table.
+const MIX_STORED: [&str; 4] = [
+    "CREATE TABLE vh_ballot_box_mixing AS \
+     SELECT id, owner_tenant_id, election_id, choices_json FROM vh_ballot_box_ballots_sealed",
+    "DELETE FROM vh_ballot_box_ballots_sealed",
+    "INSERT INTO vh_ballot_box_ballots_sealed (id, owner_tenant_id, election_id, choices_json) \
+     SELECT id, owner_tenant_id, election_id, choices_json FROM vh_ballot_box_mixing \
+     ORDER BY random()",
+    "DROP TABLE vh_ballot_box_mixing",
+];
+
+#[async_trait::async_trait]
+impl MigrationTrait for CreatePending {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        use VhBallotBoxBallotsPending as T;
+        manager
+            .create_table(
+                Table::create()
+                    .table(T::Table)
+                    .if_not_exists()
+                    .col(ColumnDef::new(T::Id).uuid().not_null().primary_key())
+                    .col(ColumnDef::new(T::OwnerTenantId).uuid().not_null())
+                    .col(ColumnDef::new(T::ElectionId).uuid().not_null())
+                    .col(ColumnDef::new(T::ChoicesSealed).binary().not_null())
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .create_index(
+                Index::create()
+                    .name("ix_vh_ballot_box_ballots_pending_election")
+                    .table(T::Table)
+                    .col(T::ElectionId)
+                    .if_not_exists()
+                    .to_owned(),
+            )
+            .await?;
+        for statement in MIX_STORED {
+            manager
+                .get_connection()
+                .execute_unprepared(statement)
+                .await?;
+        }
+        Ok(())
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        drop_table(manager, VhBallotBoxBallotsPending::Table).await
     }
 }

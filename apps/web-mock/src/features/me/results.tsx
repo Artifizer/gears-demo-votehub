@@ -12,6 +12,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LiveIndicator, SecrecyBadge } from "@/features/elections/election-meta"
+import { KIND, KindBadge } from "@/features/elections/kind"
 import { date, number, percent } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { tenantById } from "@/mocks/api"
@@ -33,7 +34,7 @@ export function ResultsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Results"
-        description={isMock("results") ? "Released results of elections you were eligible for. New releases appear here live." : `The latest ${LATEST_RESULTS} released results of elections you were eligible for. New releases appear here live.`}
+        description={isMock("results") ? "Released results of elections, polls and surveys you were eligible for. New releases appear here live." : `The latest ${LATEST_RESULTS} released results of elections, polls and surveys you were eligible for. New releases appear here live.`}
         mock={isMock("results")}
       />
       {followed.data?.map((election) => <LiveResult key={election.id} election={election} />)}
@@ -41,7 +42,7 @@ export function ResultsPage() {
         <Skeleton className="h-80 rounded-xl" />
       ) : results.data?.length === 0 ? (
         <EmptyState icon={<Trophy className="size-5" />} title="No results yet">
-          Results appear once an election manager releases them.
+          Results appear once a voting manager releases them.
         </EmptyState>
       ) : (
         <div className="space-y-6">
@@ -84,7 +85,7 @@ export function ResultCard({ election: e, result: r }: { election: Election; res
       </CardHeader>
       <CardContent className="space-y-6">
         <div data-slot="metrics" className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-4">
-          <Metric label="Turnout" value={percent(r.turnout, eligible, 1)} />
+          <Metric label={KIND[e.kind].turnout} value={percent(r.turnout, eligible, 1)} />
           <Metric label="Ballots" value={number(r.turnout)} />
           <Metric label="Eligible" value={number(eligible)} />
           <div data-slot="metric">
@@ -95,7 +96,8 @@ export function ResultCard({ election: e, result: r }: { election: Election; res
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <KindBadge kind={e.kind} />
           <SecrecyBadge secrecy={e.secrecy} />
           {!isRunning && (
             <Badge variant="outline" className="text-muted-foreground">

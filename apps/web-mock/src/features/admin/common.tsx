@@ -38,7 +38,7 @@ export function useAdminMutation<TArgs, TResult>(fn: (args: TArgs) => Promise<TR
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ["admin"] })
       void qc.invalidateQueries({ queryKey: ["me"] })
-      // Faculties, groups and the plan are also part of the session.
+      // Units, groups and the plan are also part of the session.
       void qc.invalidateQueries({ queryKey: ["session"] })
       if (success) toast.success(typeof success === "function" ? success(r) : success)
     },

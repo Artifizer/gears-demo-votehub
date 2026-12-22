@@ -18,8 +18,8 @@ const PRODUCT_ROLES: Role[] = ["product_admin", "product_support"]
 const DIRECTORY_ROLES: Role[] = ["tenant_admin", "election_manager"]
 
 function tenantKind(type: string | null | undefined): TenantKind {
-  if (type === ORGANIZATION_TYPE) return "university"
-  return type === DEPARTMENT_TYPE ? "faculty" : "root"
+  if (type === ORGANIZATION_TYPE) return "organization"
+  return type === DEPARTMENT_TYPE ? "unit" : "root"
 }
 
 export function toTenant(t: Schemas["TenantDto"]): Tenant {
@@ -144,7 +144,7 @@ export async function loadUser(account: Account): Promise<User> {
     parentId: t.parent_id ?? undefined,
   }))
   const collections = me.tenants.some((t) => t.collections?.length) ? await electionCollections() : []
-  // A role shows where it was granted, not again in every faculty that inherits it.
+  // A role shows where it was granted, not again in every unit that inherits it.
   const roles: RoleAssignment[] = me.tenants.flatMap((t) =>
     t.roles
       .filter((role) => !(t.parent_id && at.get(t.parent_id)?.roles.includes(role)))
@@ -175,7 +175,7 @@ export async function loadUser(account: Account): Promise<User> {
     if (isLive("resource-group")) groups = merge((await userGroups()).groups, groups)
     if (isLive("licensing")) {
       const { account_id, plan } = await call(client.GET("/licensing/v1/license"))
-      // An administrator of a faculty does not see the university: its plan counts all the same.
+      // An administrator of a unit does not see the organization: its plan counts all the same.
       const account = tenants.some((t) => t.id === account_id)
       tenants = tenants.map((t) => (account ? t.id === account_id : !t.parentId) ? { ...t, plan } : t)
     }

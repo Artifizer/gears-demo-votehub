@@ -20,8 +20,8 @@ use uuid::Uuid;
 use vh_ballot_box_sdk::models::{BallotCounts, Choice};
 use vh_elections_sdk::ElectionResourceError;
 use vh_elections_sdk::models::{
-    Election, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind, ResultsVisibility,
-    Secrecy,
+    Election, ElectionKind, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind,
+    ResultsVisibility, Secrecy,
 };
 use vh_method_multiple::method::MultipleChoice;
 use vh_method_rating::method::Rating;
@@ -374,6 +374,7 @@ pub fn election(secrecy: Secrecy) -> Election {
         collection_group_id: None,
         title: "Council".to_owned(),
         description: "Choose".to_owned(),
+        kind: ElectionKind::Election,
         status: ElectionStatus::Open,
         secrecy,
         opens_at: now - TimeDelta::hours(1),
@@ -391,6 +392,7 @@ pub fn election(secrecy: Secrecy) -> Election {
                 id: CHAIR,
                 position: 0,
                 title: "Chair?".to_owned(),
+                description: String::new(),
                 method_type: SingleChoice.method_type().to_owned(),
                 method_config: json!({}),
                 required: true,
@@ -400,6 +402,7 @@ pub fn election(secrecy: Secrecy) -> Election {
                 id: FOOD,
                 position: 1,
                 title: "Food?".to_owned(),
+                description: String::new(),
                 method_type: Rating.method_type().to_owned(),
                 method_config: json!({"scale_min": 1, "scale_max": 5}),
                 required: true,

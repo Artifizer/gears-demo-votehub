@@ -1,4 +1,4 @@
-// What the Vote Admin screens call: the real APIs for users, groups, faculties, roles,
+// What the Vote Admin screens call: the real APIs for users, groups, units, roles,
 // elections and the licence, the in-memory mock for the audit and for gears in mock mode (see mode.ts).
 
 import { accountOf, adminApi as mock, subtree, type AdminApi, type AssignmentRow, type CollectionRow, type GroupMember } from "@/mocks/admin-api"
@@ -53,10 +53,27 @@ const invitations: Partial<AdminApi> = {
       }),
     )
   },
+  importFromGithub: async (_actorId, { tenantId, organization, team, token }) => {
+    const found = await call(client.POST("/onboarding/v1/github-imports", { body: { tenant_id: tenantId, organization, team, token } }))
+    return {
+      id: found.id,
+      truncated: found.truncated,
+      members: found.members.map((m) => ({ login: m.login, firstName: m.first_name, lastName: m.last_name, email: m.email ?? undefined, status: m.status })),
+    }
+  },
+  inviteFromGithub: async (_actorId, importId, { people, role }) => {
+    const sent = await call(
+      client.POST("/onboarding/v1/github-imports/{import_id}/invitations", {
+        params: { path: { import_id: importId } },
+        body: { people: people.map((p) => ({ login: p.login, email: p.email, first_name: p.firstName, last_name: p.lastName })), roles: [role] },
+      }),
+    )
+    return sent.results.map((r) => ({ login: r.login, status: r.status, githubLinked: r.github_linked }))
+  },
 }
 
-const faculties: Partial<AdminApi> = {
-  faculties: async (accountId) => {
+const units: Partial<AdminApi> = {
+  units: async (accountId) => {
     const root = tenantById(accountId)
     const [below, own, elections] = await Promise.all([descendants(accountId), userGroups(), electionsOf(accountId)])
     const list = [...(root ? [root] : []), ...below.map(toTenant)]
@@ -69,7 +86,7 @@ const faculties: Partial<AdminApi> = {
       })),
     )
   },
-  createFaculty: async (_actorId, parentId, name) => {
+  createUnit: async (_actorId, parentId, name) => {
     await call(
       client.POST("/account-management/v1/tenants", {
         body: { name: name.trim(), parent_id: parentId, tenant_type: DEPARTMENT_TYPE, self_managed: false },
@@ -240,7 +257,7 @@ const live: AdminApi = { ...mock, ...groups, ...roles }
 
 export const adminApi: AdminApi = {
   ...mock,
-  ...(isLive("account-management") && { ...users, ...faculties }),
+  ...(isLive("account-management") && { ...users, ...units }),
   ...(isLive("onboarding") && invitations),
   ...(isLive("resource-group") && groups),
   ...(isLive("access") && roles),

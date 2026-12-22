@@ -107,14 +107,14 @@ function tenantRow(id: string): Row | undefined {
     name: t.name,
     kind: t.kind,
     parent: t.parentId ? tenantById(t.parentId)?.name : "—",
-    plan: t.kind === "university" ? planOf(t.id).name : "inherits",
+    plan: t.kind === "organization" ? planOf(t.id).name : "inherits",
     status: meta.status,
-    users: t.kind === "university" && meta.users ? meta.users : ownUsers,
-    elections: t.kind === "university" && meta.elections ? meta.elections : ownElections.length,
+    users: t.kind === "organization" && meta.users ? meta.users : ownUsers,
+    elections: t.kind === "organization" && meta.elections ? meta.elections : ownElections.length,
     activeElections: ownElections.filter((e) => e.status === "open" || e.status === "scheduled").length,
     createdAt: meta.createdAt,
-    contactEmail: t.kind === "university" ? meta.contactEmail : "",
-    notes: t.kind === "university" ? meta.notes : "",
+    contactEmail: t.kind === "organization" ? meta.contactEmail : "",
+    notes: t.kind === "organization" ? meta.notes : "",
   }
 }
 
@@ -151,6 +151,7 @@ function electionRow(id: string): Row | undefined {
     tenantId: e.tenantId,
     account: accountOf(e.tenantId)?.name,
     collection: e.collection,
+    kind: e.kind,
     status: e.status,
     secrecy: e.secrecy,
     opensAt: e.opensAt,
@@ -177,7 +178,7 @@ function collectionRow(id: string): Row | undefined {
 
 function licenseRow(accountId: string): Row | undefined {
   const t = tenantById(accountId)
-  if (!t || t.kind !== "university") return undefined
+  if (!t || t.kind !== "organization") return undefined
   const plan = planOf(accountId)
   const eff = effectivePlan(accountId)
   return {
@@ -205,7 +206,7 @@ const ROWS: Record<ResourceKey, { ids: () => string[]; row: (id: string) => Row 
   users: { ids: () => [...new Set([...users.map((u) => u.id), ...directory.map((u) => u.id)])], row: userRow },
   elections: { ids: () => elections.map((e) => e.id), row: electionRow },
   collections: { ids: () => collections.map((c) => c.id), row: collectionRow },
-  licenses: { ids: () => tenants.filter((t) => t.kind === "university").map((t) => t.id), row: licenseRow },
+  licenses: { ids: () => tenants.filter((t) => t.kind === "organization").map((t) => t.id), row: licenseRow },
   webhooks: { ids: () => webhooks.map((w) => w.id), row: webhookRow },
 }
 
@@ -315,7 +316,7 @@ export const productApi = {
 
   /** Overview series (VH-SA-001); the mock derives them deterministically. */
   overview: () => {
-    const accounts = tenants.filter((t) => t.kind === "university")
+    const accounts = tenants.filter((t) => t.kind === "organization")
     const series = Array.from({ length: 30 }, (_, i) => {
       const d = new Date(now - (29 - i) * DAY)
       const weekend = d.getDay() === 0 || d.getDay() === 6
@@ -328,7 +329,7 @@ export const productApi = {
     })
     return respond({
       tenants: accounts.length,
-      faculties: tenants.filter((t) => t.kind === "faculty").length,
+      units: tenants.filter((t) => t.kind === "unit").length,
       users: accounts.reduce((s, a) => s + Number(tenantRow(a.id)?.users ?? 0), 0),
       electionsActive: elections.filter((e) => e.status === "open" || e.status === "scheduled").length + 9,
       electionsTotal: elections.length + 63,

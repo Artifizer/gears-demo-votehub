@@ -35,7 +35,7 @@ flowchart TD
 | Tenant | an organization (university, faculty) or the product operator | AM tenant; `TenantInfo` in `tenant-resolver-sdk` |
 | Root tenant | *VoteHub Platform*; holds `product_admin` / `product_support` users | AM bootstrap creates the single root (`bootstrap.root_id`) |
 | Account | a top-level tenant (direct child of root) and its subtree; holds the licence plan | VoteHub convention; `vh-licensing` keys plans by the top-level tenant id |
-| Sub-tenant | a faculty or department | AM child tenant |
+| Sub-tenant | an **org unit** in the UI: a faculty, department or branch; units nest | AM child tenant |
 | Tenant type | `root`, `organization`, `department` | AM tenant types are GTS types derived from `gts.cf.core.am.tenant_type.v1~` with an `allowed_parent_types` trait |
 | Mode | universities **self-managed**, faculties **managed** | `self_managed` flag on the tenant |
 | Barrier | a self-managed tenant hides its subtree from its ancestors | `tenant_closure.barrier`; `BarrierMode::Respect` / `Ignore` |
@@ -166,9 +166,10 @@ account-management:
 ```
 
 The root id is toolkit-security's `DEFAULT_TENANT_ID`. Universities and faculties are not
-configuration: Onboarding creates the demo tree from `config/demo-data.json` at the first
-start, self-registered organizations at sign-up, and tenant admins create faculties in Vote
-Admin, all through AM. The demo ids `6e6f7274-…` and `736f7574-…` are fixed in the demo data,
+configuration: Onboarding creates the demo tree from `config/demo-data.json` (in the
+launcher's demos `config/demo-world.json`, which adds more organizations) at the first start,
+self-registered organizations at sign-up, and tenant admins create units in Vote Admin,
+all through AM. The demo ids `6e6f7274-…` and `736f7574-…` are fixed in the demo data,
 so tests and mocks can name them. Universities are self-managed; faculties are managed.
 
 ## Testing

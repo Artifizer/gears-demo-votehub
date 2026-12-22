@@ -206,7 +206,7 @@ export function ChangePlanDialog({ row, trigger }: { row: Row; trigger?: ReactNo
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Change plan of {String(row.account)}</DialogTitle>
-          <DialogDescription>Applies to the account and all its faculties. Limits above the plan's are overrides.</DialogDescription>
+          <DialogDescription>Applies to the account and all its units. Limits above the plan's are overrides.</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"
@@ -245,12 +245,12 @@ export function ChangePlanDialog({ row, trigger }: { row: Row; trigger?: ReactNo
           </RadioGroup>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="ov-voters">Voters per election</Label>
+              <Label htmlFor="ov-voters">Voters per activity</Label>
               <Input id="ov-voters" inputMode="numeric" value={voters} onChange={(e) => setVoters(e.target.value)} />
               {v !== plan.votersPerElection && valid && <p className="text-xs text-primary">Override (plan: {number(plan.votersPerElection)})</p>}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ov-active">Active elections</Label>
+              <Label htmlFor="ov-active">Active activities</Label>
               <Input id="ov-active" inputMode="numeric" value={active} onChange={(e) => setActive(e.target.value)} />
               {a !== plan.activeElections && valid && <p className="text-xs text-primary">Override (plan: {plan.activeElections})</p>}
             </div>
@@ -259,7 +259,7 @@ export function ChangePlanDialog({ row, trigger }: { row: Row; trigger?: ReactNo
             <Alert>
               <ShieldAlert />
               <AlertDescription>
-                Downgrades apply to new elections. Running elections keep the limits they were opened with.
+                Downgrades apply to new activities. Running activities keep the limits they were opened with.
               </AlertDescription>
             </Alert>
           )}

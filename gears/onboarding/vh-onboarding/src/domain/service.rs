@@ -37,7 +37,7 @@ const FOUNDER_ROLES: [Role; 3] = [Role::TenantAdmin, Role::ElectionManager, Role
 pub const INVITATION: ResourceType =
     ResourceType::from_static(INVITATION_TYPE, RESOURCE_PROPERTIES);
 
-type Violation = (&'static str, &'static str, &'static str);
+pub(super) type Violation = (&'static str, &'static str, &'static str);
 
 /// Onboarding operations behind [`vh_onboarding_sdk::OnboardingApi`].
 #[domain_model]
@@ -73,11 +73,8 @@ impl SignupService {
     pub fn signup_config(&self) -> SignupConfig {
         SignupConfig {
             self_registration: self.config.allow_self_registration,
-            social_providers: if self.config.allow_self_registration {
-                self.config.social_providers.clone()
-            } else {
-                Vec::new()
-            },
+            // Also without self-registration: they sign in the users who exist.
+            social_providers: self.config.social_providers.clone(),
         }
     }
 
@@ -204,31 +201,13 @@ impl SignupService {
         ctx: &SecurityContext,
         invitation: NewInvitation,
     ) -> Result<Invitation, CanonicalError> {
-        vh_gear_support::pep::authorize_in_tenant(
-            &self.enforcer,
-            ctx,
-            &INVITATION,
-            actions::CREATE,
-            invitation.tenant_id,
-            || {
-                InvitationResourceError::permission_denied()
-                    .with_reason(ACCESS_DENIED)
-                    .create()
-            },
-        )
-        .await?;
+        self.authorize_invitation(ctx, invitation.tenant_id).await?;
         let email = invitation.email.trim().to_lowercase();
         let mut violations = Vec::new();
         email_violation(&email, &mut violations);
         name_violation("first_name", &invitation.first_name, &mut violations);
         name_violation("last_name", &invitation.last_name, &mut violations);
-        if invitation.roles.iter().any(|role| role.is_product()) {
-            violations.push((
-                "roles",
-                "product roles are assigned by configuration only",
-                "PRODUCT_ROLE",
-            ));
-        }
+        role_violation(&invitation.roles, &mut violations);
         if let Some(err) = invalid_invitation(&violations) {
             return Err(err);
         }
@@ -255,6 +234,31 @@ impl SignupService {
             tenant_id,
             email,
         })
+    }
+
+    /// Whether the caller may invite users to the tenant.
+    ///
+    /// # Errors
+    /// `PermissionDenied`, `ServiceUnavailable`.
+    pub async fn authorize_invitation(
+        &self,
+        ctx: &SecurityContext,
+        tenant_id: Uuid,
+    ) -> Result<(), CanonicalError> {
+        vh_gear_support::pep::authorize_in_tenant(
+            &self.enforcer,
+            ctx,
+            &INVITATION,
+            actions::CREATE,
+            tenant_id,
+            || {
+                InvitationResourceError::permission_denied()
+                    .with_reason(ACCESS_DENIED)
+                    .create()
+            },
+        )
+        .await
+        .map(drop)
     }
 
     /// The context of Onboarding's own service identity.
@@ -409,7 +413,7 @@ fn precondition(subject: &'static str, text: &'static str, kind: &'static str) -
         .create()
 }
 
-fn split_name(name: &str) -> (String, String) {
+pub(super) fn split_name(name: &str) -> (String, String) {
     let name = name.trim();
     // Keycloak asks for both names at sign-in; a single name stands for both.
     let (first, last) = name
@@ -418,7 +422,7 @@ fn split_name(name: &str) -> (String, String) {
     (first.trim().to_owned(), last.to_owned())
 }
 
-fn email_violation(email: &str, violations: &mut Vec<Violation>) {
+pub(super) fn email_violation(email: &str, violations: &mut Vec<Violation>) {
     let valid = email.split_once('@').is_some_and(|(local, domain)| {
         !local.is_empty()
             && domain.contains('.')
@@ -432,6 +436,16 @@ fn email_violation(email: &str, violations: &mut Vec<Violation>) {
             "email",
             "a valid email address is required",
             "INVALID_EMAIL",
+        ));
+    }
+}
+
+pub(super) fn role_violation(roles: &[Role], violations: &mut Vec<Violation>) {
+    if roles.iter().any(|role| role.is_product()) {
+        violations.push((
+            "roles",
+            "product roles are assigned by configuration only",
+            "PRODUCT_ROLE",
         ));
     }
 }
@@ -453,7 +467,7 @@ fn invalid_signup(violations: &[Violation]) -> Option<CanonicalError> {
     Some(builder.create())
 }
 
-fn invalid_invitation(violations: &[Violation]) -> Option<CanonicalError> {
+pub(super) fn invalid_invitation(violations: &[Violation]) -> Option<CanonicalError> {
     let ((field, text, reason), rest) = violations.split_first()?;
     let mut builder =
         InvitationResourceError::invalid_argument().with_field_violation(*field, *text, *reason);

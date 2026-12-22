@@ -17,8 +17,8 @@ use uuid::Uuid;
 use vh_ballot_box_sdk::models::{Choice, NewBallot};
 use vh_elections_sdk::ElectionResourceError;
 use vh_elections_sdk::models::{
-    Election, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind, ResultsVisibility,
-    Secrecy, VotingView,
+    Election, ElectionKind, ElectionOption, ElectionStatus, Question, Quorum, QuorumKind,
+    ResultsVisibility, Secrecy, VotingView,
 };
 use vh_gear_support::testing::RecordingPdp;
 use vh_method_multiple::method::MultipleChoice;
@@ -29,8 +29,8 @@ use vh_methods_sdk::VotingMethodV1;
 use super::BallotService;
 use super::ports::{Ballot, Elections, Methods, StoreError};
 use crate::infra::events::EventSink;
-use crate::infra::storage::SqlBallotStore;
 use crate::infra::storage::migrations::Migrator;
+use crate::infra::storage::{BallotSeal, SqlBallotStore};
 
 pub const ELECTION: Uuid = Uuid::from_u128(0xe1);
 /// Tenant of the election, which is also the home of [`voter`].
@@ -89,6 +89,7 @@ impl Elections for FakeElections {
             owner_tenant_id: election.owner_tenant_id,
             title: election.title,
             description: election.description,
+            kind: election.kind,
             status: election.status,
             secrecy: election.secrecy,
             results_visibility: election.results_visibility,
@@ -182,6 +183,7 @@ impl World {
         let store = Arc::new(SqlBallotStore::new(
             Arc::new(DBProvider::<DbError>::new(db.clone())),
             Arc::clone(&events) as _,
+            Arc::new(BallotSeal::new("the sealing key of the tests").unwrap()),
         ));
         let elections = Arc::new(FakeElections(Mutex::new(election(secrecy))));
         let service = Arc::new(BallotService::new(
@@ -224,6 +226,7 @@ pub fn election(secrecy: Secrecy) -> Election {
         collection_group_id: None,
         title: "Council".to_owned(),
         description: "Choose".to_owned(),
+        kind: ElectionKind::Survey,
         status: ElectionStatus::Open,
         secrecy,
         opens_at: now - Duration::hours(1),
@@ -241,6 +244,7 @@ pub fn election(secrecy: Secrecy) -> Election {
                 id: CHAIR,
                 position: 0,
                 title: "Chair?".to_owned(),
+                description: String::new(),
                 method_type: SingleChoice.method_type().to_owned(),
                 method_config: json!({}),
                 required: true,
@@ -250,6 +254,7 @@ pub fn election(secrecy: Secrecy) -> Election {
                 id: FOOD,
                 position: 1,
                 title: "Food?".to_owned(),
+                description: String::new(),
                 method_type: Rating.method_type().to_owned(),
                 method_config: json!({"scale_min": 1, "scale_max": 5}),
                 required: true,

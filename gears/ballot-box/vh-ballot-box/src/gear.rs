@@ -12,12 +12,13 @@ use tokio_util::sync::CancellationToken;
 use toolkit::api::OpenApiRegistry;
 use toolkit::client_hub::ClientHub;
 use toolkit::lifecycle::ReadySignal;
-use toolkit::{DatabaseCapability, Gear, GearCtx, RestApiCapability};
+use toolkit::{DatabaseCapability, Gear, GearCtx, Healthcheck, RestApiCapability};
 use toolkit_contract::policy::PolicyStack;
 use toolkit_db::{DBProvider, Db, DbError};
 use toolkit_security::SecurityContext;
 use vh_ballot_box_sdk::BallotBoxApi;
 use vh_gear_support::admin::Provider;
+use vh_gear_support::startup::StartupCheck;
 
 use crate::config::BallotBoxConfig;
 use crate::contract::BallotBoxLocalClient;
@@ -27,7 +28,7 @@ use crate::infra::elections::HubElections;
 use crate::infra::events::BrokerSink;
 use crate::infra::methods::HubMethods;
 use crate::infra::storage::migrations::Migrator;
-use crate::infra::storage::{AdminCounters, SqlBallotStore};
+use crate::infra::storage::{AdminCounters, BallotSeal, SqlBallotStore};
 
 /// Ballot Box.
 ///
@@ -114,7 +115,7 @@ impl BallotBox {
 #[async_trait]
 impl Gear for BallotBox {
     async fn init(&self, ctx: &GearCtx) -> anyhow::Result<()> {
-        let config: BallotBoxConfig = ctx.config_or_default()?;
+        let config: BallotBoxConfig = ctx.config_expanded_or_default()?;
         config.validate()?;
         let hub = ctx.client_hub();
         let db = ctx.db_required()?.db();
@@ -124,6 +125,7 @@ impl Gear for BallotBox {
             Arc::new(SqlBallotStore::new(
                 Arc::new(DBProvider::<DbError>::new(db.clone())),
                 Arc::clone(&events) as _,
+                Arc::new(BallotSeal::new(&config.sealing_key)?),
             )),
             Arc::new(HubElections(Arc::clone(&hub))),
             Arc::new(HubMethods(Arc::clone(&hub))),
@@ -161,6 +163,14 @@ impl DatabaseCapability for BallotBox {
 }
 
 impl RestApiCapability for BallotBox {
+    /// Every write records an event, so there is no traffic before the outbox runs.
+    fn healthcheck(&self, _ctx: &GearCtx) -> Option<Arc<dyn Healthcheck>> {
+        let events = Arc::clone(&self.outbox.get()?.events);
+        Some(Arc::new(StartupCheck::new("event-outbox", move || {
+            events.is_started()
+        })))
+    }
+
     fn register_rest(
         &self,
         ctx: &GearCtx,

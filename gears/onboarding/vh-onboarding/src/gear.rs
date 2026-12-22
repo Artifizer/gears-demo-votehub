@@ -19,7 +19,8 @@ use crate::contract::OnboardingLocalClient;
 use crate::demo_data::DemoData;
 use crate::domain::demo;
 use crate::domain::limiter::RateLimiter;
-use crate::domain::{Platform, SignupService};
+use crate::domain::{GithubImports, Platform, SignupService};
+use crate::infra::github::GithubApi;
 use crate::infra::keycloak::{KeycloakSelfSignup, NoIdentityProvider};
 use crate::infra::platform::HubPlatform;
 
@@ -45,6 +46,7 @@ use crate::infra::platform::HubPlatform;
 #[toolkit::consumes(contract = vh_access_sdk::AccessApi, from = "access")]
 #[toolkit::consumes(contract = vh_licensing_sdk::LicensingApi, from = "licensing")]
 #[toolkit::consumes(contract = vh_elections_sdk::ElectionsApi, from = "elections")]
+#[toolkit::consumes(contract = vh_ballot_box_sdk::BallotBoxApi, from = "ballot-box")]
 #[derive(Default)]
 pub struct Onboarding {
     demo: OnceLock<DemoLoader>,
@@ -101,14 +103,23 @@ impl Onboarding {
         let config: OnboardingConfig = ctx.config_expanded_or_default()?;
         config.validate()?;
         let idp = identity_provider(&config)?;
-        Ok(Arc::new(OnboardingLocalClient::new(Arc::new(
-            SignupService::new(
-                config,
-                PolicyEnforcer::from_hub(ctx.client_hub()),
-                idp,
-                Arc::new(HubPlatform(ctx.client_hub())),
-            ),
-        ))))
+        let platform: Arc<dyn Platform> = Arc::new(HubPlatform(ctx.client_hub()));
+        let directory = Arc::new(GithubApi::new(config.github_api_url.clone())?);
+        let github_sign_in = config.social_providers.iter().any(|p| p == "github");
+        let service = Arc::new(SignupService::new(
+            config,
+            PolicyEnforcer::from_hub(ctx.client_hub()),
+            Arc::clone(&idp),
+            Arc::clone(&platform),
+        ));
+        let github = Arc::new(GithubImports::new(
+            Arc::clone(&service),
+            directory,
+            idp,
+            platform,
+            github_sign_in,
+        ));
+        Ok(Arc::new(OnboardingLocalClient::new(service, github)))
     }
 
     /// Loads the demo data, then waits for the shutdown. The server is ready only after

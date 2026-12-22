@@ -6,7 +6,7 @@ import { ElectionBuilderPage } from "@/features/admin/elections/election-builder
 import { ElectionDetailPage } from "@/features/admin/elections/election-detail"
 import { ElectionsListPage } from "@/features/admin/elections/elections-list"
 import { CollectionsPage } from "@/features/admin/org/collections"
-import { FacultiesPage } from "@/features/admin/org/faculties"
+import { UnitsPage } from "@/features/admin/org/units"
 import { GroupsPage } from "@/features/admin/org/groups"
 import { RolesPage } from "@/features/admin/org/roles"
 import { UsersPage } from "@/features/admin/org/users"
@@ -14,6 +14,7 @@ import { AuditPage } from "@/features/admin/settings/audit"
 import { LicensePage } from "@/features/admin/settings/license"
 import { WebhooksPage } from "@/features/admin/settings/webhooks"
 import { RequireRole } from "@/features/admin/require-role"
+import { GuidePage } from "@/features/guide/guide-page"
 import { ProductAuditPage } from "@/features/product/audit"
 import { ProductOverviewPage } from "@/features/product/overview"
 import { ResourceDetailPage } from "@/features/product/resource-detail"
@@ -68,11 +69,12 @@ export const router = createBrowserRouter([
           { path: "collections", element: <RequireRole roles={["tenant_admin"]}><CollectionsPage /></RequireRole> },
           { path: "users", element: <RequireRole roles={["tenant_admin"]}><UsersPage /></RequireRole> },
           { path: "groups", element: <RequireRole roles={["tenant_admin"]}><GroupsPage /></RequireRole> },
-          { path: "faculties", element: <RequireRole roles={["tenant_admin"]}><FacultiesPage /></RequireRole> },
+          { path: "units", element: <RequireRole roles={["tenant_admin"]}><UnitsPage /></RequireRole> },
           { path: "roles", element: <RequireRole roles={["tenant_admin"]}><RolesPage /></RequireRole> },
           { path: "license", element: <RequireRole roles={["tenant_admin"]}><LicensePage /></RequireRole> },
           { path: "webhooks", element: <RequireRole roles={["tenant_admin", "auditor"]}><WebhooksPage /></RequireRole> },
           { path: "audit", element: <RequireRole roles={["tenant_admin", "auditor"]}><AuditPage /></RequireRole> },
+          { path: "guide", element: <GuidePage panel="admin" /> },
           { path: "*", element: <Navigate to="/admin" replace /> },
         ],
       },
@@ -82,6 +84,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <ProductOverviewPage /> },
           { path: "audit", element: <ProductAuditPage /> },
+          { path: "guide", element: <GuidePage panel="product" /> },
           { path: ":resource", element: <ResourceListPage /> },
           { path: ":resource/:id", element: <ResourceDetailPage /> },
           { path: "*", element: <Navigate to="/product" replace /> },

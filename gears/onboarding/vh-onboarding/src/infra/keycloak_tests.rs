@@ -9,7 +9,7 @@ use axum::{Json, Router};
 use serde_json::{Value, json};
 use toolkit_canonical_errors::CanonicalError;
 use uuid::Uuid;
-use vh_onboarding_sdk::SelfSignupIdpV1;
+use vh_onboarding_sdk::{GithubIdentity, SelfSignupIdpV1};
 
 use super::{KeycloakSelfSignup, encode};
 use crate::config::KeycloakConfig;
@@ -46,6 +46,28 @@ async fn keycloak() -> (KeycloakSelfSignup, Seen) {
                 }))
             })
             .put(
+                |State(seen): State<Seen>, Json(body): Json<Value>| async move {
+                    seen.lock().unwrap().push(body);
+                    StatusCode::NO_CONTENT
+                },
+            ),
+        )
+        .route(
+            "/admin/realms/votehub/users",
+            get(|RawQuery(query): RawQuery| async move {
+                let query = query.unwrap();
+                let known = query.starts_with("idpAlias=github&idpUserId=1&")
+                    || query.starts_with("email=grace%2Bvote%40example.org&exact=true&");
+                Json(if known {
+                    json!([{"email": "x@example.org", "attributes": {"tenant_id": [ORGANIZATION]}}])
+                } else {
+                    json!([])
+                })
+            }),
+        )
+        .route(
+            "/admin/realms/votehub/users/{id}/federated-identity/github",
+            post(
                 |State(seen): State<Seen>, Json(body): Json<Value>| async move {
                     seen.lock().unwrap().push(body);
                     StatusCode::NO_CONTENT
@@ -116,6 +138,40 @@ async fn a_token_is_traced_to_its_user() {
     assert!(
         matches!(forged, Err(CanonicalError::Unauthenticated { .. })),
         "{forged:?}"
+    );
+}
+
+fn github(id: u64, email: Option<&str>) -> GithubIdentity {
+    GithubIdentity {
+        id,
+        login: "ada".to_owned(),
+        email: email.map(str::to_owned),
+    }
+}
+
+#[tokio::test]
+async fn people_are_found_by_their_github_account_or_email() {
+    let (client, _) = keycloak().await;
+    let people = [
+        github(5, None),
+        github(1, None),
+        github(6, Some("grace+vote@example.org")),
+        github(7, Some("nobody@example.org")),
+    ];
+    let tenants = client.tenants_of(&people).await.unwrap();
+    assert_eq!(
+        tenants,
+        [None, Some(ORGANIZATION), Some(ORGANIZATION), None]
+    );
+}
+
+#[tokio::test]
+async fn a_github_account_is_linked_by_its_number() {
+    let (client, seen) = keycloak().await;
+    client.link_github(USER, &github(42, None)).await.unwrap();
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [json!({"identityProvider": "github", "userId": "42", "userName": "ada"})]
     );
 }
 

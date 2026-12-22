@@ -76,7 +76,8 @@ pub struct SignupAccepted {
 pub struct SignupConfig {
     /// Whether self-registration is on in this deployment.
     pub self_registration: bool,
-    /// Social providers enabled in Keycloak (`github`, `google`).
+    /// Social providers enabled in Keycloak (`github`, `google`), for sign-in also where
+    /// self-registration is off.
     pub social_providers: Vec<String>,
 }
 
@@ -120,13 +121,139 @@ pub struct Invitation {
     pub email: String,
 }
 
+/// Asks for the members of a GitHub organization or team. `Debug` hides the token.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct NewGithubImport {
+    /// Tenant (organization or faculty) to invite them to.
+    pub tenant_id: Uuid,
+    /// GitHub organization, as in its address.
+    pub organization: String,
+    /// Team of the organization, as in its address; the whole organization when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team: Option<String>,
+    /// Token of a GitHub user who may see the members (write-only). It is used for this
+    /// request and not kept.
+    pub token: String,
+}
+
+impl fmt::Debug for NewGithubImport {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("NewGithubImport")
+            .field("tenant_id", &self.tenant_id)
+            .field("organization", &self.organization)
+            .field("team", &self.team)
+            .field("token", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Whether a GitHub member can be invited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum GithubMemberStatus {
+    /// Not among the users the caller administers.
+    Uninvited,
+    /// Already a user the caller administers.
+    Member,
+}
+
+/// A member of a GitHub organization or team.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct GithubMember {
+    /// GitHub username.
+    pub login: String,
+    /// Given name; the username when the profile has no name.
+    pub first_name: String,
+    /// Family name; the username when the profile has no name.
+    pub last_name: String,
+    /// Email GitHub shows for them; most people hide it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    /// Whether they can be invited.
+    pub status: GithubMemberStatus,
+}
+
+/// The members GitHub listed. Onboarding remembers them for half an hour, for the
+/// invitations.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct GithubImport {
+    /// Id, for the invitations.
+    pub id: Uuid,
+    /// Tenant they are invited to.
+    pub tenant_id: Uuid,
+    /// Members, by username.
+    pub members: Vec<GithubMember>,
+    /// Whether there are more members than an import takes.
+    pub truncated: bool,
+}
+
+/// A member to invite, with the details the administrator confirmed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct GithubInvitee {
+    /// GitHub username, one of the import's.
+    pub login: String,
+    /// Email the invitation goes to.
+    pub email: String,
+    /// Given name.
+    pub first_name: String,
+    /// Family name.
+    pub last_name: String,
+}
+
+/// Invitations of members of an import.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct NewGithubInvitations {
+    /// Whom to invite, at most 50 at a time.
+    pub people: Vec<GithubInvitee>,
+    /// Roles each of them gets.
+    #[serde(default)]
+    pub roles: Vec<Role>,
+}
+
+/// How an invitation went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum GithubInvitationStatus {
+    /// Invited; the email is on its way.
+    Invited,
+    /// A user with this email exists.
+    AlreadyRegistered,
+    /// Not invited: the name or the email was refused, or a service did not answer.
+    Failed,
+}
+
+/// The outcome for one person.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct GithubInvitationResult {
+    /// GitHub username.
+    pub login: String,
+    /// Outcome.
+    pub status: GithubInvitationStatus,
+    /// Whether their GitHub account already opens the new user.
+    pub github_linked: bool,
+}
+
+/// The outcomes, in the order of the request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct GithubInvitations {
+    /// One per person.
+    pub results: Vec<GithubInvitationResult>,
+}
+
 // `OperationBuilder` accepts only DTOs marked as API DTOs; the derives above do the
 // work, these are tag traits.
 mod api_dto_markers {
     use toolkit::api::api_dto::{RequestApiDto, ResponseApiDto};
 
-    use super::{Invitation, NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup};
+    use super::{
+        GithubImport, GithubInvitations, Invitation, NewGithubImport, NewGithubInvitations,
+        NewInvitation, NewSignup, SignupAccepted, SignupConfig, SocialSignup,
+    };
 
+    impl RequestApiDto for NewGithubImport {}
+    impl ResponseApiDto for GithubImport {}
+    impl RequestApiDto for NewGithubInvitations {}
+    impl ResponseApiDto for GithubInvitations {}
     impl RequestApiDto for NewInvitation {}
     impl ResponseApiDto for Invitation {}
     impl RequestApiDto for NewSignup {}
@@ -137,7 +264,7 @@ mod api_dto_markers {
 
 #[cfg(test)]
 mod tests {
-    use super::{NewSignup, SocialSignup};
+    use super::{NewGithubImport, NewSignup, SocialSignup};
 
     #[test]
     fn debug_hides_the_secrets() {
@@ -149,7 +276,11 @@ mod tests {
             token: "s3cr3t-token".to_owned(),
             ..SocialSignup::default()
         };
-        let printed = format!("{signup:?}{social:?}");
+        let import = NewGithubImport {
+            token: "s3cr3t-github".to_owned(),
+            ..NewGithubImport::default()
+        };
+        let printed = format!("{signup:?}{social:?}{import:?}");
         assert!(!printed.contains("s3cr3t"), "{printed}");
     }
 }

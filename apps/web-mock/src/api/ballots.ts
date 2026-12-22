@@ -49,6 +49,7 @@ function toElection(form: Schemas["BallotForm"]): Election {
     description: form.description ?? "",
     tenantId: form.owner_tenant_id,
     collection: "",
+    kind: form.kind,
     status: form.status,
     opensAt: form.opens_at,
     closesAt: form.closes_at,

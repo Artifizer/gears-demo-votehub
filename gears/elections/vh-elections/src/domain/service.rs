@@ -121,6 +121,7 @@ impl ElectionService {
             collection_group_id: Some(collection),
             title: new.title.trim().to_owned(),
             description: new.description,
+            kind: new.kind,
             status: ElectionStatus::Draft,
             secrecy: new.secrecy,
             opens_at: new.opens_at.trunc_subsecs(6),
@@ -401,6 +402,7 @@ impl ElectionService {
             owner_tenant_id: election.owner_tenant_id,
             title: election.title,
             description: election.description,
+            kind: election.kind,
             status: election.status,
             secrecy: election.secrecy,
             results_visibility: election.results_visibility,
@@ -532,6 +534,7 @@ fn questions(new: Vec<NewQuestion>) -> Vec<Question> {
             id: Uuid::new_v4(),
             position: position(index),
             title: question.title.trim().to_owned(),
+            description: question.description.trim().to_owned(),
             method_type: question.method_type,
             method_config: settings(question.method_config),
             required: question.required,
@@ -552,6 +555,7 @@ fn questions(new: Vec<NewQuestion>) -> Vec<Question> {
 /// The fields of a patch that are frozen once an election is scheduled (VH-ELE-004).
 fn frozen_fields(patch: &ElectionPatch) -> Vec<Violation> {
     [
+        ("kind", patch.kind.is_some()),
         ("secrecy", patch.secrecy.is_some()),
         ("opens_at", patch.opens_at.is_some()),
         ("quorum", patch.quorum.is_some()),
@@ -575,6 +579,9 @@ fn apply(mut election: Election, patch: ElectionPatch, now: DateTime<Utc>) -> El
     }
     if let Some(description) = patch.description {
         election.description = description;
+    }
+    if let Some(kind) = patch.kind {
+        election.kind = kind;
     }
     if let Some(secrecy) = patch.secrecy {
         election.secrecy = secrecy;

@@ -30,6 +30,8 @@ export interface ResourceDef {
   key: ResourceKey
   label: string
   plural: string
+  /** The plural inside a sentence, when it is another word. */
+  noun?: string
   gear: string
   /** GTS type of the resource, when the gear registers one. */
   type?: string
@@ -55,13 +57,13 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
     plural: "Tenants",
     gear: "Account Management",
     icon: Building2,
-    description: "Universities (accounts) and their faculties",
+    description: "Organizations (accounts) and their units",
     titleKey: "name",
     subtitleKey: "id",
     columns: ["kind", "parent", "plan", "status", "users", "elections"],
     search: ["name", "id", "contactEmail"],
     filters: [
-      { key: "kind", label: "Kind", options: ["university", "faculty"] },
+      { key: "kind", label: "Kind", options: ["organization", "unit"] },
       { key: "plan", label: "Plan", options: ["Show of Hands", "Town Hall", "Referendum"] },
       { key: "status", label: "Status", options: ["active", "suspended"] },
     ],
@@ -75,7 +77,7 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
       { key: "contactEmail", label: "Primary contact", type: "email", editable: true },
       { key: "notes", label: "Support notes", type: "longtext", editable: true, help: "Visible to product staff only" },
       { key: "users", label: "Users", type: "number" },
-      { key: "elections", label: "Elections", type: "number" },
+      { key: "elections", label: "Activities", type: "number" },
       { key: "createdAt", label: "Created", type: "datetime" },
     ],
   },
@@ -111,27 +113,30 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
   },
   {
     key: "elections",
-    label: "Election",
-    plural: "Elections",
+    label: "Activity",
+    plural: "Voting",
+    noun: "activities",
     gear: "Election Manager",
     type: RESOURCE_TYPE.election,
     icon: Vote,
-    description: "Election metadata across tenants — never ballot choices",
+    description: "Elections, polls and surveys across tenants, metadata only — never ballot choices",
     titleKey: "title",
     subtitleKey: "tenant",
-    columns: ["account", "status", "secrecy", "voted", "closesAt"],
+    columns: ["account", "kind", "status", "secrecy", "voted", "closesAt"],
     search: ["title", "id", "tenant", "account"],
     filters: [
       { key: "status", label: "Status", options: STATUSES },
+      { key: "kind", label: "Type", options: ["election", "poll", "survey"] },
       { key: "secrecy", label: "Ballot", options: ["open", "secret"] },
     ],
     fields: [
-      { key: "id", label: "Election id", type: "text" },
+      { key: "id", label: "Activity id", type: "text" },
       { key: "title", label: "Title", type: "text", editable: true },
       { key: "description", label: "Description", type: "longtext", editable: true },
       { key: "tenant", label: "Tenant", type: "text" },
       { key: "account", label: "Account", type: "text" },
       { key: "collection", label: "Collection", type: "text" },
+      { key: "kind", label: "Type", type: "enum" },
       { key: "status", label: "Status", type: "enum" },
       { key: "secrecy", label: "Ballot", type: "enum" },
       { key: "questions", label: "Questions", type: "number" },
@@ -149,7 +154,7 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
     gear: "Election Manager",
     type: RESOURCE_TYPE.collection,
     icon: FolderKanban,
-    description: "Election collections in Resource Group",
+    description: "Activity collections in Resource Group",
     titleKey: "name",
     subtitleKey: "tenant",
     columns: ["tenant", "managers", "elections"],
@@ -161,7 +166,7 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
       { key: "description", label: "Description", type: "longtext", editable: true },
       { key: "tenant", label: "Tenant", type: "text" },
       { key: "managers", label: "Managers", type: "tags" },
-      { key: "elections", label: "Elections", type: "number" },
+      { key: "elections", label: "Activities", type: "number" },
     ],
   },
   {
@@ -182,8 +187,8 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
       { key: "account", label: "Account", type: "text" },
       { key: "planName", label: "Plan", type: "enum" },
       { key: "price", label: "Price per month ($)", type: "number" },
-      { key: "votersPerElection", label: "Voters per election", type: "number" },
-      { key: "activeElections", label: "Active elections", type: "number" },
+      { key: "votersPerElection", label: "Voters per activity", type: "number" },
+      { key: "activeElections", label: "Active activities", type: "number" },
       { key: "secretBallots", label: "Secret ballots", type: "bool" },
       { key: "overridden", label: "Overridden limits", type: "tags" },
       { key: "changedAt", label: "Changed", type: "datetime" },
@@ -220,7 +225,7 @@ const RESOURCES: Omit<ResourceDef, "mock">[] = [
 const LIVE_FIELDS: Record<ResourceKey, string[]> = {
   tenants: ["id", "name", "kind", "parent", "status", "createdAt", ...(isLive("product-admin") ? ["plan", "elections"] : [])],
   users: ["id", "name", "username", "email", "tenant"],
-  elections: ["id", "title", "description", "tenant", "account", "collection", "status", "secrecy", "opensAt", "closesAt", "eligible", "voted", "voterLimit"],
+  elections: ["id", "title", "description", "tenant", "account", "collection", "kind", "status", "secrecy", "opensAt", "closesAt", "eligible", "voted", "voterLimit"],
   collections: ["id", "name", "tenant", "elections"],
   licenses: ["id", "account", "planName", "price", "votersPerElection", "activeElections", "secretBallots", "overridden", "changedAt"],
   webhooks: ["id", "name", "url", "tenant", "events", "enabled", "secret", "lastDelivery", "createdAt"],

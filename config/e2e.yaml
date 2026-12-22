@@ -270,6 +270,8 @@ gears:
       root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
       # Publishes accepted ballots; its role is in access.bootstrap_assignments.
       service_subject_id: "00000000-7668-5b42-9538-62616c6c6f74"
+      # Encrypts the secret ballots of running elections; never kept in the database.
+      sealing_key: "votehub-e2e-ballot-sealing-key-not-secret"
   results:
     # Results Engine: turnout, tallies, reconciliation
     database:
@@ -356,6 +358,8 @@ gears:
       root_tenant_id: "00000000-df51-5b42-9538-d2b56b7ee953"
       service_subject_id: "00000000-7668-5b42-9538-6f6e626f6172"
       demo_data: "config/demo-data.json"
+      # The stand-in for GitHub of testing/e2e/identity.py.
+      github_api_url: "http://127.0.0.1:8191/graphql"
   licensing:
     # Licensing: plan catalog and account plans
     database:

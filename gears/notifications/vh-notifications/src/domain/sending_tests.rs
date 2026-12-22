@@ -188,7 +188,7 @@ async fn mails_go_to_users_with_an_address_and_are_repeated_when_the_relay_is_do
     // The reminder a day before the end, and not after it.
     world.sender.mail_due(now() + days(2)).await.unwrap();
     let sent = world.mailer.sent.lock().unwrap().remove(0);
-    assert!(sent.subject.contains("ends soon"));
+    assert!(sent.subject.starts_with("Closes soon"));
 
     world.apply(&happened(2, invited(2, days(3)))).await;
     world.sender.mail_due(now()).await.unwrap();

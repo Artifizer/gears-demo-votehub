@@ -69,6 +69,7 @@ async fn a_release_carries_the_totals_unless_they_are_held_back() {
         assert_eq!(body["type"], events::RELEASED);
         assert_eq!(body["tenant_id"], json!(DEPARTMENT));
         assert_eq!(body["data"]["title"], "Library board");
+        assert_eq!(body["data"]["kind"], "poll");
         let results = &body["data"]["results"];
         assert_eq!(results["suppressed"], suppressed);
         let questions = results["questions"].as_array().unwrap();

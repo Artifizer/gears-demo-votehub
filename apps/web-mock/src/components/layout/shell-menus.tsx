@@ -67,7 +67,7 @@ export function OrgMenu(placement: Placement) {
       <DropdownMenuLabel className="text-xs text-muted-foreground">Act in organization</DropdownMenuLabel>
       {organizations.map((t) => (
         <DropdownMenuItem key={t.id} onSelect={() => setOrganization(t.id)} className="gap-2">
-          {t.parentId && t.kind === "faculty" ? (
+          {t.parentId && t.kind === "unit" ? (
             <GitBranch className="size-4 text-muted-foreground" />
           ) : (
             <Building2 className="size-4 text-muted-foreground" />

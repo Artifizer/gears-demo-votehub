@@ -218,6 +218,7 @@ def main() -> int:
             "APP__DATABASE__SERVERS__POSTGRES__PASSWORD": password,
             "VOTEHUB_EVENT_LOG_DB_URL": f"postgres://votehub:{password}@127.0.0.1:{port}/votehub",
             "VOTEHUB_WEB_URL": "http://localhost:8068/",
+            "VOTEHUB_BALLOT_SEALING_KEY": "votehub-load-ballot-sealing-key-not-secret",
         }
         log_path = home / "server.log"
         with open(log_path, "wb") as log:

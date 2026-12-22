@@ -1114,6 +1114,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/onboarding/v1/github-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["onboarding_api_rest_create_github_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/v1/github-imports/{import_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["onboarding_api_rest_invite_github_members"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/onboarding/v1/invitations": {
         parameters: {
             query?: never;
@@ -2189,6 +2221,8 @@ export interface components {
              * @description Election id.
              */
             election_id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2215,6 +2249,12 @@ export interface components {
             /** @description Whether the plan's voter limit is used up: no more ballots are accepted. */
             voter_limit_reached: boolean;
         };
+        /**
+         * @description What the consultation is for. It chooses the wording and the builder's defaults only:
+         *     every rule follows the explicit settings (ADR-0019).
+         * @enum {string}
+         */
+        ElectionKind: "election" | "poll" | "survey";
         /**
          * @description The voter's choice for one question. Its `Debug` leaves the choice out, so that no
          *     log line can show it (VH-NFR-SEC-007).
@@ -2252,6 +2292,8 @@ export interface components {
         FormQuestion: {
             /** @description JSON Schema of a valid choice for this question (from the method). */
             ballot_schema: unknown;
+            /** @description Longer text under it, in Markdown. */
+            description?: string;
             /**
              * Format: uuid
              * @description Question id.
@@ -2265,7 +2307,7 @@ export interface components {
             options: components["schemas"]["FormOption"][];
             /** @description Whether a ballot must answer it. */
             required: boolean;
-            /** @description Question text. */
+            /** @description Question text, plain. */
             title: string;
         };
         /** @description One option of a ballot form question. */
@@ -2385,6 +2427,8 @@ export interface components {
              * @description Election id.
              */
             id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2395,6 +2439,10 @@ export interface components {
              * @description Tenant that owns the election.
              */
             owner_tenant_id: string;
+            /** @description Quorum rule. */
+            quorum: components["schemas"]["Quorum"];
+            /** @description When voters see the tallies. */
+            results_visibility: components["schemas"]["ResultsVisibility"];
             /** @description Open or secret ballot. */
             secrecy: components["schemas"]["Secrecy"];
             /** @description Lifecycle state. */
@@ -2402,6 +2450,21 @@ export interface components {
             /** @description Title. */
             title: string;
         };
+        /** @description Quorum rule of an election. */
+        Quorum: {
+            /** @description Kind of rule. */
+            kind: components["schemas"]["QuorumKind"];
+            /**
+             * Format: int32
+             * @description Percent (1–100) or voter count; absent for `none`.
+             */
+            value?: number | null;
+        };
+        /**
+         * @description Kind of quorum rule.
+         * @enum {string}
+         */
+        QuorumKind: "none" | "percent" | "count";
         /**
          * @description Whether choices can be linked to voters.
          * @enum {string}
@@ -2424,6 +2487,8 @@ export interface components {
             description?: string;
             /** @description Groups whose members are eligible ("Send to groups"). */
             eligible_groups?: components["schemas"]["EligibleGroup"][];
+            /** @description Election, poll or survey. */
+            kind?: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2458,6 +2523,8 @@ export interface components {
         };
         /** @description A question, as written by the manager. */
         NewQuestion: {
+            /** @description Longer text under it, in Markdown (VH-QST-015); clients show no raw HTML from it. */
+            description?: string;
             /** @description Method configuration, validated against the method's `config_schema`. */
             method_config?: unknown;
             /**
@@ -2469,7 +2536,7 @@ export interface components {
             options: components["schemas"]["NewOption"][];
             /** @description Whether a ballot must answer it (VH-QST-010). */
             required?: boolean;
-            /** @description Question text. */
+            /** @description Question text, plain. */
             title: string;
         };
         /** @description An option of a question, as written by the manager. */
@@ -2477,21 +2544,6 @@ export interface components {
             /** @description Text shown to voters. */
             label: string;
         };
-        /** @description Quorum rule of an election. */
-        Quorum: {
-            /** @description Kind of rule. */
-            kind: components["schemas"]["QuorumKind"];
-            /**
-             * Format: int32
-             * @description Percent (1–100) or voter count; absent for `none`.
-             */
-            value?: number | null;
-        };
-        /**
-         * @description Kind of quorum rule.
-         * @enum {string}
-         */
-        QuorumKind: "none" | "percent" | "count";
         /** @description An election (DESIGN §7.1 `elections` with its questions and groups). */
         Election: {
             /**
@@ -2524,6 +2576,8 @@ export interface components {
              * @description Election id.
              */
             id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2569,6 +2623,8 @@ export interface components {
         };
         /** @description A question of an election. */
         Question: {
+            /** @description Longer text under it, in Markdown. */
+            description?: string;
             /**
              * Format: uuid
              * @description Question id.
@@ -2587,7 +2643,7 @@ export interface components {
             position: number;
             /** @description Whether a ballot must answer it. */
             required?: boolean;
-            /** @description Question text. */
+            /** @description Question text, plain. */
             title: string;
         };
         /** @description An option of a question. */
@@ -2619,6 +2675,7 @@ export interface components {
             description?: string | null;
             /** @description Replaces the eligible groups. */
             eligible_groups?: components["schemas"]["EligibleGroup"][] | null;
+            kind?: null | components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description New start of the voting window.
@@ -2680,6 +2737,8 @@ export interface components {
              * @description Election id.
              */
             election_id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -2727,6 +2786,8 @@ export interface components {
              * @description Election id.
              */
             id: string;
+            /** @description Election, poll or survey. */
+            kind: components["schemas"]["ElectionKind"];
             /**
              * Format: date-time
              * @description Start of the voting window.
@@ -3419,9 +3480,104 @@ export interface components {
         SignupConfig: {
             /** @description Whether self-registration is on in this deployment. */
             self_registration: boolean;
-            /** @description Social providers enabled in Keycloak (`github`, `google`). */
+            /**
+             * @description Social providers enabled in Keycloak (`github`, `google`), for sign-in also where
+             *     self-registration is off.
+             */
             social_providers: string[];
         };
+        /** @description Asks for the members of a GitHub organization or team. `Debug` hides the token. */
+        NewGithubImport: {
+            /** @description GitHub organization, as in its address. */
+            organization: string;
+            /** @description Team of the organization, as in its address; the whole organization when absent. */
+            team?: string | null;
+            /**
+             * Format: uuid
+             * @description Tenant (organization or faculty) to invite them to.
+             */
+            tenant_id: string;
+            /**
+             * @description Token of a GitHub user who may see the members (write-only). It is used for this
+             *     request and not kept.
+             */
+            token: string;
+        };
+        /**
+         * @description The members GitHub listed. Onboarding remembers them for half an hour, for the
+         *     invitations.
+         */
+        GithubImport: {
+            /**
+             * Format: uuid
+             * @description Id, for the invitations.
+             */
+            id: string;
+            /** @description Members, by username. */
+            members: components["schemas"]["GithubMember"][];
+            /**
+             * Format: uuid
+             * @description Tenant they are invited to.
+             */
+            tenant_id: string;
+            /** @description Whether there are more members than an import takes. */
+            truncated: boolean;
+        };
+        /** @description A member of a GitHub organization or team. */
+        GithubMember: {
+            /** @description Email GitHub shows for them; most people hide it. */
+            email?: string | null;
+            /** @description Given name; the username when the profile has no name. */
+            first_name: string;
+            /** @description Family name; the username when the profile has no name. */
+            last_name: string;
+            /** @description GitHub username. */
+            login: string;
+            /** @description Whether they can be invited. */
+            status: components["schemas"]["GithubMemberStatus"];
+        };
+        /**
+         * @description Whether a GitHub member can be invited.
+         * @enum {string}
+         */
+        GithubMemberStatus: "uninvited" | "member";
+        /** @description Invitations of members of an import. */
+        NewGithubInvitations: {
+            /** @description Whom to invite, at most 50 at a time. */
+            people: components["schemas"]["GithubInvitee"][];
+            /** @description Roles each of them gets. */
+            roles?: components["schemas"]["Role"][];
+        };
+        /** @description A member to invite, with the details the administrator confirmed. */
+        GithubInvitee: {
+            /** @description Email the invitation goes to. */
+            email: string;
+            /** @description Given name. */
+            first_name: string;
+            /** @description Family name. */
+            last_name: string;
+            /** @description GitHub username, one of the import's. */
+            login: string;
+        };
+        /** @description The outcomes, in the order of the request. */
+        GithubInvitations: {
+            /** @description One per person. */
+            results: components["schemas"]["GithubInvitationResult"][];
+        };
+        /** @description The outcome for one person. */
+        GithubInvitationResult: {
+            /** @description Whether their GitHub account already opens the new user. */
+            github_linked: boolean;
+            /** @description GitHub username. */
+            login: string;
+            /** @description Outcome. */
+            status: components["schemas"]["GithubInvitationStatus"];
+        };
+        /**
+         * @description How an invitation went.
+         * @enum {string}
+         */
+        GithubInvitationStatus: "invited" | "already_registered" | "failed";
         /** @description An invitation of a new user to the caller's organization. */
         NewInvitation: {
             /** @description Email; the set-password link goes there. */
@@ -12208,6 +12364,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignupConfig"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    onboarding_api_rest_create_github_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGithubImport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubImport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    onboarding_api_rest_invite_github_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGithubInvitations"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubInvitations"];
                 };
             };
             /** @description Bad Request */
