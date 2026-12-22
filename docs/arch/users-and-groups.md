@@ -239,7 +239,7 @@ admits `gts.vh.votehub.elections.election.v1~`.
 * E2E (ADR-0018, desktop): sign up → mail in Mailpit → cannot sign in before confirming →
   confirm → tenant admin of the new organization; a mocked OIDC provider covers the social
   link and new-user paths in CI.
-* E2E (VH-AUTH-010): `testing/e2e/identity.py` and `apps/web-mock/e2e/local/github-import.spec.ts`
+* E2E (VH-AUTH-010): `testing/e2e/identity.py` and `apps/web/e2e/local/github-import.spec.ts`
   import from a stand-in for GitHub: a refused token, who is known, invitations, permissions.
 * E2E: "admin role alone cannot vote"; invitation joins the inviting tenant; a university
   manager targets a faculty group, a faculty manager cannot target a university group.

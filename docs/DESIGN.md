@@ -751,8 +751,8 @@ only VoteHub route that creates users, because it runs before the caller has a t
 * React 19, Vite, TypeScript (strict), Tailwind CSS, shadcn/ui, React Router, TanStack
   Query, React Hook Form + Zod, Recharts (shadcn charts), `oidc-client-ts` for Keycloak
   sign-in, typed client from the gateway's OpenAPI (`openapi-typescript` +
-  `openapi-fetch`), in-memory mocks for not-yet-built gears (`src/mocks`; not MSW, see
-  PLAN §6.1).
+  `openapi-fetch`), in-memory mocks for development without a server (`src/mocks`; not
+  MSW, see PLAN §6.1).
 * One SPA, four role-gated areas: `/vote/:id`, `/me`, `/admin` (Vote Admin), `/product`
   (Product Admin). Route guards read the caller's roles; the server enforces everything.
 * **Vote Admin** screens: elections (builder with method-specific question editors driven
@@ -787,6 +787,9 @@ only VoteHub route that creates users, because it runs before the caller has a t
   remote image would tell its host who reads a ballot. Other clients have to follow the same
   rules.
 * Mock mode: `VITE_API_<GEAR>=mock|live`; every mock-backed screen shows a `MOCK` badge.
+  A build without a mocked gear contains no mocks and no demo data
+  ([ADR-0020](ADR/0020-production-frontend-from-the-mock-ui.md)); it leaves out the tenant's
+  *Audit* page and *Recent activity*, which have no gear behind them yet.
   The mock includes a fake live stream (timer-driven) with the same event shapes.
 
 ---

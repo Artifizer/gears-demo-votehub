@@ -103,7 +103,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npx --yes "playwright@$(node -p 'require("./apps/web-mock/package-lock.json").packages["node_modules/@playwright/test"].version')" install --with-deps chromium
+      - run: npx --yes "playwright@$(node -p 'require("./apps/web/package-lock.json").packages["node_modules/@playwright/test"].version')" install --with-deps chromium
       - run: make web-e2e
 
   web:
@@ -149,7 +149,7 @@ jobs:
           node-version: 22
       - name: Sign-in, sign-up, mails and social login in a browser
         run: |
-          npx --yes "playwright@$(node -p 'require("./apps/web-mock/package-lock.json").packages["node_modules/@playwright/test"].version')" install --with-deps chromium
+          npx --yes "playwright@$(node -p 'require("./apps/web/package-lock.json").packages["node_modules/@playwright/test"].version')" install --with-deps chromium
           make demo-accounts-e2e
       - name: The demo scenario with real sign-in
         run: make demo-accounts-scenario

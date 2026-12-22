@@ -25,10 +25,10 @@ Phases (a phase is ticked when every item in its section below is ticked):
 - [x] 3 — Architecture guides: [`docs/arch/`](arch/README.md)
 - [ ] 4 — Platform gears (crates.io): `docs/arch/gears.md` §1, `Gears.toml`, [`docs/PLATFORM-GAPS.md`](PLATFORM-GAPS.md) (29 gears linked; RBAC, OAGW, Flight Control, CredStore's Vault plugin and the maintainers' review open)
 - [x] 5 — VoteHub gear contracts: `docs/arch/gears.md` §2, SDK crates, [`docs/api/openapi.json`](api/openapi.json) (stubs answer `501` after their PEP call)
-- [x] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web-mock`, Keycloak + AM wiring, `vh-onboarding`, `vh-access`, `vh-licensing`
+- [x] 6 — Mock UI with real sign-in, tenants, users, groups: `apps/web`, Keycloak + AM wiring, `vh-onboarding`, `vh-access`, `vh-licensing`
 - [x] 7 — Business gears: methods, Election Manager, Ballot Box, Results Engine, live updates in the browser, Notification Manager, Product Admin; their screens are live
 - [ ] 8 — Integration, demo and hardening: scenario e2e, recovery demo, load and leak tests, presenter guide, Helm on Kubernetes (open: gears out of process and replica failover, blocked upstream)
-- [ ] 9 — Production frontend: `apps/web` (future)
+- [ ] 9 — Production frontend: `apps/web`, grown out of the mock UI (open: acceptance of ADR-0020; the audit screens, blocked upstream)
 
 ---
 
@@ -78,8 +78,8 @@ Plan ids: `show_of_hands`, `town_hall`, `referendum`.
 ```
 apps/
   votehub-server/        embedded server: platform gears + VoteHub gears in one process
-  web-mock/              clickable mock: React + Vite + TypeScript + Tailwind + shadcn/ui
-  web/                   production frontend (phase 9)
+  web/                   web UI: React + Vite + TypeScript + Tailwind + shadcn/ui; its mock
+                         mode works without a server
 gears/                   VoteHub gears: access, elections, ballot-box, results, notifications,
                          methods, onboarding, licensing, product-admin
 libs/                    vh-gear-support: what the gears share
@@ -90,7 +90,7 @@ deploy/
   docker/                images of the server and the web UI
   helm/                  Helm chart of the same services for Kubernetes
 docs/                    PRD.md, DESIGN.md, PLAN.md, DEMO.md, PLATFORM-GAPS.md, ADR/, arch/, api/
-testing/e2e/             checks over the REST API; browser tests are in apps/web-mock/e2e
+testing/e2e/             checks over the REST API; browser tests are in apps/web/e2e
 tools/                   git hooks and check scripts
 Gears.toml, Cargo.toml, Makefile, votehub.mk, .gears-dna/gears.mk, AGENTS.md, CLAUDE.md
 ```
@@ -227,13 +227,13 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 
 ## Phase 6 — Clickable mock UI with real sign-in, tenants, users and groups
 
-### 6.1 Frontend foundation (`apps/web-mock`)
+### 6.1 Frontend foundation (`apps/web`, until phase 9 `apps/web-mock`)
 
 - [x] App scaffold: React 19, Vite, TypeScript strict, Tailwind CSS, shadcn/ui, React
       Router, TanStack Query, React Hook Form + Zod, Recharts, `oidc-client-ts`
 - [x] Typed client from OpenAPI; per-gear `mock|live` switch; `MOCK` badge
 - [x] Mocks of the VoteHub gears not yet built: in-memory functions
-      (`apps/web-mock/src/mocks`). MSW request handlers were planned and dropped: the
+      (`apps/web/src/mocks`). MSW request handlers were planned and dropped: the
       gears replace the mocks one by one in phase 7
 - [x] Skins: seven looks of the web UI, chosen by the user
 - [x] App shell: organization switcher, panel switcher by role, user menu
@@ -324,11 +324,12 @@ generate OpenAPI for the mock), GTS types, PEP calls listed, migrations planned.
 - [x] **Product Admin** — registry, search and audited edits over the admin contracts of
       every gear, platform overview, `/product` screens
 
-Still mock data in the browser: the tenant's *Audit* page and *Recent activity* in Vote
-Admin. They wait for the platform's audit gear.
+Not in the web UI yet: the tenant's *Audit* page and *Recent activity* in Vote Admin. They
+wait for the platform's audit gear; only the mock mode (`npm run dev:mock`) shows them, with
+sample data.
 
 Each: contract → implementation → migrations → unit and DB tests → e2e → remove the
-mock (`apps/web-mock/src/mocks`) and `MOCK` badges for that gear. The gears are built in the
+mock (`apps/web/src/mocks`) and `MOCK` badges for that gear. The gears are built in the
 order above and their screens connected one by one.
 
 ## Phase 8 — Integration, demo and hardening
@@ -340,9 +341,9 @@ order above and their screens connected one by one.
       `make demo-switch-engine-stop` / `-start`, step 7 of the scenario e2e.
 - [x] Live-update e2e: a vote reaches the manager's chart within 2 s with no polling;
       audience rules per event type; secret elections stream turnout only
-      (`testing/e2e/live.py`, `apps/web-mock/e2e/local/live.spec.ts`).
+      (`testing/e2e/live.py`, `apps/web/e2e/local/live.spec.ts`).
 - [x] Sign-up e2e: self-registration, confirmation, reset, social (mock provider):
-      `apps/web-mock/e2e/launcher`, run by the CI `launcher` job.
+      `apps/web/e2e/launcher`, run by the CI `launcher` job.
 - [x] Helm chart with the server as one pod ([`deploy/helm/votehub`](../deploy/helm/votehub/README.md)),
       and the scenario e2e on it, on kind, every night (`make kind-up kind-scenario`).
 - [ ] Gears out of process, with one chart per VoteHub gear; the nightly run on that shape.
@@ -354,12 +355,16 @@ order above and their screens connected one by one.
       admin: `testing/e2e/leaks.py`; events and logs: `testing/e2e/events.py`).
 - [x] Presenter guide: [`docs/DEMO.md`](DEMO.md) with the script and role logins.
 
-## Phase 9 — Production frontend (future)
+## Phase 9 — Production frontend
 
 - [ ] ADR for the production frontend:
       [ADR-0020](ADR/0020-production-frontend-from-the-mock-ui.md) is written (`proposed`);
       the maintainers decide
-- [ ] `apps/web`, reusing the client and design tokens
+- [x] Production builds without mocks: screens take their types and lookups from `src/api`,
+      the mocks load only in mock mode, and the build fails when it contains demo data
+- [x] `apps/web-mock` renamed to `apps/web`, with the paths in Docker, Make, CI and the docs
+- [ ] The tenant's *Audit* page and *Recent activity* on real data; they wait for the
+      platform's audit gear
 
 ---
 

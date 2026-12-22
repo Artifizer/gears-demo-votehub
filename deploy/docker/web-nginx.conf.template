@@ -29,7 +29,7 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # How this deployment signs users in (apps/web-mock/src/auth/config.ts).
+    # How this deployment signs users in (apps/web/src/auth/config.ts).
     location = /config.json {
         default_type application/json;
         add_header Cache-Control "no-store";

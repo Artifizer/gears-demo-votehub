@@ -28,8 +28,8 @@ three interfaces (user, Vote Admin, Product admin). Separate apps or one?
 Chosen option 1. Stack: React 19, Vite, TypeScript strict, Tailwind CSS, shadcn/ui,
 React Router, TanStack Query, React Hook Form + Zod, Recharts (shadcn charts),
 `oidc-client-ts`. The product admin area is generated from the admin-resource registry
-(ADR-0003). The mock lives in `apps/web-mock`; the production UI (`apps/web`) comes later
-and may split the product admin area into its own app.
+(ADR-0003). The mock UI became the production UI in `apps/web`
+(ADR-0020), which may still split the product admin area into its own app.
 
 ### Consequences
 

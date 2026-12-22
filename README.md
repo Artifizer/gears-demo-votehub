@@ -26,7 +26,8 @@ Every setup has the same commands:
 | `make <setup>-down` | Stops it and keeps its data |
 | `make <setup>-clean` | Stops it and **deletes its data** |
 
-Screens with a `MOCK` badge show sample data; the rest use the real server.
+Every screen uses the real server. The audit of an organization is not there yet: it waits
+for the platform's audit gear.
 
 ## Demo-switch: one window, any user
 

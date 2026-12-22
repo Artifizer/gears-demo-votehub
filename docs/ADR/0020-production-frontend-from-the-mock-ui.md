@@ -49,14 +49,16 @@ depend on this decision.
 
 * Good: one frontend, with its tests; no second implementation of the ballot or of sign-in.
 * Good: demo data can no longer reach production by mistake.
-* Bad: the rename touches many files and conflicts with open branches, so it should follow the
-  merge of those.
+* Bad: the rename touches many files and conflicts with open branches, so it followed the
+  merge of those. Steps 1 to 3 are done; step 4 waits for the audit gear.
 * Bad: choices made for a mock stay until somebody revises them.
 
 ### Confirmation
 
-`npm run check` fails when a file outside `src/mocks` imports from it other than through the
-mode switch, and a test looks for the demo data in the production bundle.
+`npm run check` fails when a file other than the switch `src/api/mock.ts` imports from
+`src/mocks`. `npm run build` fails when the built files contain a text that only the mocks
+have (`scripts/check-mocks.mjs`). `e2e/local/no-mocks.spec.ts` checks the production build in
+the browser and `e2e/mock` the offline mode.
 
 ## Traceability
 
