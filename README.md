@@ -91,11 +91,19 @@ You need a DigitalOcean account, a domain whose DNS you can edit, and an account
 mail provider. DigitalOcean [blocks SMTP ports 25, 465 and 587](https://docs.digitalocean.com/support/why-is-smtp-blocked/)
 on Droplets, so choose a provider that offers another port, usually 2525.
 
+### Publish the images
+
+The Droplet is too small to compile the server, so GitHub does it: the **Images** workflow
+([images.yml](.github/workflows/images.yml)) builds every commit on `main` and publishes
+the images in the GitHub Container Registry. Once, after its first run, open the packages
+`server` and `web` of the repository on GitHub and set **Package settings → Change
+visibility** to *Public*, so that the Droplet can download them. GitHub cannot make them
+private again.
+
 ### Start it
 
-1. In the DigitalOcean control panel, create a **Droplet** with Ubuntu 24.04, a Basic plan
-   with 4 vCPUs and 8 GB of memory, and your SSH key. The server is compiled on the
-   Droplet, which is why it needs this much.
+1. In the DigitalOcean control panel, create a **Droplet** with Ubuntu 24.04, the Basic
+   plan with 1 vCPU and 2 GB of memory (`s-1vcpu-2gb`), and your SSH key.
 2. Under **Networking → Firewalls**, create a firewall for the Droplet that allows inbound
    TCP 22, 80 and 443 only.
 3. At your DNS provider, add an **A record** for your domain, for example
@@ -115,8 +123,7 @@ on Droplets, so choose a provider that offers another port, usually 2525.
 5. Add your mail provider to `deploy/digitalocean/.env` (the `SMTP_` settings). The file
    also holds the generated passwords and the settings for GitHub and Google sign-in, which
    must be there before the first start.
-6. Start VoteHub. The first start compiles the server, so it takes much longer than later
-   ones:
+6. Start VoteHub:
 
    ```bash
    deploy/digitalocean/votehub.sh start
@@ -146,15 +153,16 @@ and its administrator invites the users.
 
 ### Update after a code change
 
-Push the change to the `main` branch, then run on the Droplet, in `/opt/votehub`:
+Push the change to the `main` branch and wait until the **Images** workflow has finished on
+GitHub. Then run on the Droplet, in `/opt/votehub`:
 
 ```bash
 deploy/digitalocean/votehub.sh update
 ```
 
-This pulls the code, builds it while the old version keeps running, saves a backup, and
-restarts what changed, with a short interruption. If the build fails, the old version stays
-up. Two things need attention afterwards:
+This downloads the new version while the old one keeps running, saves a backup, and restarts
+what changed, with a short interruption. If the images are not there yet, it says so and the
+old version stays up: run it again later. Two things need attention afterwards:
 
 * Webhook secrets are kept in memory only, so rotate the secret of each webhook.
 * Keycloak's realm file (`deploy/compose/keycloak/votehub-realm.json`) is read only at the
@@ -165,10 +173,6 @@ that the update made, because the database may have changed too:
 
 ```bash
 git checkout <commit>
-```
-
-```bash
-deploy/digitalocean/votehub.sh compose build
 ```
 
 ```bash
@@ -189,6 +193,9 @@ Run `git checkout main` before the next update.
 
 * **Backups** stay on the Droplet and are never deleted: copy them elsewhere, together with
   `deploy/digitalocean/.env`, which a restore on a new Droplet needs too.
+* **Memory**: VoteHub uses about 1.1 GB when few people are signed in. If it runs short,
+  resize the Droplet in the control panel; nothing else has to change.
+* **A fork** publishes its own images: set `VOTEHUB_IMAGES` in `.env`.
 * **Mail that does not arrive**: run `ssh -L 8075:localhost:8075 root@<droplet-ip>` on your
   computer and open <http://localhost:8075>. It shows the mail of the last seven days, also
   when no provider is set. Errors of the provider are in the `mailpit` log.

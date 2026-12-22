@@ -4,6 +4,9 @@
 # deploy/compose/compose.yaml, so relative paths start at deploy/compose. Only Caddy is
 # reachable from the internet. Secrets have no defaults here (`:?`): a missing one stops
 # the start instead of falling back to the launcher's public ones.
+#
+# Sized for 1 vCPU and 2 GB: the images come ready from .github/workflows/images.yml,
+# Keycloak's heap is capped, and slow starts are not taken for failures.
 
 x-service: &service
   restart: unless-stopped
@@ -51,6 +54,10 @@ services:
       REALM_ADMIN_CLIENT_SECRET: ${KEYCLOAK_REALM_ADMIN_SECRET:?run votehub.sh setup}
       ONBOARDING_CLIENT_SECRET: ${KEYCLOAK_ONBOARDING_SECRET:?run votehub.sh setup}
       SOCIAL_DEMO_ENABLED: "false"
+      # Its default takes up to 70% of the machine's memory.
+      JAVA_OPTS_KC_HEAP: "-Xms64m -Xmx384m -XX:MaxMetaspaceSize=256m"
+    healthcheck:
+      start_period: 300s
     # Without the realm that plays a social provider.
     volumes: !override
       - ./keycloak/votehub-realm.json:/opt/keycloak/data/import/votehub-realm.json:ro
@@ -76,7 +83,10 @@ services:
 
   server:
     <<: *service
-    image: votehub-server:digitalocean
+    image: ${VOTEHUB_IMAGES:-ghcr.io/constructorfabric/gears-demo-votehub}/server:${VOTEHUB_VERSION:?use votehub.sh}
+    build: !reset null
+    healthcheck:
+      start_period: 180s
     environment:
       VOTEHUB_WEB_URL: https://${VOTEHUB_DOMAIN}/
       # Overrides of config/docker.yaml.
@@ -94,7 +104,8 @@ services:
 
   web:
     <<: *service
-    image: votehub-web:digitalocean
+    image: ${VOTEHUB_IMAGES:-ghcr.io/constructorfabric/gears-demo-votehub}/web:${VOTEHUB_VERSION:?use votehub.sh}
+    build: !reset null
     environment:
       OIDC_AUTHORITY: https://${VOTEHUB_DOMAIN}/realms/votehub
       MAIL_URL: ""

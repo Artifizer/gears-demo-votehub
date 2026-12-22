@@ -14,9 +14,9 @@ usage() {
 Usage: $here/votehub.sh <command>
 
   setup             Install Docker, add swap and create $env_file
-  start             Build and start VoteHub, or apply changed settings
+  start             Start VoteHub, or apply changed settings
   platform-admin    Register the platform administrator, or replace them
-  update            Pull the new code, build it, back up and restart
+  update            Get the new version, back up and restart
   backup            Save the databases to $backups
   restore <file>    Replace the databases with a backup
   compose <args>    Run docker compose, for example: compose logs -f server
@@ -33,7 +33,8 @@ need_env() {
 }
 
 compose() {
-  docker compose --env-file "$env_file" \
+  # The images are tagged with the commit they were built from.
+  VOTEHUB_VERSION=$(git rev-parse HEAD) docker compose --env-file "$env_file" \
     -f deploy/compose/compose.yaml -f "$here/compose.yaml" "$@"
 }
 
@@ -48,9 +49,9 @@ setup() {
     sh /tmp/get-docker.sh
     rm /tmp/get-docker.sh
   fi
-  # Compiling the server needs more memory for a moment than running it.
+  # Room for peaks: starts and updates need more than the 2 GB of a small Droplet.
   if [ -z "$(swapon --show --noheadings)" ]; then
-    fallocate -l 4G /swapfile
+    fallocate -l 2G /swapfile
     chmod 600 /swapfile
     mkswap /swapfile >/dev/null
     swapon /swapfile
@@ -79,16 +80,17 @@ create_env() {
   echo "Created $env_file. Add your mail provider to it, then run '$here/votehub.sh start'."
 }
 
-build() {
-  compose build
+pull() {
+  compose pull --quiet ||
+    die "cannot get the images of commit $(git rev-parse --short HEAD). Has the 'Images' workflow finished on GitHub, and are its packages public?"
 }
 
 start() {
   compose up -d --wait
   # These files are mounted: an update changes them without recreating the container.
   compose restart caddy
-  # Layers of older builds; the build cache stays, for the next build.
-  docker image prune -f >/dev/null
+  # Images of other versions (images.yml sets the label).
+  docker image prune -af --filter label=org.opencontainers.image.title=votehub >/dev/null
   echo "VoteHub runs at https://$(domain)"
 }
 
@@ -145,6 +147,7 @@ restore() {
   gunzip -c "$file" |
     sed -E '/^(DROP ROLE IF EXISTS|CREATE ROLE) votehub;$/d' |
     compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U votehub -d postgres >/dev/null
+  pull
   start
 }
 
@@ -159,10 +162,10 @@ main() {
   [ $# -eq 0 ] || shift
   case $command in
     setup) setup ;;
-    start) need_env && build && start ;;
+    start) need_env && pull && start ;;
     platform-admin) need_env && platform_admin ;;
     update) need_env && update ;;
-    apply-update) need_env && build && backup && start ;;
+    apply-update) need_env && pull && backup && start ;;
     backup) need_env && backup ;;
     restore) need_env && restore "$@" ;;
     compose) need_env && compose "$@" ;;
