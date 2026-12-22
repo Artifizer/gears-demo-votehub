@@ -12,11 +12,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { LiveIndicator, StatusBadge } from "@/features/elections/election-meta"
 import { number, percent, relativeTime } from "@/lib/format"
-import { ballotsPerDay } from "@/mocks/admin-data"
 import type { Election } from "@/mocks/types"
 
 import { Meter, StatCard, personName, useAdminContext } from "./common"
-import { useAudit, useElections, useLicense } from "./queries"
+import { useAudit, useBallotsPerDay, useElections, useLicense } from "./queries"
 
 const chartConfig = { ballots: { label: "Ballots", color: "var(--chart-1)" } } satisfies ChartConfig
 
@@ -30,7 +29,7 @@ export function AdminOverviewPage() {
   const open = list.filter((e) => e.status === "open")
   const finished = list.filter((e) => e.status === "released" || e.status === "closed")
   const avgTurnout = finished.length ? finished.reduce((s, e) => s + (e.eligibleCount ? e.votedCount / e.eligibleCount : 0), 0) / finished.length : 0
-  const monthBallots = ballotsPerDay.reduce((s, d) => s + d.ballots, 0)
+  const perDay = useBallotsPerDay()
   const lic = license.data
 
   return (
@@ -59,11 +58,12 @@ export function AdminOverviewPage() {
         >
           {lic && <Meter value={lic.usage.activeElections} max={lic.plan.activeElections} className="mt-2" />}
         </StatCard>
-        {isLive("results") ? (
-          <StatCard label="Ballots cast" icon={<Vote />} value={elections.data ? number(open.reduce((s, e) => s + e.votedCount, 0)) : undefined} hint="In the elections open now" />
-        ) : (
-          <StatCard label={<Mocked>Ballots, last 30 days</Mocked>} icon={<Vote />} value={number(monthBallots)} hint="+38% on the previous 30 days" />
-        )}
+        <StatCard
+          label="Ballots, last 30 days"
+          icon={<Vote />}
+          value={perDay.isError ? "—" : perDay.data && number(perDay.data.reduce((sum, d) => sum + d.ballots, 0))}
+          hint="In every election you may follow"
+        />
         <StatCard label={isLive("results") ? "Average turnout" : <Mocked>Average turnout</Mocked>} icon={<BarChart3 />} value={elections.data ? percent(avgTurnout, 1, 1) : undefined} hint="Closed and released elections" />
         <StatCard
           label="Largest electorate"
@@ -78,14 +78,12 @@ export function AdminOverviewPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle className="text-base">
-              <Mocked>Ballots per day</Mocked>
-            </CardTitle>
-            <CardDescription>All elections of the account, last 30 days</CardDescription>
+            <CardTitle className="text-base">Ballots per day</CardTitle>
+            <CardDescription>{perDay.isError ? perDay.error.message : "In every election you may follow, last 30 days"}</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="aspect-auto h-60 w-full">
-              <BarChart data={ballotsPerDay} margin={{ left: -12, right: 4 }}>
+              <BarChart data={perDay.data ?? []} margin={{ left: -12, right: 4 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis
                   dataKey="day"
@@ -94,7 +92,7 @@ export function AdminOverviewPage() {
                   minTickGap={28}
                   tickFormatter={(d: string) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
                 />
-                <YAxis tickLine={false} axisLine={false} width={44} />
+                <YAxis tickLine={false} axisLine={false} width={44} allowDecimals={false} />
                 <ChartTooltip
                   cursor={{ fill: "var(--muted)" }}
                   content={<ChartTooltipContent labelFormatter={(d) => new Date(String(d)).toLocaleDateString(undefined, { dateStyle: "medium" })} />}

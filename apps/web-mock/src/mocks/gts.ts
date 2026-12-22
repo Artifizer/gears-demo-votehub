@@ -13,8 +13,9 @@ export type ElectionEventName = keyof typeof ELECTION_EVENT
 
 /** Resource types of the VoteHub gears, as their admin-resource registrations name them. */
 export const RESOURCE_TYPE = {
-  election: "gts.vh.votehub.elections.election.v1~",
-  collection: "gts.cf.core.rg.group.v2~vh.votehub.elections.collection.v1~",
-  webhook: "gts.vh.votehub.notifications.webhook.v1~",
-  license: "gts.vh.votehub.licensing.license.v1~",
+  election: "gts.vh.votehub.admin.election.v1~",
+  collection: "gts.cf.core.rg.group.v1~vh.votehub.elections.collection.v1~",
+  result: "gts.vh.votehub.admin.result.v1~",
+  webhook: "gts.vh.votehub.admin.webhook_endpoint.v1~",
+  license: "gts.vh.votehub.admin.account_plan.v1~",
 } as const

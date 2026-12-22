@@ -1,6 +1,7 @@
 //! Who sees which figures when, and what every method asks the PDP
 //! (docs/arch/authorization.md §4).
 
+use chrono::{TimeDelta, Utc};
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_gts::gts_id;
 use uuid::Uuid;
@@ -253,4 +254,22 @@ async fn the_overview_adds_up_the_elections_in_scope() {
     let overview = service.overview(&user(1)).await.unwrap();
     assert_eq!((overview.open_elections, overview.ballots_cast), (0, 0));
     assert_eq!(overview.awaiting_release, 1);
+}
+
+#[tokio::test]
+async fn the_overview_counts_the_ballots_of_the_last_thirty_days() {
+    let world = World::new(Secrecy::Open).await;
+    let service = world.service(RecordingPdp::permitting().enforcer());
+    let now = Utc::now();
+    for days in [0, 1, 1, 29, 30] {
+        let at = now - TimeDelta::days(days);
+        world.apply(&world.cast(ADA, 4, at)).await;
+    }
+    let days = service.overview(&user(1)).await.unwrap().ballots_per_day;
+    assert_eq!(days.len(), 30);
+    let first = days[0];
+    assert_eq!(first.day, (now - TimeDelta::days(29)).date_naive());
+    let ballots: Vec<u64> = days.iter().map(|day| day.ballots).collect();
+    assert_eq!((ballots[0], ballots[28], ballots[29]), (1, 2, 1));
+    assert_eq!(ballots.iter().sum::<u64>(), 4);
 }

@@ -297,6 +297,7 @@ async fn add_to_hour(
         election_id: Set(of.election_id),
         hour: Set(ballots.hour),
         owner_tenant_id: Set(of.owner_tenant_id),
+        collection_id: Set(of.collection_id),
         accepted: Set(accepted),
     };
     // The row of the figures is locked, so nobody else writes this hour now.

@@ -46,7 +46,12 @@ export interface ProductAuditRecord {
   action: string
   changes: { field: string; from: unknown; to: unknown }[]
   reason: string
+  /** Why the gear refused the change. */
+  error?: string
 }
+
+/** The shortest reason Product Admin takes. */
+export const REASON_LENGTH = 10
 
 export const productAudit: ProductAuditRecord[] = [
   {
@@ -210,9 +215,9 @@ export const productApi = {
   count: (resource: ResourceKey) => ROWS[resource].ids().length,
 
   /** Edit metadata a gear marks editable (VH-SA-005); always with a reason, always audited. */
-  update: async (actorId: string, resource: ResourceKey, id: string, patch: Record<string, unknown>, reason: string) => {
+  update: async (actorId: string, resource: ResourceKey, { id }: Row, patch: Record<string, unknown>, reason: string) => {
     await latency()
-    if (reason.trim().length < 5) throw new ApiError(422, "Give a reason for the change")
+    if (reason.trim().length < REASON_LENGTH) throw new ApiError(422, "Give a reason for the change")
     const before = ROWS[resource].row(id)
     if (!before) throw new ApiError(404, "Not found")
     const changes = Object.entries(patch)
@@ -253,7 +258,7 @@ export const productApi = {
       }
       case "webhooks": {
         const w = webhooks.find((x) => x.id === id)
-        if (w && "name" in patch) w.name = str("name")
+        if (w && "enabled" in patch) w.enabled = patch.enabled === true
         break
       }
       case "licenses":
@@ -266,13 +271,13 @@ export const productApi = {
   /** Change plan and per-account overrides (VH-SA-006). */
   changePlan: async (
     actorId: string,
-    accountId: string,
+    { id: accountId }: Row,
     planId: PlanId,
     o: { votersPerElection?: number; activeElections?: number },
     reason: string,
   ) => {
     await latency()
-    if (reason.trim().length < 5) throw new ApiError(422, "Give a reason for the change")
+    if (reason.trim().length < REASON_LENGTH) throw new ApiError(422, "Give a reason for the change")
     const t = tenantById(accountId)
     if (!t) throw new ApiError(404, "Account not found")
     const before = licenseRow(accountId)
@@ -306,6 +311,7 @@ export const productApi = {
   },
 
   audit: () => respond(productAudit),
+  history: (resource: ResourceKey, id: string) => respond(productAudit.filter((r) => r.resource === resource && r.resourceId === id)),
 
   /** Overview series (VH-SA-001); the mock derives them deterministically. */
   overview: () => {

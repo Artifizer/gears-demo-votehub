@@ -72,6 +72,11 @@ export async function turnouts(): Promise<Map<string, Schemas["Turnout"]>> {
   return new Map(list.map((t) => [t.election_id, t]))
 }
 
+/** Ballots of the last 30 days in the elections the caller may follow. */
+export async function ballotsPerDay(): Promise<{ day: string; ballots: number }[]> {
+  return (await call(client.GET("/results/v1/overview"))).ballots_per_day
+}
+
 const HOUR = 3_600_000
 
 /** The ballots per hour as a growing total, up to `end`. */

@@ -602,6 +602,27 @@
         ],
         "type": "object"
       },
+      "BallotDay": {
+        "description": "The ballots of one day.",
+        "properties": {
+          "ballots": {
+            "description": "Ballots cast on it.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "day": {
+            "description": "The day (UTC).",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "ballots"
+        ],
+        "type": "object"
+      },
       "BallotForm": {
         "description": "The ballot of an election the caller may vote in, from its opening on.",
         "properties": {
@@ -6806,6 +6827,13 @@
             "minimum": 0,
             "type": "integer"
           },
+          "ballots_per_day": {
+            "description": "Ballots cast per day in all elections: the last 30 days, today included.",
+            "items": {
+              "$ref": "#/components/schemas/BallotDay"
+            },
+            "type": "array"
+          },
           "open_elections": {
             "description": "Elections open now.",
             "format": "int64",
@@ -6823,7 +6851,8 @@
           "open_elections",
           "scheduled_elections",
           "awaiting_release",
-          "ballots_cast"
+          "ballots_cast",
+          "ballots_per_day"
         ],
         "type": "object"
       },

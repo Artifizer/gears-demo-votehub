@@ -3,7 +3,7 @@
 //! Field names are the JSON names; timestamps are RFC 3339 UTC. A question's outcome is
 //! shaped by its voting method (its `result_schema`).
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
@@ -149,7 +149,7 @@ pub struct ElectionResults {
 }
 
 /// Dashboard figures across the caller's elections.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct Overview {
     /// Elections open now.
     pub open_elections: u64,
@@ -159,6 +159,17 @@ pub struct Overview {
     pub awaiting_release: u64,
     /// Ballots cast in open elections.
     pub ballots_cast: u64,
+    /// Ballots cast per day in all elections: the last 30 days, today included.
+    pub ballots_per_day: Vec<BallotDay>,
+}
+
+/// The ballots of one day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct BallotDay {
+    /// The day (UTC).
+    pub day: NaiveDate,
+    /// Ballots cast on it.
+    pub ballots: u64,
 }
 
 /// Format of a results export.

@@ -4020,6 +4020,8 @@ export interface components {
              * @description Ballots cast in open elections.
              */
             ballots_cast: number;
+            /** @description Ballots cast per day in all elections: the last 30 days, today included. */
+            ballots_per_day: components["schemas"]["BallotDay"][];
             /**
              * Format: int64
              * @description Elections open now.
@@ -4030,6 +4032,19 @@ export interface components {
              * @description Elections scheduled.
              */
             scheduled_elections: number;
+        };
+        /** @description The ballots of one day. */
+        BallotDay: {
+            /**
+             * Format: int64
+             * @description Ballots cast on it.
+             */
+            ballots: number;
+            /**
+             * Format: date
+             * @description The day (UTC).
+             */
+            day: string;
         };
         /** @description One page of turnout figures. */
         TurnoutPage: {

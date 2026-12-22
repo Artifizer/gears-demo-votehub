@@ -71,6 +71,10 @@ def limited_manager(api: Api) -> None:
     api.expect("turnout of the collection only", (inside in names({"items": figures}, "election_id"),
                                                   outside in names({"items": figures}, "election_id")), (True, False))
 
+    days = [sum(d["ballots"] for d in api.call(user, "GET", f"{RESULTS}/overview").get("ballots_per_day", []))
+            for user in (LIMITED, "nb.manager")]
+    api.expect("ballots per day of the collection only", (days[0], days[1] > 1), (1, True))
+
     # A collection is deleted only when it is empty.
     api.call("nb.admin", "DELETE", f"{GROUPS}/{COUNCIL}", want=400)
     api.call(LIMITED, "DELETE", f"{ELECTIONS}/{own}")

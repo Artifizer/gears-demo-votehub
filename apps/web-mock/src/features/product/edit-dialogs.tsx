@@ -15,19 +15,20 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { number } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { plans } from "@/mocks/admin-data"
 import { productApi } from "@/api/product"
-import { type Row } from "@/mocks/product-api"
+import { REASON_LENGTH, type Row } from "@/mocks/product-api"
 import type { PlanId } from "@/mocks/types"
 
 import { useProductMutation } from "./queries"
-import type { ResourceDef } from "./registry"
+import type { FieldDef, ResourceDef } from "./registry"
 
 function ReasonField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const short = value.length > 0 && value.trim().length < 5
+  const short = value.length > 0 && value.trim().length < REASON_LENGTH
   return (
     <div className="space-y-1.5">
       <Label htmlFor="reason">Reason</Label>
@@ -40,7 +41,7 @@ function ReasonField({ value, onChange }: { value: string; onChange: (v: string)
         onChange={(e) => onChange(e.target.value)}
       />
       <p className={cn("text-xs", short ? "text-destructive" : "text-muted-foreground")}>
-        Required. Stored in the product audit with your name and every changed field.
+        Required, at least {REASON_LENGTH} characters. Stored in the product audit with your name and every changed field.
       </p>
     </div>
   )
@@ -64,6 +65,8 @@ function Diff({ changes }: { changes: { label: string; from: ReactNode; to: Reac
   )
 }
 
+const said = (field: FieldDef, value: string) => (field.type === "bool" ? (value === "true" ? "Yes" : "No") : value)
+
 /** Edit the fields a gear marks editable (VH-SA-005). Secrets and choices are never editable. */
 export function EditMetadataDialog({ def, row }: { def: ResourceDef; row: Row }) {
   const editable = def.fields.filter((f) => f.editable)
@@ -72,7 +75,7 @@ export function EditMetadataDialog({ def, row }: { def: ResourceDef; row: Row })
   const [values, setValues] = useState<Record<string, string>>(initial)
   const [reason, setReason] = useState("")
   const save = useProductMutation(
-    (actor, a: { patch: Record<string, string>; reason: string }) => productApi.update(actor, def.key, row.id, a.patch, a.reason),
+    (actor, a: { patch: Record<string, unknown>; reason: string }) => productApi.update(actor, def.key, row, a.patch, a.reason),
     `${def.label} updated and audited`,
   )
 
@@ -108,7 +111,7 @@ export function EditMetadataDialog({ def, row }: { def: ResourceDef; row: Row })
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault()
-            const patch = Object.fromEntries(changed.map((f) => [f.key, values[f.key]]))
+            const patch = Object.fromEntries(changed.map((f) => [f.key, f.type === "bool" ? values[f.key] === "true" : values[f.key]]))
             save.mutate({ patch, reason }, { onSuccess: () => setOpen(false) })
           }}
         >
@@ -121,6 +124,13 @@ export function EditMetadataDialog({ def, row }: { def: ResourceDef; row: Row })
                   rows={3}
                   value={values[f.key]}
                   onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                />
+              ) : f.type === "bool" ? (
+                <Switch
+                  id={`f-${f.key}`}
+                  className="block"
+                  checked={values[f.key] === "true"}
+                  onCheckedChange={(on) => setValues((v) => ({ ...v, [f.key]: String(on) }))}
                 />
               ) : (
                 <Input
@@ -135,7 +145,7 @@ export function EditMetadataDialog({ def, row }: { def: ResourceDef; row: Row })
           ))}
           <div className="space-y-1.5">
             <Label>Changes</Label>
-            <Diff changes={changed.map((f) => ({ label: f.label, from: String(row[f.key] ?? ""), to: values[f.key] }))} />
+            <Diff changes={changed.map((f) => ({ label: f.label, from: said(f, String(row[f.key] ?? "")), to: said(f, values[f.key]) }))} />
           </div>
           <ReasonField value={reason} onChange={setReason} />
           <DialogFooter>
@@ -144,7 +154,7 @@ export function EditMetadataDialog({ def, row }: { def: ResourceDef; row: Row })
             </Button>
             <Button
               type="submit"
-              disabled={changed.length === 0 || reason.trim().length < 5 || invalidEmail || emptyRequired || save.isPending}
+              disabled={changed.length === 0 || reason.trim().length < REASON_LENGTH || invalidEmail || emptyRequired || save.isPending}
             >
               {save.isPending ? "Saving…" : "Save and audit"}
             </Button>
@@ -164,7 +174,7 @@ export function ChangePlanDialog({ row, trigger }: { row: Row; trigger?: ReactNo
   const [reason, setReason] = useState("")
   const save = useProductMutation(
     (actor, a: { planId: PlanId; voters: number; active: number; reason: string }) =>
-      productApi.changePlan(actor, row.id, a.planId, { votersPerElection: a.voters, activeElections: a.active }, a.reason),
+      productApi.changePlan(actor, row, a.planId, { votersPerElection: a.voters, activeElections: a.active }, a.reason),
     "Licence updated and audited",
   )
   const plan = plans.find((p) => p.id === planId) ?? plans[0]
@@ -259,7 +269,7 @@ export function ChangePlanDialog({ row, trigger }: { row: Row; trigger?: ReactNo
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!valid || changes.length === 0 || reason.trim().length < 5 || save.isPending}>
+            <Button type="submit" disabled={!valid || changes.length === 0 || reason.trim().length < REASON_LENGTH || save.isPending}>
               {save.isPending ? "Saving…" : "Save and audit"}
             </Button>
           </DialogFooter>

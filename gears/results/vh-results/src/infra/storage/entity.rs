@@ -109,7 +109,8 @@ pub mod hour {
         tenant_col = "owner_tenant_id",
         resource_col = "election_id",
         no_owner,
-        no_type
+        no_type,
+        pep_prop(collection_id = "collection_id")
     )]
     #[allow(missing_docs, reason = "described in `crate::domain::ports`")]
     pub struct Model {
@@ -118,6 +119,7 @@ pub mod hour {
         #[sea_orm(primary_key, auto_increment = false)]
         pub hour: DateTime<Utc>,
         pub owner_tenant_id: Uuid,
+        pub collection_id: Option<Uuid>,
         pub accepted: i64,
     }
 

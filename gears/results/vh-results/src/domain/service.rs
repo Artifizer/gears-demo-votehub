@@ -5,9 +5,11 @@
 //! Everyone else reads with `get`, after the release or while a `live` election is open,
 //! and only when Election Manager shows them the election: its voters and the auditors.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use authz_resolver_sdk::{PolicyEnforcer, ResourceType};
+use chrono::{Days, NaiveDate, NaiveTime, Utc};
 use toolkit_canonical_errors::CanonicalError;
 use toolkit_macros::domain_model;
 use toolkit_security::{AccessScope, SecurityContext};
@@ -16,7 +18,7 @@ use vh_elections_sdk::models::{ElectionStatus, ResultsVisibility, Secrecy};
 use vh_gear_support::pep::{ACCESS_DENIED, COLLECTED_PROPERTIES};
 use vh_results_sdk::gts::{EXPORT_TYPE, OVERVIEW_TYPE, RESULT_TYPE, TURNOUT_TYPE, actions};
 use vh_results_sdk::models::{
-    ElectionResults, Export, LiveState, NewExport, Overview, PageQuery, QuestionTally,
+    BallotDay, ElectionResults, Export, LiveState, NewExport, Overview, PageQuery, QuestionTally,
     Reconciliation, ReconciliationStatus, ResultsStage, Turnout, TurnoutPage,
 };
 use vh_results_sdk::{
@@ -24,6 +26,9 @@ use vh_results_sdk::{
 };
 
 use super::ports::{Elections, Figures, Phase, ResultsStore};
+
+/// Days the overview looks back.
+const DAYS: u64 = 30;
 
 /// PEP descriptor of turnout and live state.
 pub const TURNOUT: ResourceType = ResourceType::from_static(TURNOUT_TYPE, COLLECTED_PROPERTIES);
@@ -221,7 +226,32 @@ impl ResultsService {
             scheduled_elections: self.elections.scheduled(ctx).await?,
             awaiting_release: totals.closed,
             ballots_cast: totals.ballots,
+            ballots_per_day: self.last_days(&scope, Utc::now().date_naive()).await?,
         })
+    }
+
+    /// The ballots of the [`DAYS`] days up to `today`, with those nobody voted on.
+    async fn last_days(
+        &self,
+        scope: &AccessScope,
+        today: NaiveDate,
+    ) -> Result<Vec<BallotDay>, CanonicalError> {
+        let first = today - Days::new(DAYS - 1);
+        let since = first.and_time(NaiveTime::MIN).and_utc();
+        let found: BTreeMap<NaiveDate, u64> = self
+            .store
+            .ballots_per_day(scope, since)
+            .await?
+            .into_iter()
+            .collect();
+        Ok(first
+            .iter_days()
+            .take_while(|day| *day <= today)
+            .map(|day| BallotDay {
+                day,
+                ballots: found.get(&day).copied().unwrap_or_default(),
+            })
+            .collect())
     }
 
     /// See [`vh_results_sdk::ResultsApi::create_export`]: after the MVP (VH-RES-016).

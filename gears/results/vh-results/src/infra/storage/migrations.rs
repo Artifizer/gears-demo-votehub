@@ -77,6 +77,7 @@ enum VhResultsTurnoutHours {
     ElectionId,
     Hour,
     OwnerTenantId,
+    CollectionId,
     Accepted,
 }
 
@@ -317,6 +318,14 @@ impl MigrationTrait for AddCollectionAndRequired {
         manager
             .alter_table(
                 Table::alter()
+                    .table(VhResultsTurnoutHours::Table)
+                    .add_column(ColumnDef::new(VhResultsTurnoutHours::CollectionId).uuid())
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .alter_table(
+                Table::alter()
                     .table(VhResultsTallies::Table)
                     .add_column(
                         ColumnDef::new(VhResultsTallies::Required)
@@ -336,6 +345,14 @@ impl MigrationTrait for AddCollectionAndRequired {
                 Table::alter()
                     .table(T::Table)
                     .drop_column(T::CollectionId)
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .alter_table(
+                Table::alter()
+                    .table(VhResultsTurnoutHours::Table)
+                    .drop_column(VhResultsTurnoutHours::CollectionId)
                     .to_owned(),
             )
             .await?;

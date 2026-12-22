@@ -2,6 +2,7 @@ import { ArrowRight, Search } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 
+import { isMock } from "@/api/mode"
 import { PageHeader } from "@/components/common/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
@@ -28,7 +29,7 @@ export function ProductAuditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Audit" description="Every product-admin write across tenants, with the reason given." mock />
+      <PageHeader title="Audit" description="Every product-admin write across tenants, with the reason given." mock={isMock("product-admin")} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative sm:w-80">
           <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -92,6 +93,7 @@ export function ProductAuditPage() {
                         </li>
                       ))}
                     </ul>
+                    {r.error && <p className="text-xs text-destructive">{r.error}</p>}
                     <p className="text-xs italic text-muted-foreground lg:hidden">“{r.reason}”</p>
                   </TableCell>
                   <TableCell className="hidden max-w-72 align-top text-sm whitespace-normal text-muted-foreground lg:table-cell">{r.reason}</TableCell>
